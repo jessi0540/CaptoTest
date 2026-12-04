@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="light">
+    <head>
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0">
+        
+        
+        
+        <link rel="shortcut icon" href="../img/favicon.ico">
+        <title>English - TestTrace</title>
+        <link href="../css/bootstrap.min.css" rel="stylesheet">
+        <link href="../css/fontawesome.min.css" rel="stylesheet">
+        <link href="../css/brands.min.css" rel="stylesheet">
+        <link href="../css/solid.min.css" rel="stylesheet">
+        <link href="../css/v4-font-face.min.css" rel="stylesheet">
+        <link href="../css/base.css" rel="stylesheet">
+        <link href="../assets/theme.css" rel="stylesheet"> 
+    </head>
+
+    <body>
+        <div class="navbar fixed-top navbar-expand-lg navbar-dark bg-primary">
+            <div class="container">
+                <a class="navbar-brand" href="../index.html">TestTrace</a>
+                <!-- Expander button -->
+                <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-collapse" aria-controls="navbar-collapse" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+
+                <!-- Expanded navigation -->
+                <div id="navbar-collapse" class="navbar-collapse collapse">
+                        <!-- Main navigation -->
+                        <ul class="nav navbar-nav">
+                            <li class="nav-item">
+                                <a href="../index.html" class="nav-link">Home</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="../es/index.html" class="nav-link">Español</a>
+                            </li>
+                            <li class="nav-item">
+                                <a href="index.html" class="nav-link active" aria-current="page">English</a>
+                            </li>
+                        </ul>
+
+                    <ul class="nav navbar-nav ms-md-auto">
+                        <li class="nav-item">
+                            <a href="#" class="nav-link" data-bs-toggle="modal" data-bs-target="#mkdocs_search_modal">
+                                <i class="fa fa-search"></i> Search
+                            </a>
+                        </li>
+                            <li class="nav-item">
+                                <a rel="prev" href="../es/index.html" class="nav-link">
+                                    <i class="fa fa-arrow-left"></i> Previous
+                                </a>
+                            </li>
+                            <li class="nav-item">
+                                <a rel="next" class="nav-link disabled">
+                                    Next <i class="fa fa-arrow-right"></i>
+                                </a>
+                            </li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <div class="container">
+            <div class="row">
+                    <div class="col-md-3"><div class="navbar-expand-md bs-sidebar hidden-print affix" role="complementary">
+    <div class="navbar-header">
+        <button type="button" class="navbar-toggler collapsed" data-bs-toggle="collapse" data-bs-target="#toc-collapse" title="Table of Contents">
+            <span class="fa fa-angle-down"></span>
+        </button>
+    </div>
+
+    
+    <div id="toc-collapse" class="navbar-collapse collapse card bg-body-tertiary">
+        <ul class="nav flex-column">
+            
+            <li class="nav-item" data-bs-level="1"><a href="#testtrace-manual" class="nav-link">TestTrace Manual</a>
+              <ul class="nav flex-column">
+            <li class="nav-item" data-bs-level="2"><a href="#getting-started" class="nav-link">Getting started</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#evidence-and-reports" class="nav-link">Evidence and reports</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#microphone-and-voice" class="nav-link">Microphone and voice</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#configuration" class="nav-link">Configuration</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#powershell-cli" class="nav-link">PowerShell CLI</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#data-contract" class="nav-link">Data contract</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#building-from-source" class="nav-link">Building from source</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#diagrams" class="nav-link">Diagrams</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#known-limitations" class="nav-link">Known limitations</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+              </ul>
+            </li>
+        </ul>
+    </div>
+</div></div>
+                    <div class="col-md-9" role="main">
+
+<h1 id="testtrace-manual">TestTrace Manual</h1>
+<p><em>Manual in English. <a href="../es/index.html">Versión en español</a>.</em> <strong>by JEB</strong></p>
+<p>TestTrace is a local tool for documenting software tests with screenshots,
+voice-dictated notes, and reports that are ready to share. The app interface and
+the voice commands are in Spanish.</p>
+<h2 id="getting-started">Getting started</h2>
+<ol>
+<li>Unzip <code>TestTrace-Windows.zip</code> and double-click <code>TestTrace.exe</code>. You do not
+   need to install Python or Poetry.</li>
+<li>Click <strong>Probar mi primera captura</strong> ("Try my first capture"), enter a monitor
+   number, and open the folder it shows. This is a sample capture that does not
+   belong to a run. It is saved under
+   <code>Documents\TestTrace\Evidencias\Capturas de prueba</code> unless you configured
+   another folder.</li>
+<li>Click <strong>Iniciar ejecución</strong> ("Start run"), choose test case or defect, and
+   type the name.</li>
+<li>Use <strong>Capturar pantalla</strong> ("Capture screen") or <strong>Marcar hallazgo</strong> ("Mark
+   finding") as many times as needed.</li>
+<li>Click <strong>Finalizar y revisar</strong> ("Finish and review"), edit the notes, choose the
+   result, and create the reports.</li>
+</ol>
+<p>The <strong>Ayuda</strong> ("Help") button opens this manual from the installed folder and
+keeps working if you move the unzipped folder somewhere else.</p>
+<h3 id="main-window">Main window</h3>
+<ul>
+<li><strong>Estado actual</strong> (current status) and the colored indicator: waiting, active,
+  or paused.</li>
+<li><strong>Ejecución de pruebas</strong> (test run): start, capture, mark finding, finish,
+  pause/resume, and open evidence.</li>
+<li><strong>Voz</strong> (voice): microphone status, active commands, and the <strong>Editar comandos
+  de voz (alias)</strong> button ("Edit voice commands").</li>
+<li>Menu bar: Archivo (File), Voz (Voice), Configuración (Settings), and Ayuda
+  (Help).</li>
+<li>If you minimize the window, a floating <strong>Maximizar TestTrace</strong> button appears;
+  it does not show up in the captures. <strong>Bandeja</strong> (tray) keeps the app running
+  in the system tray. Closing the window exits the program but keeps the active
+  run.</li>
+</ul>
+<h2 id="evidence-and-reports">Evidence and reports</h2>
+<p>Each run is saved in its own folder, by default under
+<code>Documents\TestTrace\Evidencias</code>, using the pattern <code>{name}_{date}_{time}</code>, for
+example <code>Renewal_2026-12-03_17-35-47</code>. Reports are named after the case:
+<code>Renewal.docx</code>, <code>Renewal.pdf</code>, and <code>Renewal.html</code>. Characters that Windows does
+not allow are replaced with <code>_</code>, and a numeric suffix is added to the folder if
+two runs start in the same second.</p>
+<p>In the final review you can:</p>
+<ul>
+<li>Edit each capture's description and choose the result or status.</li>
+<li><strong>Crear defecto de hallazgo</strong> ("Create defect from finding"): copies the
+  selected captures into a related defect.</li>
+<li>Create <strong>Word, PDF and HTML viewer</strong>, <strong>HTML report only</strong>, or <strong>keep only
+  captures and notes</strong>.</li>
+</ul>
+<p>To export later, use <strong>Abrir evidencia</strong> ("Open evidence") and choose its
+<code>session.json</code>.</p>
+<h3 id="html-viewer-and-dark-mode">HTML viewer and dark mode</h3>
+<p>The HTML report is a single file with the screenshots embedded, and it works
+offline. Click a capture to enlarge it; move with ← →, zoom with <code>+</code>, and close
+with Esc.</p>
+<p>The <strong>Dark mode</strong> button in the top corner switches between light and dark and
+remembers your choice. Set <code>report_theme</code> in <strong>Configuración → Reportes</strong>
+(Settings → Reports) to pick the initial theme: <code>auto</code> (follows the system),
+<code>light</code>, or <code>dark</code>.</p>
+<h3 id="report-header-and-footer">Report header and footer</h3>
+<p>Edit them in <strong>Configuración → Reportes</strong> (or with the "Encabezado y pie de
+reportes" button). They apply to Word, PDF, and HTML. Available tokens:
+<code>{title}</code>, <code>{name}</code>, <code>{id}</code>, <code>{project}</code>, <code>{system}</code>, <code>{environment}</code>, <code>{build}</code>,
+<code>{executor}</code>, <code>{date}</code>, and <code>{result}</code>. Word and PDF also add the page number.</p>
+<h2 id="microphone-and-voice">Microphone and voice</h2>
+<p>When the app opens, the microphone and local recognition start by themselves.
+Use <strong>Activar / detener micrófono</strong> to stop or resume them. Audio is processed
+locally and never saved. Without a microphone, the buttons and the CLI still
+work.</p>
+<p>The Vosk model <code>vosk-model-small-es-0.42</code> (about 39 MB, Apache 2.0 license) is
+bundled in the ZIP. It is general Spanish and has not been verified with a
+Mexican accent. When running from source, the first use prepares it
+automatically (internet is needed only that once); to prepare it before
+building, run <code>poetry run python scripts\download_voice_model.py</code>.</p>
+<h3 id="voice-flow">Voice flow</h3>
+<ol>
+<li>Say "iniciar ejecución".</li>
+<li>Choose the type: "caso de prueba" (test case) or "crear defecto" (create
+   defect).</li>
+<li>Dictate the name and say "guardar ejecución".</li>
+<li>Then you can say "captura", "marcar hallazgo", "pausar", "reanudar", or
+   "finalizar". Finishing saves any pending description and opens the review.</li>
+</ol>
+<h3 id="guided-mode-and-meeting-mode">Guided mode and meeting mode</h3>
+<ul>
+<li><strong>Guided mode</strong>: after each capture, a description field opens. Dictate the
+  note and say "guardar descripción" or "omitir descripción" to close it; the
+  buttons remain available.</li>
+<li><strong>Meeting mode</strong>: no dialog opens and capturing continues uninterrupted. Add
+  notes in the final review.</li>
+</ul>
+<h3 id="changing-the-commands">Changing the commands</h3>
+<p>Click <strong>Editar comandos de voz (alias)</strong> or open <strong>Configuración → Voz</strong> and
+separate phrases with commas. The groups are <code>start</code>, <code>case</code>, <code>defect</code>,
+<code>save_name</code>, <code>capture</code>, <code>finding</code>, <code>pause</code>, <code>resume</code>, <code>finish</code>,
+<code>save_description</code>, and <code>skip_description</code>. Changes apply without restarting the
+microphone. Changing the phrases does not change the acoustic language of the
+model, which is Spanish.</p>
+<h2 id="configuration">Configuration</h2>
+<p>The real profile is stored in <code>%LOCALAPPDATA%\TestTrace\config.json</code>;
+<code>config.example.json</code> holds the initial values. The settings window has Profile,
+Evidence, Reports, and Voice tabs, with tooltips and a JSON editor that validates
+before saving.</p>
+<table>
+<thead>
+<tr>
+<th>Field</th>
+<th>What it does</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>project</code>, <code>system</code>, <code>module</code>, <code>environment</code>, <code>build</code>, <code>executor</code>, <code>role</code></td>
+<td>Profile data shown in the reports</td>
+</tr>
+<tr>
+<td><code>mode</code></td>
+<td><code>guided</code> or <code>meeting</code></td>
+</tr>
+<tr>
+<td><code>monitor</code></td>
+<td>Monitor number (starts at 1)</td>
+</tr>
+<tr>
+<td><code>evidence_dir</code></td>
+<td>Evidence folder; empty uses the default</td>
+</tr>
+<tr>
+<td><code>folder_pattern</code></td>
+<td>Folder name; supports <code>{name}</code>, <code>{date}</code>, <code>{time}</code>, and <code>{number}</code></td>
+</tr>
+<tr>
+<td><code>report_header</code>, <code>report_footer</code></td>
+<td>Report header and footer</td>
+</tr>
+<tr>
+<td><code>report_theme</code></td>
+<td><code>auto</code>, <code>light</code>, or <code>dark</code> for the HTML report</td>
+</tr>
+<tr>
+<td><code>voice_model</code></td>
+<td>Optional and advanced; leave empty to use the bundled model</td>
+</tr>
+<tr>
+<td><code>aliases</code></td>
+<td>Voice command phrases</td>
+</tr>
+</tbody>
+</table>
+<p>The app validates alias conflicts and folder name formats when saving. It keeps a
+valid copy in <code>config.last-good.json</code> and, if the current JSON is invalid, keeps
+the damaged file as <code>config.invalid-*.json</code>. Each run also stores a copy of the
+profile it used. The UUID remains the stable identifier in the manifests and the
+local index.</p>
+<h2 id="powershell-cli">PowerShell CLI</h2>
+<p>In the unzipped folder use <code>.\testtrace.exe --help</code>. From source use
+<code>poetry run testtrace</code>:</p>
+<pre><code class="language-powershell">poetry run testtrace start --type case --name &quot;Policy renewal&quot;
+poetry run testtrace capture --description &quot;Renewal data&quot;
+poetry run testtrace finding --description &quot;Error on confirm&quot;
+poetry run testtrace status
+poetry run testtrace finish --result Fallado --report all
+poetry run testtrace report --session &lt;ID&gt; --format html
+</code></pre>
+<p><code>--report none</code> keeps only the originals; <code>all</code> creates Word, PDF, and HTML, and
+<code>both</code> creates only Word and PDF. If an export fails, the originals remain and
+you can retry with <code>report</code>. The CLI shares its state with the GUI. Note that
+the result values and some messages are in Spanish.</p>
+<h2 id="data-contract">Data contract</h2>
+<p>Each run has a UUID and its own folder. <code>session.json</code> is UTF-8 and contains
+<code>schema_version</code> (currently 1), <code>id</code>, <code>type</code>, <code>name</code>, <code>started_at</code>,
+<code>finished_at</code>, <code>result</code>, <code>profile</code>, <code>captures</code>, <code>findings</code>, and <code>exports</code>. Each
+capture has a UUID, time, description, and <code>file</code>, a path relative to the
+folder. Each finding references its capture and, when present, the previous one.
+Copy the whole folder to open it on another computer. Future implementations
+must check the version before interpreting the manifest.</p>
+<h2 id="building-from-source">Building from source</h2>
+<p>Requires Windows, Python 3.10–3.12, and Poetry 1.8.5.</p>
+<pre><code class="language-powershell">poetry install --with test,docs,build
+poetry run pytest
+$env:PLANTUML_JAR = 'C:\path\plantuml-1.2024.8.jar'
+poetry run python scripts\build_docs.py
+poetry run python scripts\download_voice_model.py
+poetry run pyinstaller --noconfirm TestTrace.spec
+Compress-Archive -Path dist\TestTrace-Windows\* -DestinationPath dist\TestTrace-Windows.zip
+</code></pre>
+<p>Rendering the diagrams requires Java and the local PlantUML 1.2024.8 JAR. People
+using the package receive the pre-rendered SVGs and do not need Java. For
+development, <code>poetry install</code> and <code>poetry run testtrace</code> are enough, with no
+virtual environment to activate.</p>
+<h2 id="diagrams">Diagrams</h2>
+<p><img src="../uml/en/01-use-cases.svg" alt="Use cases"> <a href="../uml/en/01-use-cases.puml">View PlantUML source</a></p>
+<p><img src="../uml/en/02-components.svg" alt="Components"> <a href="../uml/en/02-components.puml">View PlantUML source</a></p>
+<p><img src="../uml/en/03-run-states.svg" alt="Run states"> <a href="../uml/en/03-run-states.puml">View PlantUML source</a></p>
+<p><img src="../uml/en/04-capture-sequence.svg" alt="Capture sequence"> <a href="../uml/en/04-capture-sequence.puml">View PlantUML source</a></p>
+<p><img src="../uml/en/05-finding-sequence.svg" alt="Finding sequence"> <a href="../uml/en/05-finding-sequence.puml">View PlantUML source</a></p>
+<p><img src="../uml/en/06-domain-model.svg" alt="Domain model"> <a href="../uml/en/06-domain-model.puml">View PlantUML source</a></p>
+<p><img src="../uml/en/07-local-deployment.svg" alt="Local deployment"> <a href="../uml/en/07-local-deployment.puml">View PlantUML source</a></p>
+<h2 id="known-limitations">Known limitations</h2>
+<p>This version does not implement custom fields, global shortcuts, visual capture
+selection, or Windows auto-start. Review of the screen, voice, and multiple
+monitors on physical hardware is still needed. The report dark mode applies to
+HTML; Word and PDF keep a light background. Reports are written in Spanish and do
+not replace a visual check before sharing evidence.</p></div>
+            </div>
+        </div>
+
+        <footer class="col-md-12">
+            <hr>
+            <p>Documentation built with <a href="https://www.mkdocs.org/">MkDocs</a>.</p>
+        </footer>
+        <script src="../js/bootstrap.bundle.min.js"></script>
+        <script>
+            var base_url = "..",
+                shortcuts = {"help": 191, "next": 78, "previous": 80, "search": 83};
+        </script>
+        <script src="../js/base.js"></script>
+        <script src="../assets/theme.js"></script>
+        <script src="../search/main.js"></script>
+
+        <div class="modal" id="mkdocs_search_modal" tabindex="-1" role="dialog" aria-labelledby="searchModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="searchModalLabel">Search</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>From here you can search these documents. Enter your search terms below.</p>
+                <form>
+                    <div class="form-group">
+                        <input type="search" class="form-control" placeholder="Search..." id="mkdocs-search-query" title="Type search term here">
+                    </div>
+                </form>
+                <div id="mkdocs-search-results" data-no-results-text="No results found"></div>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div><div class="modal" id="mkdocs_keyboard_modal" tabindex="-1" role="dialog" aria-labelledby="keyboardModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title" id="keyboardModalLabel">Keyboard Shortcuts</h4>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+              <table class="table">
+                <thead>
+                  <tr>
+                    <th style="width: 20%;">Keys</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td class="help shortcut"><kbd>?</kbd></td>
+                    <td>Open this help</td>
+                  </tr>
+                  <tr>
+                    <td class="next shortcut"><kbd>n</kbd></td>
+                    <td>Next page</td>
+                  </tr>
+                  <tr>
+                    <td class="prev shortcut"><kbd>p</kbd></td>
+                    <td>Previous page</td>
+                  </tr>
+                  <tr>
+                    <td class="search shortcut"><kbd>s</kbd></td>
+                    <td>Search</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="modal-footer">
+            </div>
+        </div>
+    </div>
+</div>
+
+    </body>
+</html>

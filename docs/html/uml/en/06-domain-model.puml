@@ -1,0 +1,26 @@
+@startuml
+class Run {
+  id: UUID
+  schema_version: 1
+  type: case | defect
+  result: text
+}
+class Capture {
+  id: UUID
+  file: relative path
+  description: text
+}
+class Finding {
+  id: UUID
+  capture_id: UUID
+  previous_capture_id: UUID?
+}
+class Profile {
+  system: text
+  environment: text
+}
+Run "1" *-- "0..*" Capture
+Run "1" *-- "0..*" Finding
+Run "1" *-- "1" Profile
+Finding --> Capture : current and previous capture
+@enduml

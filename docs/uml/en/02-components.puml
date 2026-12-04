@@ -1,0 +1,17 @@
+@startuml
+component GUI
+component "System tray" as Tray
+component CLI
+component "Speech recognition" as Voice
+component "Shared storage" as Store
+component "Screen capture" as Screen
+component Exporters
+GUI --> Tray
+GUI --> Voice
+GUI --> Store
+CLI --> Store
+Store --> Screen
+GUI --> Exporters
+CLI --> Exporters
+Exporters --> Store : reads manifest
+@enduml

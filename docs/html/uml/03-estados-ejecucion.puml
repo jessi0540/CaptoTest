@@ -1,0 +1,11 @@
+@startuml
+[*] --> Espera
+Espera --> Ejecucion : iniciar
+Ejecucion --> Revision : finalizar
+Revision --> Ejecucion : volver
+Revision --> Espera : guardar
+note right of Ejecucion
+El micrófono se puede detener
+sin finalizar la ejecución.
+end note
+@enduml

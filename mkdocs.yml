@@ -1,0 +1,16 @@
+site_name: TestTrace
+site_description: TestTrace by JEB
+docs_dir: docs/manual
+site_dir: docs/html
+use_directory_urls: false
+theme:
+  name: mkdocs
+  highlightjs: false
+extra_css:
+  - assets/theme.css
+extra_javascript:
+  - assets/theme.js
+nav:
+  - Home: index.md
+  - Español: es/index.md
+  - English: en/index.md

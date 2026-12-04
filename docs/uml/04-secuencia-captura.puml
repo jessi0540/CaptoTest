@@ -1,0 +1,21 @@
+@startuml
+actor Tester
+participant "GUI o CLI" as App
+participant Store
+participant Pantalla
+database Archivos
+Tester -> App : captura
+App -> Store : capture(event_id)
+Store -> Pantalla : obtener PNG
+Pantalla --> Store : imagen
+Store -> Archivos : guardar PNG y session.json
+Store --> App : ID de captura
+alt modo guiado (GUI)
+ App -> Tester : solicitar descripción
+ Tester -> App : descripción
+ App -> Store : describe(ID, descripción)
+ Store -> Archivos : actualizar session.json
+else modo reunión
+ note over App : Sin ventana de descripción
+end
+@enduml

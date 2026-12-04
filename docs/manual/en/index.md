@@ -1,0 +1,215 @@
+# TestTrace Manual
+
+*Manual in English. [Versión en español](../es/index.md).* **by JEB**
+
+TestTrace is a local tool for documenting software tests with screenshots,
+voice-dictated notes, and reports that are ready to share. The app interface and
+the voice commands are in Spanish.
+
+## Getting started
+
+1. Unzip `TestTrace-Windows.zip` and double-click `TestTrace.exe`. You do not
+   need to install Python or Poetry.
+2. Click **Probar mi primera captura** ("Try my first capture"), enter a monitor
+   number, and open the folder it shows. This is a sample capture that does not
+   belong to a run. It is saved under
+   `Documents\TestTrace\Evidencias\Capturas de prueba` unless you configured
+   another folder.
+3. Click **Iniciar ejecución** ("Start run"), choose test case or defect, and
+   type the name.
+4. Use **Capturar pantalla** ("Capture screen") or **Marcar hallazgo** ("Mark
+   finding") as many times as needed.
+5. Click **Finalizar y revisar** ("Finish and review"), edit the notes, choose the
+   result, and create the reports.
+
+The **Ayuda** ("Help") button opens this manual from the installed folder and
+keeps working if you move the unzipped folder somewhere else.
+
+### Main window
+
+- **Estado actual** (current status) and the colored indicator: waiting, active,
+  or paused.
+- **Ejecución de pruebas** (test run): start, capture, mark finding, finish,
+  pause/resume, and open evidence.
+- **Voz** (voice): microphone status, active commands, and the **Editar comandos
+  de voz (alias)** button ("Edit voice commands").
+- Menu bar: Archivo (File), Voz (Voice), Configuración (Settings), and Ayuda
+  (Help).
+- If you minimize the window, a floating **Maximizar TestTrace** button appears;
+  it does not show up in the captures. **Bandeja** (tray) keeps the app running
+  in the system tray. Closing the window exits the program but keeps the active
+  run.
+
+## Evidence and reports
+
+Each run is saved in its own folder, by default under
+`Documents\TestTrace\Evidencias`, using the pattern `{name}_{date}_{time}`, for
+example `Renewal_2026-12-03_17-35-47`. Reports are named after the case:
+`Renewal.docx`, `Renewal.pdf`, and `Renewal.html`. Characters that Windows does
+not allow are replaced with `_`, and a numeric suffix is added to the folder if
+two runs start in the same second.
+
+In the final review you can:
+
+- Edit each capture's description and choose the result or status.
+- **Crear defecto de hallazgo** ("Create defect from finding"): copies the
+  selected captures into a related defect.
+- Create **Word, PDF and HTML viewer**, **HTML report only**, or **keep only
+  captures and notes**.
+
+To export later, use **Abrir evidencia** ("Open evidence") and choose its
+`session.json`.
+
+### HTML viewer and dark mode
+
+The HTML report is a single file with the screenshots embedded, and it works
+offline. Click a capture to enlarge it; move with ← →, zoom with `+`, and close
+with Esc.
+
+The **Dark mode** button in the top corner switches between light and dark and
+remembers your choice. Set `report_theme` in **Configuración → Reportes**
+(Settings → Reports) to pick the initial theme: `auto` (follows the system),
+`light`, or `dark`.
+
+### Report header and footer
+
+Edit them in **Configuración → Reportes** (or with the "Encabezado y pie de
+reportes" button). They apply to Word, PDF, and HTML. Available tokens:
+`{title}`, `{name}`, `{id}`, `{project}`, `{system}`, `{environment}`, `{build}`,
+`{executor}`, `{date}`, and `{result}`. Word and PDF also add the page number.
+
+## Microphone and voice
+
+When the app opens, the microphone and local recognition start by themselves.
+Use **Activar / detener micrófono** to stop or resume them. Audio is processed
+locally and never saved. Without a microphone, the buttons and the CLI still
+work.
+
+The Vosk model `vosk-model-small-es-0.42` (about 39 MB, Apache 2.0 license) is
+bundled in the ZIP. It is general Spanish and has not been verified with a
+Mexican accent. When running from source, the first use prepares it
+automatically (internet is needed only that once); to prepare it before
+building, run `poetry run python scripts\download_voice_model.py`.
+
+### Voice flow
+
+1. Say "iniciar ejecución".
+2. Choose the type: "caso de prueba" (test case) or "crear defecto" (create
+   defect).
+3. Dictate the name and say "guardar ejecución".
+4. Then you can say "captura", "marcar hallazgo", "pausar", "reanudar", or
+   "finalizar". Finishing saves any pending description and opens the review.
+
+### Guided mode and meeting mode
+
+- **Guided mode**: after each capture, a description field opens. Dictate the
+  note and say "guardar descripción" or "omitir descripción" to close it; the
+  buttons remain available.
+- **Meeting mode**: no dialog opens and capturing continues uninterrupted. Add
+  notes in the final review.
+
+### Changing the commands
+
+Click **Editar comandos de voz (alias)** or open **Configuración → Voz** and
+separate phrases with commas. The groups are `start`, `case`, `defect`,
+`save_name`, `capture`, `finding`, `pause`, `resume`, `finish`,
+`save_description`, and `skip_description`. Changes apply without restarting the
+microphone. Changing the phrases does not change the acoustic language of the
+model, which is Spanish.
+
+## Configuration
+
+The real profile is stored in `%LOCALAPPDATA%\TestTrace\config.json`;
+`config.example.json` holds the initial values. The settings window has Profile,
+Evidence, Reports, and Voice tabs, with tooltips and a JSON editor that validates
+before saving.
+
+| Field | What it does |
+|---|---|
+| `project`, `system`, `module`, `environment`, `build`, `executor`, `role` | Profile data shown in the reports |
+| `mode` | `guided` or `meeting` |
+| `monitor` | Monitor number (starts at 1) |
+| `evidence_dir` | Evidence folder; empty uses the default |
+| `folder_pattern` | Folder name; supports `{name}`, `{date}`, `{time}`, and `{number}` |
+| `report_header`, `report_footer` | Report header and footer |
+| `report_theme` | `auto`, `light`, or `dark` for the HTML report |
+| `voice_model` | Optional and advanced; leave empty to use the bundled model |
+| `aliases` | Voice command phrases |
+
+The app validates alias conflicts and folder name formats when saving. It keeps a
+valid copy in `config.last-good.json` and, if the current JSON is invalid, keeps
+the damaged file as `config.invalid-*.json`. Each run also stores a copy of the
+profile it used. The UUID remains the stable identifier in the manifests and the
+local index.
+
+## PowerShell CLI
+
+In the unzipped folder use `.\testtrace.exe --help`. From source use
+`poetry run testtrace`:
+
+```powershell
+poetry run testtrace start --type case --name "Policy renewal"
+poetry run testtrace capture --description "Renewal data"
+poetry run testtrace finding --description "Error on confirm"
+poetry run testtrace status
+poetry run testtrace finish --result Fallado --report all
+poetry run testtrace report --session <ID> --format html
+```
+
+`--report none` keeps only the originals; `all` creates Word, PDF, and HTML, and
+`both` creates only Word and PDF. If an export fails, the originals remain and
+you can retry with `report`. The CLI shares its state with the GUI. Note that
+the result values and some messages are in Spanish.
+
+## Data contract
+
+Each run has a UUID and its own folder. `session.json` is UTF-8 and contains
+`schema_version` (currently 1), `id`, `type`, `name`, `started_at`,
+`finished_at`, `result`, `profile`, `captures`, `findings`, and `exports`. Each
+capture has a UUID, time, description, and `file`, a path relative to the
+folder. Each finding references its capture and, when present, the previous one.
+Copy the whole folder to open it on another computer. Future implementations
+must check the version before interpreting the manifest.
+
+## Building from source
+
+Requires Windows, Python 3.10–3.12, and Poetry 1.8.5.
+
+```powershell
+poetry install --with test,docs,build
+poetry run pytest
+$env:PLANTUML_JAR = 'C:\path\plantuml-1.2024.8.jar'
+poetry run python scripts\build_docs.py
+poetry run python scripts\download_voice_model.py
+poetry run pyinstaller --noconfirm TestTrace.spec
+Compress-Archive -Path dist\TestTrace-Windows\* -DestinationPath dist\TestTrace-Windows.zip
+```
+
+Rendering the diagrams requires Java and the local PlantUML 1.2024.8 JAR. People
+using the package receive the pre-rendered SVGs and do not need Java. For
+development, `poetry install` and `poetry run testtrace` are enough, with no
+virtual environment to activate.
+
+## Diagrams
+
+<img src="../uml/en/01-use-cases.svg" alt="Use cases"> <a href="../uml/en/01-use-cases.puml">View PlantUML source</a>
+
+<img src="../uml/en/02-components.svg" alt="Components"> <a href="../uml/en/02-components.puml">View PlantUML source</a>
+
+<img src="../uml/en/03-run-states.svg" alt="Run states"> <a href="../uml/en/03-run-states.puml">View PlantUML source</a>
+
+<img src="../uml/en/04-capture-sequence.svg" alt="Capture sequence"> <a href="../uml/en/04-capture-sequence.puml">View PlantUML source</a>
+
+<img src="../uml/en/05-finding-sequence.svg" alt="Finding sequence"> <a href="../uml/en/05-finding-sequence.puml">View PlantUML source</a>
+
+<img src="../uml/en/06-domain-model.svg" alt="Domain model"> <a href="../uml/en/06-domain-model.puml">View PlantUML source</a>
+
+<img src="../uml/en/07-local-deployment.svg" alt="Local deployment"> <a href="../uml/en/07-local-deployment.puml">View PlantUML source</a>
+
+## Known limitations
+
+This version does not implement custom fields, global shortcuts, visual capture
+selection, or Windows auto-start. Review of the screen, voice, and multiple
+monitors on physical hardware is still needed. The report dark mode applies to
+HTML; Word and PDF keep a light background. Reports are written in Spanish and do
+not replace a visual check before sharing evidence.

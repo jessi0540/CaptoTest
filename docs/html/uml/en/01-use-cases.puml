@@ -1,0 +1,18 @@
+@startuml
+left to right direction
+actor Tester
+actor "QA Lead" as Lead
+rectangle "TestTrace" {
+  usecase "Start run" as Start
+  usecase "Capture and describe" as Capture
+  usecase "Mark finding" as Finding
+  usecase "Review and export" as Export
+  usecase "Configure profile" as Config
+}
+Tester --> Start
+Tester --> Capture
+Tester --> Finding
+Tester --> Export
+Tester --> Config
+Lead --> Config
+@enduml

@@ -1,0 +1,11 @@
+@startuml
+[*] --> Waiting
+Waiting --> Running : start
+Running --> Review : finish
+Review --> Running : go back
+Review --> Waiting : save
+note right of Running
+The microphone can be stopped
+without finishing the run.
+end note
+@enduml

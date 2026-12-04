@@ -1,0 +1,17 @@
+@startuml
+component GUI
+component Bandeja
+component CLI
+component "Reconocimiento de voz" as Voice
+component "Almacenamiento compartido" as Store
+component "Capturador de pantalla" as Screen
+component Exportadores
+GUI --> Bandeja
+GUI --> Voice
+GUI --> Store
+CLI --> Store
+Store --> Screen
+GUI --> Exportadores
+CLI --> Exportadores
+Exportadores --> Store : lee manifiesto
+@enduml

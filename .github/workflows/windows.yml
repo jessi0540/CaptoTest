@@ -1,0 +1,61 @@
+name: Windows
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.10"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - run: python -m pip install poetry==1.8.5
+      - run: poetry install --with test,build,docs
+      - run: poetry run pytest
+      - name: Descargar PlantUML
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/plantuml/plantuml/releases/download/v1.2024.8/plantuml-1.2024.8.jar -OutFile "$env:RUNNER_TEMP\plantuml.jar"
+          "PLANTUML_JAR=$env:RUNNER_TEMP\plantuml.jar" >> $env:GITHUB_ENV
+      - run: poetry run python scripts\build_docs.py
+      - run: poetry run python scripts\download_voice_model.py
+      - run: poetry run pyinstaller --noconfirm TestTrace.spec
+      - name: Empaquetar y comprobar CLI extraída
+        shell: pwsh
+        run: |
+          Compress-Archive -Path dist\TestTrace-Windows\* -DestinationPath dist\TestTrace-Windows.zip
+          Expand-Archive dist\TestTrace-Windows.zip -DestinationPath "$env:RUNNER_TEMP\testtrace"
+          & "$env:RUNNER_TEMP\testtrace\testtrace.exe" --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "$env:RUNNER_TEMP\testtrace\_internal\docs\html\index.html")) { throw "Falta la ayuda" }
+          if (!(Test-Path "$env:RUNNER_TEMP\testtrace\_internal\models\vosk-model-small-es-0.42\am\final.mdl")) { throw "Falta el modelo de voz incluido" }
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\testtrace-state"
+          $evidenceRoot = "$env:RUNNER_TEMP\testtrace-evidence"
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\TestTrace" | Out-Null
+          $config = Get-Content config.example.json -Raw | ConvertFrom-Json
+          $config.evidence_dir = $evidenceRoot
+          $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
+          [System.IO.File]::WriteAllText("$env:LOCALAPPDATA\TestTrace\config.json", ($config | ConvertTo-Json -Depth 20), $utf8NoBom)
+          & "$env:RUNNER_TEMP\testtrace\testtrace.exe" start --type case --name "Caso de CI"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP\testtrace\testtrace.exe" finish --result Pasado --report both
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $session = Get-ChildItem $evidenceRoot -Directory | Select-Object -First 1
+          $sessionId = (Get-Content "$($session.FullName)\session.json" -Raw | ConvertFrom-Json).id
+          & "$env:RUNNER_TEMP\testtrace\testtrace.exe" report --session $sessionId --format html
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if ($session.Name -notmatch '^Caso de CI_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}') { throw "Nombre de carpeta incorrecto" }
+          foreach ($extension in @("docx", "pdf", "html")) {
+            if (!(Test-Path "$($session.FullName)\Caso de CI.$extension")) { throw "Falta el reporte $extension" }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TestTrace-Windows
+          path: dist\TestTrace-Windows.zip

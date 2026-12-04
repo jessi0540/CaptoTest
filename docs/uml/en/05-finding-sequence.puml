@@ -1,0 +1,12 @@
+@startuml
+actor Tester
+participant "GUI or CLI" as App
+participant Store
+database Files
+Tester -> App : mark finding
+App -> Store : capture(finding=true)
+Store -> Files : save image and reference to previous capture
+Tester -> App : create defect and choose evidence
+App -> Store : create_defect
+Store -> Files : save defect and references
+@enduml

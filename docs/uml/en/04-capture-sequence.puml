@@ -1,0 +1,21 @@
+@startuml
+actor Tester
+participant "GUI or CLI" as App
+participant Store
+participant Screen
+database Files
+Tester -> App : capture
+App -> Store : capture(event_id)
+Store -> Screen : get PNG
+Screen --> Store : image
+Store -> Files : save PNG and session.json
+Store --> App : capture ID
+alt guided mode (GUI)
+ App -> Tester : ask for description
+ Tester -> App : description
+ App -> Store : describe(ID, description)
+ Store -> Files : update session.json
+else meeting mode
+ note over App : No description window
+end
+@enduml

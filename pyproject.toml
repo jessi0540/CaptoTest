@@ -1,0 +1,43 @@
+[tool.poetry]
+name = "testtrace"
+version = "0.1.0"
+description = "Herramienta local de QA para capturar evidencias y generar reportes."
+authors = ["Jessica Esquivel Betancourt"]
+readme = "README.md"
+packages = [{ include = "testtrace" }]
+
+[tool.poetry.dependencies]
+python = ">=3.10,<3.13"
+filelock = "^3.16"
+mss = "^9.0"
+Pillow = "^10.4"
+python-docx = "^1.1"
+reportlab = "^4.2"
+pystray = "^0.19"
+sounddevice = "^0.5"
+vosk = "^0.3.45"
+
+[tool.poetry.group.test]
+optional = true
+
+[tool.poetry.group.test.dependencies]
+pytest = "^8.3"
+
+[tool.poetry.group.build]
+optional = true
+
+[tool.poetry.group.build.dependencies]
+pyinstaller = "^6.11"
+
+[tool.poetry.group.docs]
+optional = true
+
+[tool.poetry.group.docs.dependencies]
+mkdocs = "^1.6"
+
+[tool.poetry.scripts]
+testtrace = "testtrace.cli:main"
+
+[build-system]
+requires = ["poetry-core>=1.9.0"]
+build-backend = "poetry.core.masonry.api"

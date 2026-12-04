@@ -1,0 +1,35 @@
+{
+  "project": "Proyecto de demostración",
+  "system": "Sistema de ejemplo",
+  "module": "",
+  "environment": "Pruebas",
+  "build": "",
+  "executor": "Tester",
+  "role": "QA",
+  "mode": "guided",
+  "monitor": 1,
+  "evidence_dir": "",
+  "folder_pattern": "{name}_{date}_{time}",
+  "report_header": "TestTrace | {title} | {name}",
+  "report_footer": "by JEB | {project} | {id}",
+  "report_theme": "auto",
+  "language": "es",
+  "voice_aliases_version": 2,
+  "voice_model": "",
+  "aliases": {
+    "start": ["inicia captura", "iniciar ejecución", "iniciar ejecucion"],
+    "case": ["caso de prueba", "caso"],
+    "defect": ["crear defecto", "defecto"],
+    "save_name": ["guardar ejecución", "guardar ejecucion", "guardar"],
+    "capture": ["captura", "captura pantalla"],
+    "finding": ["marcar hallazgo"],
+    "pause": ["pausar", "pausa"],
+    "resume": ["reanudar", "continuar"],
+    "finish": ["finalizar", "stop"],
+    "save_description": [
+      "guardar descripción", "guardar descripcion", "descripción guardar",
+      "descripcion guardar", "guardar"
+    ],
+    "skip_description": ["omitir descripción", "omitir descripcion"]
+  }
+}

@@ -1,0 +1,26 @@
+@startuml
+class Ejecucion {
+  id: UUID
+  schema_version: 1
+  type: case | defect
+  result: texto
+}
+class Captura {
+  id: UUID
+  file: ruta relativa
+  description: texto
+}
+class Hallazgo {
+  id: UUID
+  capture_id: UUID
+  previous_capture_id: UUID?
+}
+class Perfil {
+  system: texto
+  environment: texto
+}
+Ejecucion "1" *-- "0..*" Captura
+Ejecucion "1" *-- "0..*" Hallazgo
+Ejecucion "1" *-- "1" Perfil
+Hallazgo --> Captura : captura actual y anterior
+@enduml

@@ -1,0 +1,13 @@
+@startuml
+node "Equipo Windows" {
+  artifact "TestTrace.exe" as GUI
+  artifact "testtrace.exe" as CLI
+  database "Perfil y estado" as State
+  folder "Evidencias" as Evidence
+  folder "Modelo Vosk opcional" as Model
+}
+GUI --> State : bloqueo de archivo
+CLI --> State : bloqueo de archivo
+State --> Evidence
+GUI --> Model : lectura local
+@enduml
