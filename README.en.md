@@ -9,6 +9,8 @@ is available in both languages.
 
 [Download for Windows](https://github.com/jessi0540/TestTrace/releases/latest) · [HTML manual](https://jessi0540.github.io/TestTrace/) · [GitHub guide](docs/manual/en/index.md) · [MIT license](LICENSE)
 
+To support the project: [contribute via PayPal](https://www.paypal.com/donate/?business=jessi0540%40gmail.com).
+
 ## What you need installed
 
 | If you want to… | You need | You do not need |
@@ -19,8 +21,9 @@ is available in both languages.
 
 ## I want to use TestTrace
 
-The published ZIP is v1.0.0, an older version: the features described below
-may only be available in the development code.
+The project is still in development. The included interface and voice model
+work in Spanish; complete English support, the screenshot editor, and cursor
+and click highlighting are still planned.
 
 ### Choose a task
 

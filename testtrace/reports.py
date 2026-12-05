@@ -1,6 +1,7 @@
 """Exportación independiente de Word a partir del manifiesto."""
 import base64
 import mimetypes
+import re
 from pathlib import Path
 from html import escape as html_escape
 from xml.sax.saxutils import escape
@@ -20,19 +21,22 @@ from .html_viewer import HTML_TEMPLATE
 from .storage import config, safe_filename
 
 DEFAULT_HEADER = "TestTrace | {title} | {name}"
-DEFAULT_FOOTER = "by JEB | {id}"
+DEFAULT_FOOTER = "by JEB | {project}"
 
 
 def render_text(template: str, session: dict, title: str) -> str:
     """Sustituye los tokens permitidos sin fallar con llaves desconocidas."""
     profile = session.get("profile", {})
     values = {
-        "title": title, "name": session["name"], "id": session["id"],
+        "title": title, "name": session["name"],
         "project": profile.get("project", ""), "system": profile.get("system", ""),
         "environment": profile.get("environment", ""), "build": profile.get("build", ""),
         "executor": profile.get("executor", ""), "date": str(session["started_at"])[:10],
         "result": session.get("result") or "Pendiente",
     }
+    template = re.sub(r"\s*\|\s*\{id\}", "", template)
+    template = re.sub(r"\{id\}\s*\|\s*", "", template)
+    template = template.replace("{id}", "")
     for key, value in values.items():
         template = template.replace("{" + key + "}", str(value or ""))
     return template
@@ -45,28 +49,28 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
     folder = Path(folder)
     result = []
     filename = safe_filename(session["name"])
-    title = "Caso de prueba" if session["type"] == "case" else "Defecto"
+    titles = {"case": "Caso de prueba", "defect": "Defecto", "document": "Documento"}
+    if session["type"] not in titles:
+        raise ValueError(f"Tipo de documento no válido: {session['type']}")
+    title = titles[session["type"]]
     settings = config()
     header_text = render_text(settings.get("report_header", DEFAULT_HEADER) if header is None else header,
                               session, title)
     footer_text = render_text(settings.get("report_footer", DEFAULT_FOOTER) if footer is None else footer,
                               session, title)
-    fields = [("ID de ejecución", session["id"]), ("Nombre", session["name"]),
-              ("Proyecto", session["profile"].get("project", "")),
-              ("Sistema", session["profile"].get("system", "")),
-              ("Ambiente", session["profile"].get("environment", "")),
-              ("Build", session["profile"].get("build", "")),
-              ("Ejecutor", session["profile"].get("executor", "")),
-              ("Resultado o estado", session.get("result") or "Pendiente"),
-              ("Inicio", session["started_at"]), ("Fin", session.get("finished_at") or "Pendiente")]
+    fields = [("Nombre", session["name"])]
+    if session["type"] != "document":
+        fields.extend([("Proyecto", session["profile"].get("project", "")),
+                       ("Sistema", session["profile"].get("system", "")),
+                       ("Ambiente", session["profile"].get("environment", "")),
+                       ("Build", session["profile"].get("build", "")),
+                       ("Ejecutor", session["profile"].get("executor", "")),
+                       ("Resultado o estado", session.get("result") or "Pendiente")])
+    fields.extend([("Inicio", session["started_at"]), ("Fin", session.get("finished_at") or "Pendiente")])
     if session.get("origin"):
-        fields.extend([("Ejecución de origen", session["origin"]["session_id"]),
-                       ("Hallazgo de origen", session["origin"]["finding_id"]),
-                       ("Resultado esperado", session.get("expected")),
+        fields.extend([("Resultado esperado", session.get("expected")),
                        ("Resultado real", session.get("actual")),
                        ("Severidad", session.get("severity")), ("Prioridad", session.get("priority"))])
-    if session.get("linked_defects"):
-        fields.append(("Defectos vinculados", ", ".join(session["linked_defects"])))
     if format_ in ("docx", "both", "all"):
         doc = Document()
         section = doc.sections[0]
@@ -92,7 +96,10 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
         doc.add_heading("Evidencias", level=1)
         for index, capture in enumerate(session["captures"], 1):
             doc.add_picture(str(folder / capture["file"]), width=Inches(6))
-            doc.add_paragraph(f"{index}. {capture['time']} — {capture['description'] or 'Sin descripción'}")
+            caption = f"{index}. {capture['time']}"
+            if capture["description"].strip():
+                caption += f" — {capture['description']}"
+            doc.add_paragraph(caption)
         path = folder / f"{filename}.docx"
         doc.save(str(path))
         result.append(path)
@@ -109,8 +116,10 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
                 w, h = image.size
             scale = min(170 * mm / w, 185 * mm / h)
             image = PDFImage(str(image_path), width=w * scale, height=h * scale)
-            caption = Paragraph(escape(f"{index}. {capture['time']} — {capture['description'] or 'Sin descripción'}"),
-                                styles["Normal"])
+            caption_text = f"{index}. {capture['time']}"
+            if capture["description"].strip():
+                caption_text += f" — {capture['description']}"
+            caption = Paragraph(escape(caption_text), styles["Normal"])
             body.append(KeepTogether([image, caption, Spacer(1, 5 * mm)]))
 
         def footer(canvas, document):
@@ -128,14 +137,15 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
             image_path = folder / capture["file"]
             mime_type = mimetypes.guess_type(image_path.name)[0] or "application/octet-stream"
             encoded = base64.b64encode(image_path.read_bytes()).decode("ascii")
-            description = capture["description"] or "Sin descripción"
-            caption = html_escape(f"{index}. {capture['time']} — {description}")
+            description = capture["description"].strip()
+            caption = html_escape(f"{index}. {capture['time']}" + (f" — {description}" if description else ""))
             marker = ' <span class="tag">Hallazgo</span>' if capture.get("finding") else ""
+            note = f'<br>{html_escape(description)}' if description else ""
             figures.append(
                 f'<figure data-index="{index - 1}" tabindex="0" role="button" aria-label="Ampliar captura {index}">'
                 f'<img src="data:{mime_type};base64,{encoded}" alt="{caption}">'
                 f'<figcaption><b>{index}.</b> {html_escape(capture["time"])}{marker}'
-                f'<br>{html_escape(description)}</figcaption></figure>'
+                f'{note}</figcaption></figure>'
             )
         metadata = "".join(
             f"<tr><th>{html_escape(str(key))}</th><td>{html_escape(str(value or 'Pendiente'))}</td></tr>"
@@ -148,6 +158,10 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
             "@@TITLE@@": html_escape(title), "@@NAME@@": html_escape(session["name"]),
             "@@HEADER@@": html_escape(header_text), "@@FOOTER@@": html_escape(footer_text),
             "@@RESULT@@": html_escape(str(session.get("result") or "Pendiente")),
+            "@@RESULT_CHIP@@": (
+                f'<span>Resultado: {html_escape(str(session.get("result") or "Pendiente"))}</span>'
+                if session["type"] != "document" else ""
+            ),
             "@@THEME@@": theme,
             "@@COUNT@@": str(len(figures)), "@@METADATA@@": metadata,
             "@@FIGURES@@": "".join(figures) or "<p>No hay capturas en esta ejecución.</p>",

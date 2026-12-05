@@ -1,6 +1,7 @@
 """Punto de entrada gráfico y CLI."""
 import argparse
 import sys
+from pathlib import Path
 
 from . import __version__
 
@@ -11,7 +12,7 @@ def parser():
     commands = root.add_subparsers(dest="command")
     commands.add_parser("tray", help="Iniciar en la bandeja")
     start = commands.add_parser("start", help="Iniciar una ejecución")
-    start.add_argument("--type", choices=("case", "defect"), required=True)
+    start.add_argument("--type", choices=("case", "defect", "document"), required=True)
     start.add_argument("--name", required=True)
     for name in ("capture", "finding"):
         command = commands.add_parser(name, help="Capturar el monitor")
@@ -21,7 +22,7 @@ def parser():
     finish.add_argument("--result", required=True)
     finish.add_argument("--report", choices=("none", "docx", "pdf", "html", "both", "all"), default="none")
     report = commands.add_parser("report", help="Exportar una ejecución guardada")
-    report.add_argument("--session", required=True)
+    report.add_argument("--session", required=True, help="Ruta a session.json o identificador interno")
     report.add_argument("--format", choices=("docx", "pdf", "html", "both", "all"), default="all")
     return root
 
@@ -33,18 +34,18 @@ def main(argv=None):
         launch(tray=args.command == "tray")
         return 0
 
-    from .storage import Store, config
+    from .storage import Store, config, read_json
     store = Store()
     try:
         if args.command == "start":
             session = store.start(args.type, args.name, config())
-            print(f"Ejecución iniciada: {session['id']}")
+            print(f"Ejecución iniciada: {session['name']}")
         elif args.command in ("capture", "finding"):
-            item = store.capture(args.description, finding=args.command == "finding")
-            print(f"Captura guardada: {item['file']}")
+            store.capture(args.description, finding=args.command == "finding")
+            print("Captura guardada.")
         elif args.command == "status":
             session = store.active()
-            print(f"{session['id']}: {session['name']}" if session else "No hay una ejecución activa.")
+            print(f"Ejecución activa: {session['name']}" if session else "No hay una ejecución activa.")
         elif args.command == "finish":
             folder, session = store.finish(args.result)
             print(f"Evidencia guardada: {folder}")
@@ -54,7 +55,11 @@ def main(argv=None):
                     print(path)
         elif args.command == "report":
             from .reports import export
-            folder, session = store.get(args.session)
+            manifest = Path(args.session).expanduser()
+            if manifest.is_file():
+                folder, session = manifest.parent, read_json(manifest)
+            else:
+                folder, session = store.get(args.session)
             for path in export(folder, session, args.format):
                 print(path)
     except (ValueError, OSError, RuntimeError) as exc:

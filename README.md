@@ -6,6 +6,8 @@ Aplicación local para documentar pruebas, capturar pantallas y crear documentos
 
 [Descargar para Windows](https://github.com/jessi0540/TestTrace/releases/latest) · [Manual HTML](https://jessi0540.github.io/TestTrace/) · [Guía en GitHub](docs/manual/es/index.md) · [Licencia MIT](LICENSE)
 
+Si quieres apoyar el proyecto: [contribuir por PayPal](https://www.paypal.com/donate/?business=jessi0540%40gmail.com).
+
 ## Qué necesitas tener instalado
 
 | Si quieres… | Necesitas | No necesitas |
@@ -18,8 +20,9 @@ Aplicación local para documentar pruebas, capturar pantallas y crear documentos
 
 Descarga `TestTrace-Windows.zip` desde Releases, descomprímelo y abre `TestTrace.exe`.
 
-El ZIP publicado corresponde a v1.0.0, una versión anterior: las funciones
-descritas abajo pueden estar disponibles solo en el código de desarrollo.
+El proyecto sigue en desarrollo. La interfaz y el modelo de voz incluidos
+funcionan en español; la selección completa de inglés, el editor de capturas
+y el resaltado del cursor y los clics siguen pendientes.
 
 ### Elige qué quieres hacer
 

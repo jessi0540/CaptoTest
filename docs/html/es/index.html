@@ -133,7 +133,9 @@ capturas de pantalla, descripciones por voz y reportes listos para compartir.</p
    carpeta indicada. Esta captura es de prueba y no pertenece a una ejecución.
    Se guarda en <code>Documentos\TestTrace\Evidencias\Capturas de prueba</code>, salvo que
    hayas configurado otra carpeta.</li>
-<li>Pulsa <strong>Iniciar ejecución</strong>, elige caso de prueba o defecto y escribe el nombre.</li>
+<li>Pulsa <strong>Iniciar ejecución</strong>, elige caso de prueba, defecto o documento
+   general y escribe el nombre. El documento general no requiere un resultado
+   de prueba y también admite el pie de página configurable.</li>
 <li>Usa <strong>Capturar pantalla</strong> o <strong>Marcar hallazgo</strong> tantas veces como necesites.</li>
 <li>Pulsa <strong>Finalizar y revisar</strong>, edita las notas, elige el resultado y crea los
    reportes.</li>
@@ -160,6 +162,16 @@ funcionando si mueves la carpeta descomprimida a otra ubicación.</p>
   activa.</li>
 </ul>
 <h2 id="evidencias-y-reportes">Evidencias y reportes</h2>
+<p>Para capturas independientes, abre <strong>Panel de capturas</strong>. Ahí puedes crear una
+captura, ver una vista previa y abrir la imagen o su carpeta sin crear un
+documento. Por defecto se guardan en <code>Documentos\TestTrace\Capturas</code>; cambia
+la carpeta en <strong>Configuración → Evidencias</strong>. El panel muestra los PNG de esa
+carpeta; si eliges guardar una imagen en otra ubicación, no aparecerá allí.
+Al guardar una captura aparece un aviso animado y se reproduce «Captura
+guardada» mediante la voz instalada en Windows. Si falla la voz, el aviso
+visual sigue disponible y se informa el error en la tarjeta de micrófono.
+Durante el aviso y el segundo posterior se ignora el reconocimiento para
+evitar que la propia voz del programa se escriba como descripción.</p>
 <p>Cada ejecución se guarda en su propia carpeta, por defecto en
 <code>Documentos\TestTrace\Evidencias</code>, con el patrón <code>{name}_{date}_{time}</code>. Por
 ejemplo: <code>Renovación_2026-12-03_17-35-47</code>. Los reportes llevan el nombre del
@@ -179,13 +191,15 @@ mismo segundo se añade un consecutivo a la carpeta.</p>
 <p>El reporte HTML es un único archivo con las capturas incrustadas y funciona sin
 conexión. Haz clic en una captura para ampliarla; navega con ← →, acerca con <code>+</code>
 y cierra con Esc.</p>
+<p>Los identificadores internos no se muestran en los reportes. Las capturas sin
+nota conservan su número y hora, sin rellenar una descripción genérica.</p>
 <p>El botón <strong>Modo oscuro</strong> de la esquina superior alterna entre claro y oscuro, y
 recuerda tu elección. Con <code>report_theme</code> en <strong>Configuración → Reportes</strong> eliges el
 tema inicial: <code>auto</code> (sigue al sistema), <code>light</code> o <code>dark</code>.</p>
 <h3 id="encabezado-y-pie-de-los-reportes">Encabezado y pie de los reportes</h3>
 <p>Se editan en <strong>Configuración → Reportes</strong> (o con el botón «Encabezado y pie de
 reportes») y se aplican a Word, PDF y HTML. Tokens disponibles: <code>{title}</code>,
-<code>{name}</code>, <code>{id}</code>, <code>{project}</code>, <code>{system}</code>, <code>{environment}</code>, <code>{build}</code>,
+<code>{name}</code>, <code>{project}</code>, <code>{system}</code>, <code>{environment}</code>, <code>{build}</code>,
 <code>{executor}</code>, <code>{date}</code> y <code>{result}</code>. Word y PDF añaden además el número de página.</p>
 <h2 id="microfono-y-voz">Micrófono y voz</h2>
 <p>Al abrir la aplicación, el micrófono y el reconocimiento local se inician solos.
@@ -213,6 +227,10 @@ México. Al ejecutar desde el código, el primer uso lo prepara automáticamente
 <li><strong>Modo reunión</strong>: no se abre ningún cuadro y la captura continúa sin
   interrupciones. Las notas se agregan en la revisión final.</li>
 </ul>
+<p>En <strong>Configuración → Evidencias</strong> puedes desactivar las solicitudes de
+descripción. En el cuadro de descripción también puedes dejar de solicitarlas
+solo durante la ejecución actual o para la actual y las futuras. El texto ya
+escrito se conserva.</p>
 <h3 id="cambiar-los-comandos">Cambiar los comandos</h3>
 <p>Pulsa <strong>Editar comandos de voz (alias)</strong> o abre <strong>Configuración → Voz</strong> y separa
 las frases con coma. Los grupos son <code>start</code>, <code>case</code>, <code>defect</code>, <code>save_name</code>,
@@ -249,6 +267,10 @@ emergentes y un editor JSON que valida antes de guardar.</p>
 <td>Carpeta de evidencia; vacío usa la predeterminada</td>
 </tr>
 <tr>
+<td><code>screenshots_dir</code></td>
+<td>Carpeta del panel de capturas; vacío usa la predeterminada</td>
+</tr>
+<tr>
 <td><code>folder_pattern</code></td>
 <td>Nombre de carpeta; admite <code>{name}</code>, <code>{date}</code>, <code>{time}</code> y <code>{number}</code></td>
 </tr>
@@ -259,6 +281,10 @@ emergentes y un editor JSON que valida antes de guardar.</p>
 <tr>
 <td><code>report_theme</code></td>
 <td><code>auto</code>, <code>light</code> o <code>dark</code> para el reporte HTML</td>
+</tr>
+<tr>
+<td><code>capture_descriptions</code></td>
+<td>Solicita descripciones en modo guiado si es <code>true</code></td>
 </tr>
 <tr>
 <td><code>voice_model</code></td>
@@ -283,7 +309,7 @@ poetry run testtrace capture --description &quot;Datos de renovación&quot;
 poetry run testtrace finding --description &quot;Error al confirmar&quot;
 poetry run testtrace status
 poetry run testtrace finish --result Fallado --report all
-poetry run testtrace report --session &lt;ID&gt; --format html
+poetry run testtrace report --session &quot;C:\ruta\a\session.json&quot; --format html
 </code></pre>
 <p><code>--report none</code> conserva solo los originales; <code>all</code> crea Word, PDF y HTML y
 <code>both</code> solo Word y PDF. Si falla la exportación, los originales permanecen y

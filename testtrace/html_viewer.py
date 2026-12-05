@@ -46,7 +46,7 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:1rem 1rem 2
 </style></head><body>
 <div class="top">@@HEADER@@<button id="theme" type="button" class="theme">Modo oscuro</button></div>
 <div class="hero"><div class="wrap"><small>@@TITLE@@</small><h1>@@NAME@@</h1>
-<div class="chips"><span>Resultado: @@RESULT@@</span><span>@@COUNT@@ capturas</span></div></div></div>
+<div class="chips">@@RESULT_CHIP@@<span>@@COUNT@@ capturas</span></div></div></div>
 <main class="wrap">
 <section><h2>Datos de la ejecución</h2><table>@@METADATA@@</table></section>
 <section><h2>Evidencias</h2>

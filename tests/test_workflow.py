@@ -185,15 +185,207 @@ def test_reports_use_configurable_header_and_footer(tmp_path, profile):
     store.start("case", "Caso cabecera", profile)
     store.capture("Evidencia", grabber=image)
     folder, session = store.finish("Pasado")
-    paths = export(folder, session, "all", header="ENC {name} {project}", footer="PIE {id} {executor}")
+    paths = export(folder, session, "all", header="ENC {name} {project}", footer="PIE {id} | {executor}")
     assert [path.suffix for path in paths] == [".docx", ".pdf", ".html"]
     html = paths[2].read_text(encoding="utf-8")
     assert f"ENC Caso cabecera {profile['project']}" in html
-    assert f"PIE {session['id']} {profile['executor']}" in html
+    assert f"PIE  | {profile['executor']}" not in html
+    assert session["id"] not in html
     from docx import Document
     section = Document(str(paths[0])).sections[0]
     assert section.header.paragraphs[0].text == f"ENC Caso cabecera {profile['project']}"
-    assert section.footer.paragraphs[0].text.startswith(f"PIE {session['id']}")
+    assert session["id"] not in section.footer.paragraphs[0].text
+
+
+def test_reports_do_not_show_internal_finding_ids_or_generic_notes(tmp_path, profile):
+    from docx import Document
+
+    store = Store(tmp_path / "state")
+    store.start("case", "Caso", profile)
+    capture = store.capture(finding=True, grabber=image)
+    finding = store.get()[1]["findings"][0]
+    defect = store.create_defect(finding["id"], [capture["id"]], "Defecto",
+                                 "Esperado", "Real", "Alta", "Alta")
+    folder, session = store.get(defect["id"])
+    docx, html = export(folder, session, "docx")[0], export(folder, session, "html")[0]
+    document = Document(str(docx))
+    text = "\n".join(p.text for p in document.paragraphs)
+    text += "\n".join(cell.text for table in document.tables for row in table.rows for cell in row.cells)
+    text += document.sections[0].footer.paragraphs[0].text
+    html_text = html.read_text(encoding="utf-8")
+    for identifier in (session["id"], finding["id"], session["origin"]["session_id"]):
+        assert identifier not in text
+        assert identifier not in html_text
+    assert "Sin descripción" not in text
+    assert "Sin descripción" not in html_text
+
+
+def test_general_document_with_captures_has_footer_without_test_result(tmp_path, profile):
+    from docx import Document
+
+    store = Store(tmp_path / "state")
+    store.start("document", "Guía visual", profile)
+    store.capture("Abrir la aplicación", grabber=image)
+    folder, session = store.finish("No aplica")
+    docx, html = export(folder, session, "docx", footer="Pie {name}")[0], export(
+        folder, session, "html", footer="Pie {name}"
+    )[0]
+    document = Document(str(docx))
+    html_text = html.read_text(encoding="utf-8")
+    assert document.paragraphs[0].text == "Documento"
+    assert "Pie Guía visual" in document.sections[0].footer.paragraphs[0].text
+    assert "Abrir la aplicación" in html_text
+    assert "Resultado:" not in html_text
+    assert "Pie Guía visual" in html_text
+
+
+def test_capture_description_preference_is_per_run(tmp_path, profile):
+    store = Store(tmp_path / "state")
+    store.start("case", "Caso", profile)
+    store.set_capture_descriptions(False)
+    assert store.active()["profile"]["capture_descriptions"] is False
+    store.finish("Pasado")
+    store.start("case", "Otro", profile)
+    assert store.active()["profile"]["capture_descriptions"] is True
+    profile["capture_descriptions"] = "false"
+    with pytest.raises(ValueError, match="descripciones"):
+        validate_config(profile)
+
+
+@pytest.mark.parametrize(("button_text", "future"), [
+    ("No pedir más en esta ejecución", False),
+    ("No pedir más, tampoco en futuras ejecuciones", True),
+])
+def test_description_dialog_can_disable_prompts(tmp_path, monkeypatch, button_text, future):
+    import tkinter as tk
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    try:
+        app = App(root)
+        settings = config()
+        settings["evidence_dir"] = str(tmp_path / "evidence")
+        save_config(settings)
+        app.store.start("case", "Caso", config())
+        capture = app.store.capture(grabber=image)
+
+        def choose():
+            dialog = next(w for w in root.winfo_children()
+                          if isinstance(w, tk.Toplevel) and w.title() == "Descripción de la captura")
+            entry = next(w for w in dialog.winfo_children() if isinstance(w, ttk.Entry))
+            entry.insert(0, "Nota específica")
+            next(w for w in dialog.winfo_children()
+                 if isinstance(w, ttk.Button) and w.cget("text") == button_text).invoke()
+
+        root.after(100, choose)
+        app.describe(capture["id"])
+        session = app.store.active()
+        assert session["profile"]["capture_descriptions"] is False
+        assert session["captures"][0]["description"] == "Nota específica"
+        assert config()["capture_descriptions"] is not future
+    finally:
+        root.destroy()
+
+
+def test_cli_hides_ids_and_reopens_a_manifest(tmp_path, monkeypatch, capsys):
+    from testtrace.cli import main
+    import testtrace.storage as storage
+
+    monkeypatch.setattr(storage, "user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(storage, "capture_screen", image)
+    settings = config()
+    settings["evidence_dir"] = str(tmp_path / "evidence")
+    save_config(settings)
+    assert main(["start", "--type", "case", "--name", "Caso"]) == 0
+    session = Store().active()
+    assert session["id"] not in capsys.readouterr().out
+    assert main(["capture"]) == 0
+    assert session["id"] not in capsys.readouterr().out
+    folder, _ = Store().get()
+    assert main(["finish", "--result", "Pasado"]) == 0
+    capsys.readouterr()
+    assert main(["report", "--session", str(folder / "session.json"), "--format", "html"]) == 0
+    assert (folder / "Caso.html").is_file()
+
+
+def test_standalone_capture_panel_uses_configured_folder(tmp_path, monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    captures = tmp_path / "captures"
+    captures.mkdir()
+    image(captures / "primera.png", 1)
+    settings = config()
+    settings["screenshots_dir"] = str(captures)
+    save_config(settings)
+    try:
+        app = App(root)
+        app.screenshot_panel()
+        root.update()
+        panel = next(w for w in root.winfo_children()
+                     if isinstance(w, tk.Toplevel) and w.title() == "Panel de capturas")
+        content = next(w for w in panel.winfo_children() if isinstance(w, ttk.Frame))
+        listing = next(w for w in content.winfo_children() if isinstance(w, tk.Listbox))
+        assert listing.get(0, "end") == ("primera.png",)
+        listing.selection_set(0)
+        listing.event_generate("<<ListboxSelect>>")
+        root.update()
+        preview = next(w for w in content.winfo_children() if isinstance(w, ttk.Label))
+        assert preview.cget("image")
+    finally:
+        root.destroy()
+
+
+def test_capture_confirmation_is_visual_and_requests_audio(tmp_path, monkeypatch):
+    import tkinter as tk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    calls = []
+
+    class Process:
+        returncode = 0
+
+        def poll(self):
+            return 0
+
+        def communicate(self):
+            return (None, b"")
+
+    def speak(command, **kwargs):
+        calls.append(command)
+        return Process()
+
+    monkeypatch.setattr("testtrace.gui.subprocess.Popen", speak)
+    try:
+        app = App(root)
+        app._capture_saved()
+        root.update()
+        assert app.capture_notice.winfo_exists()
+        assert "Captura guardada" in app.capture_notice.winfo_children()[0].cget("text")
+        assert "Captura guardada" in calls[0][-1]
+        app._dismiss_capture_notice()
+        assert app.capture_notice is None
+    finally:
+        root.destroy()
 
 
 def test_capture_deduplicates_event_not_identical_images(tmp_path, profile):
@@ -352,6 +544,34 @@ def test_voice_description_does_not_dispatch_commands(monkeypatch, profile):
     app = FakeApp()
     App.on_voice(app, "el botón finalizar no responde")
     assert app.pending_capture.get() == "el botón finalizar no responde"
+
+
+def test_spoken_capture_confirmation_is_not_dictated(monkeypatch, profile):
+    class Variable:
+        def __init__(self):
+            self.value = ""
+
+        def get(self):
+            return self.value
+
+        def set(self, value):
+            self.value = value
+
+    class FakeApp:
+        pending_capture = Variable()
+        mic_status = Variable()
+        start_dialog = None
+        pending_description_close = None
+        capture_audio_count = 1
+        capture_audio_until = 0
+
+    monkeypatch.setattr("testtrace.gui.config", lambda: profile)
+    app = FakeApp()
+    App.on_voice(app, "captura guardada")
+    assert app.pending_capture.get() == ""
+    app.capture_audio_count = 0
+    App.on_voice(app, "Nota específica")
+    assert app.pending_capture.get() == "Nota específica"
 
 
 def test_voice_can_start_run_by_dictating_name(monkeypatch, profile):
