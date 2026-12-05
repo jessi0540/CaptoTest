@@ -15,8 +15,9 @@ the voice commands are in Spanish.
    belong to a run. It is saved under
    `Documents\TestTrace\Evidencias\Capturas de prueba` unless you configured
    another folder.
-3. Click **Iniciar ejecución** ("Start run"), choose test case or defect, and
-   type the name.
+3. Click **Iniciar ejecución** ("Start run"), choose test case, defect, or
+   general document, and type the name. A general document does not require a
+   test result and also supports the configurable footer.
 4. Use **Capturar pantalla** ("Capture screen") or **Marcar hallazgo** ("Mark
    finding") as many times as needed.
 5. Click **Finalizar y revisar** ("Finish and review"), edit the notes, choose the
@@ -48,6 +49,17 @@ keeps working if you move the unzipped folder somewhere else.
 
 ## Evidence and reports
 
+For standalone captures, open **Panel de capturas** (capture panel). You can
+create a capture, preview it, and open the image or its folder without creating
+a document. By default, captures are saved in `Documents\TestTrace\Capturas`;
+change the folder in **Configuración → Evidencias** (Settings → Evidence).
+The panel shows PNG files in that folder; images saved elsewhere will not appear.
+When a capture is saved, an animated notice appears and the installed Windows
+voice says "Captura guardada" (capture saved). If speech fails, the visual
+notice remains available and an error is shown in the microphone card.
+Recognition is ignored during the announcement and for one second afterward
+to prevent the app's own voice from being entered as a description.
+
 Each run is saved in its own folder, by default under
 `Documents\TestTrace\Evidencias`, using the pattern `{name}_{date}_{time}`, for
 example `Renewal_2026-12-03_17-35-47`. Reports are named after the case:
@@ -72,6 +84,9 @@ The HTML report is a single file with the screenshots embedded, and it works
 offline. Click a capture to enlarge it; move with ← →, zoom with `+`, and close
 with Esc.
 
+Internal identifiers are not displayed in reports. Captures without a note
+retain their number and time without an automatically generated description.
+
 The **Dark mode** button in the top corner switches between light and dark and
 remembers your choice. Set `report_theme` in **Configuración → Reportes**
 (Settings → Reports) to pick the initial theme: `auto` (follows the system),
@@ -81,7 +96,7 @@ remembers your choice. Set `report_theme` in **Configuración → Reportes**
 
 Edit them in **Configuración → Reportes** (or with the "Encabezado y pie de
 reportes" button). They apply to Word, PDF, and HTML. Available tokens:
-`{title}`, `{name}`, `{id}`, `{project}`, `{system}`, `{environment}`, `{build}`,
+`{title}`, `{name}`, `{project}`, `{system}`, `{environment}`, `{build}`,
 `{executor}`, `{date}`, and `{result}`. Word and PDF also add the page number.
 
 ## Microphone and voice
@@ -114,6 +129,11 @@ building, run `poetry run python scripts\download_voice_model.py`.
 - **Meeting mode**: no dialog opens and capturing continues uninterrupted. Add
   notes in the final review.
 
+Under **Configuración → Evidencias** (Settings → Evidence), you can disable
+description prompts. The description dialog also lets you disable them for
+the current run only, or for both the current and future runs. Text already
+entered is saved.
+
 ### Changing the commands
 
 Click **Editar comandos de voz (alias)** or open **Configuración → Voz** and
@@ -136,9 +156,11 @@ before saving.
 | `mode` | `guided` or `meeting` |
 | `monitor` | Monitor number (starts at 1) |
 | `evidence_dir` | Evidence folder; empty uses the default |
+| `screenshots_dir` | Capture panel folder; empty uses the default |
 | `folder_pattern` | Folder name; supports `{name}`, `{date}`, `{time}`, and `{number}` |
 | `report_header`, `report_footer` | Report header and footer |
 | `report_theme` | `auto`, `light`, or `dark` for the HTML report |
+| `capture_descriptions` | Prompts for descriptions in guided mode when `true` |
 | `voice_model` | Optional and advanced; leave empty to use the bundled model |
 | `aliases` | Voice command phrases |
 
@@ -159,7 +181,7 @@ poetry run testtrace capture --description "Renewal data"
 poetry run testtrace finding --description "Error on confirm"
 poetry run testtrace status
 poetry run testtrace finish --result Fallado --report all
-poetry run testtrace report --session <ID> --format html
+poetry run testtrace report --session "C:\path\to\session.json" --format html
 ```
 
 `--report none` keeps only the originals; `all` creates Word, PDF, and HTML, and

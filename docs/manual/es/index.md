@@ -13,7 +13,9 @@ capturas de pantalla, descripciones por voz y reportes listos para compartir.
    carpeta indicada. Esta captura es de prueba y no pertenece a una ejecución.
    Se guarda en `Documentos\TestTrace\Evidencias\Capturas de prueba`, salvo que
    hayas configurado otra carpeta.
-3. Pulsa **Iniciar ejecución**, elige caso de prueba o defecto y escribe el nombre.
+3. Pulsa **Iniciar ejecución**, elige caso de prueba, defecto o documento
+   general y escribe el nombre. El documento general no requiere un resultado
+   de prueba y también admite el pie de página configurable.
 4. Usa **Capturar pantalla** o **Marcar hallazgo** tantas veces como necesites.
 5. Pulsa **Finalizar y revisar**, edita las notas, elige el resultado y crea los
    reportes.
@@ -42,6 +44,17 @@ funcionando si mueves la carpeta descomprimida a otra ubicación.
 
 ## Evidencias y reportes
 
+Para capturas independientes, abre **Panel de capturas**. Ahí puedes crear una
+captura, ver una vista previa y abrir la imagen o su carpeta sin crear un
+documento. Por defecto se guardan en `Documentos\TestTrace\Capturas`; cambia
+la carpeta en **Configuración → Evidencias**. El panel muestra los PNG de esa
+carpeta; si eliges guardar una imagen en otra ubicación, no aparecerá allí.
+Al guardar una captura aparece un aviso animado y se reproduce «Captura
+guardada» mediante la voz instalada en Windows. Si falla la voz, el aviso
+visual sigue disponible y se informa el error en la tarjeta de micrófono.
+Durante el aviso y el segundo posterior se ignora el reconocimiento para
+evitar que la propia voz del programa se escriba como descripción.
+
 Cada ejecución se guarda en su propia carpeta, por defecto en
 `Documentos\TestTrace\Evidencias`, con el patrón `{name}_{date}_{time}`. Por
 ejemplo: `Renovación_2026-12-03_17-35-47`. Los reportes llevan el nombre del
@@ -65,6 +78,9 @@ El reporte HTML es un único archivo con las capturas incrustadas y funciona sin
 conexión. Haz clic en una captura para ampliarla; navega con ← →, acerca con `+`
 y cierra con Esc.
 
+Los identificadores internos no se muestran en los reportes. Las capturas sin
+nota conservan su número y hora, sin rellenar una descripción genérica.
+
 El botón **Modo oscuro** de la esquina superior alterna entre claro y oscuro, y
 recuerda tu elección. Con `report_theme` en **Configuración → Reportes** eliges el
 tema inicial: `auto` (sigue al sistema), `light` o `dark`.
@@ -73,7 +89,7 @@ tema inicial: `auto` (sigue al sistema), `light` o `dark`.
 
 Se editan en **Configuración → Reportes** (o con el botón «Encabezado y pie de
 reportes») y se aplican a Word, PDF y HTML. Tokens disponibles: `{title}`,
-`{name}`, `{id}`, `{project}`, `{system}`, `{environment}`, `{build}`,
+`{name}`, `{project}`, `{system}`, `{environment}`, `{build}`,
 `{executor}`, `{date}` y `{result}`. Word y PDF añaden además el número de página.
 
 ## Micrófono y voz
@@ -105,6 +121,11 @@ México. Al ejecutar desde el código, el primer uso lo prepara automáticamente
 - **Modo reunión**: no se abre ningún cuadro y la captura continúa sin
   interrupciones. Las notas se agregan en la revisión final.
 
+En **Configuración → Evidencias** puedes desactivar las solicitudes de
+descripción. En el cuadro de descripción también puedes dejar de solicitarlas
+solo durante la ejecución actual o para la actual y las futuras. El texto ya
+escrito se conserva.
+
 ### Cambiar los comandos
 
 Pulsa **Editar comandos de voz (alias)** o abre **Configuración → Voz** y separa
@@ -126,9 +147,11 @@ emergentes y un editor JSON que valida antes de guardar.
 | `mode` | `guided` o `meeting` |
 | `monitor` | Número del monitor (empieza en 1) |
 | `evidence_dir` | Carpeta de evidencia; vacío usa la predeterminada |
+| `screenshots_dir` | Carpeta del panel de capturas; vacío usa la predeterminada |
 | `folder_pattern` | Nombre de carpeta; admite `{name}`, `{date}`, `{time}` y `{number}` |
 | `report_header`, `report_footer` | Encabezado y pie de los reportes |
 | `report_theme` | `auto`, `light` o `dark` para el reporte HTML |
+| `capture_descriptions` | Solicita descripciones en modo guiado si es `true` |
 | `voice_model` | Opcional y avanzado; déjalo vacío para usar el modelo incluido |
 | `aliases` | Frases de los comandos de voz |
 
@@ -149,7 +172,7 @@ poetry run testtrace capture --description "Datos de renovación"
 poetry run testtrace finding --description "Error al confirmar"
 poetry run testtrace status
 poetry run testtrace finish --result Fallado --report all
-poetry run testtrace report --session <ID> --format html
+poetry run testtrace report --session "C:\ruta\a\session.json" --format html
 ```
 
 `--report none` conserva solo los originales; `all` crea Word, PDF y HTML y

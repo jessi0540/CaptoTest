@@ -47,6 +47,10 @@ def default_evidence_dir() -> Path:
     return documents_dir() / "TestTrace" / "Evidencias"
 
 
+def default_screenshots_dir() -> Path:
+    return documents_dir() / "TestTrace" / "Capturas"
+
+
 def now() -> str:
     return datetime.now().astimezone().isoformat(timespec="seconds")
 
@@ -90,6 +94,8 @@ def _merge_config(stored: dict, defaults: dict) -> dict:
     merged = {**defaults, **stored}
     if stored.get("folder_pattern") == OLD_FOLDER_PATTERN:
         merged["folder_pattern"] = DEFAULT_FOLDER_PATTERN
+    if stored.get("report_footer") == "by JEB | {project} | {id}":
+        merged["report_footer"] = defaults["report_footer"]
     stored_aliases = stored.get("aliases")
     if not isinstance(stored_aliases, dict):
         stored_aliases = {}
@@ -165,13 +171,15 @@ def validate_config(value: dict) -> None:
         raise ValueError("El modo debe ser guided o meeting.")
     if not isinstance(value.get("monitor"), int) or value["monitor"] < 1:
         raise ValueError("El monitor debe ser un número entero positivo.")
-    for key in ("evidence_dir", "folder_pattern"):
+    for key in ("evidence_dir", "screenshots_dir", "folder_pattern"):
         if not isinstance(value.get(key, ""), str):
             raise ValueError(f"{key} debe ser texto.")
     if value.get("language", "es") not in ("es", "en"):
         raise ValueError("El idioma debe ser es o en.")
     if value.get("report_theme", "auto") not in ("auto", "light", "dark"):
         raise ValueError("El tema del reporte debe ser auto, light o dark.")
+    if not isinstance(value.get("capture_descriptions", True), bool):
+        raise ValueError("La opción de descripciones debe ser verdadera o falsa.")
     pattern = value.get("folder_pattern", DEFAULT_FOLDER_PATTERN)
     if not pattern.strip():
         raise ValueError("El formato del nombre de carpeta no puede estar vacío.")
@@ -271,7 +279,7 @@ class Store:
         return Path(state["sessions"][session_id])
 
     def start(self, kind: str, name: str, profile: dict) -> dict:
-        if kind not in ("case", "defect") or not name.strip():
+        if kind not in ("case", "defect", "document") or not name.strip():
             raise ValueError("Indica el tipo y el nombre de la ejecución.")
         with self.lock:
             state = self._state()
@@ -358,6 +366,15 @@ class Store:
             if item is None:
                 raise ValueError("No se encontró la captura.")
             item["description"] = description
+            write_json(folder / "session.json", session)
+
+    def set_capture_descriptions(self, enabled: bool) -> None:
+        if not isinstance(enabled, bool):
+            raise ValueError("La opción de descripciones debe ser verdadera o falsa.")
+        with self.lock:
+            folder = self._path(self._state())
+            session = read_json(folder / "session.json")
+            session["profile"]["capture_descriptions"] = enabled
             write_json(folder / "session.json", session)
 
     def create_defect(self, finding_id: str, capture_ids: list[str], title: str,

@@ -1,5 +1,6 @@
 """Interfaz de escritorio de TestTrace."""
 import os
+import subprocess
 from datetime import datetime
 import time
 import tkinter as tk
@@ -11,7 +12,8 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from .reports import export
 from .storage import (
-    VOICE_ACTIONS, Store, capture_screen, config, default_evidence_dir, resources, save_config, user_dir,
+    VOICE_ACTIONS, Store, capture_screen, config, default_evidence_dir, default_screenshots_dir,
+    resources, save_config, user_dir,
 )
 from .voice import Voice, action_for
 
@@ -77,6 +79,9 @@ class App:
         self.voice = None
         self.icon = None
         self.chip = None
+        self.capture_notice = None
+        self.capture_audio_count = 0
+        self.capture_audio_until = 0.0
         self.suppress_chip = False
         root.title("TestTrace — by JEB")
         root.geometry("1000x780")
@@ -147,7 +152,7 @@ class App:
         utilities = ttk.Frame(page, style="Page.TFrame")
         utilities.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(14, 0))
         for label, callback in (
-            ("Modo captura", self.screenshot_mode), ("Crear documento", self.create_document),
+            ("Panel de capturas", self.screenshot_panel), ("Crear documento", self.create_document),
             ("Configuración", self.settings),
             ("Encabezado y pie de reportes", lambda: self.settings("reports")),
             ("Ayuda", self.help), ("Bandeja", self.to_tray),
@@ -178,6 +183,7 @@ class App:
     def _build_menu(self):
         menubar = tk.Menu(self.root)
         file_menu = tk.Menu(menubar, tearoff=False)
+        file_menu.add_command(label="Panel de capturas…", command=lambda: self.safe(self.screenshot_panel))
         file_menu.add_command(label="Modo captura…", command=lambda: self.safe(self.screenshot_mode))
         file_menu.add_command(label="Crear documento…", command=lambda: self.safe(self.create_document))
         file_menu.add_command(label="Probar mi primera captura", command=lambda: self.safe(self.first_capture))
@@ -231,6 +237,7 @@ class App:
 
     def _without_chip(self, action):
         """Oculta el botón flotante para que no aparezca en la evidencia."""
+        self._dismiss_capture_notice()
         chip = self.chip
         visible = bool(chip and chip.winfo_exists() and chip.state() == "normal")
         if visible:
@@ -242,6 +249,61 @@ class App:
         finally:
             if visible and chip.winfo_exists():
                 chip.deiconify()
+
+    def _dismiss_capture_notice(self):
+        if self.capture_notice and self.capture_notice.winfo_exists():
+            self.capture_notice.destroy()
+        self.capture_notice = None
+
+    def _capture_saved(self):
+        self._dismiss_capture_notice()
+        notice = tk.Toplevel(self.root)
+        notice.overrideredirect(True)
+        notice.attributes("-topmost", True)
+        label = tk.Label(notice, text="✓  Captura guardada", bg=PALETTE["green"], fg="white",
+                         font=("Segoe UI Semibold", 14), padx=24, pady=14)
+        label.pack()
+        notice.update_idletasks()
+        x = max(0, (notice.winfo_screenwidth() - notice.winfo_reqwidth()) // 2)
+        notice.geometry(f"+{x}+30")
+        self.capture_notice = notice
+
+        def animate(step):
+            if not notice.winfo_exists():
+                return
+            label.configure(bg=PALETTE["green"] if step % 2 == 0 else PALETTE["green_dark"])
+            if step < 3:
+                notice.after(200, animate, step + 1)
+            else:
+                notice.after(900, notice.destroy)
+
+        animate(0)
+        try:
+            process = subprocess.Popen(
+                ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
+                 "$ErrorActionPreference = 'Stop'; $voice = New-Object -ComObject SAPI.SpVoice; "
+                 "[void]$voice.Speak('Captura guardada')"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
+                creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+            )
+        except OSError as exc:
+            self.mic_status.set(f"No se pudo reproducir el aviso de voz: {exc}")
+            return
+
+        self.capture_audio_count += 1
+
+        def check_audio():
+            if process.poll() is None:
+                self.root.after(200, check_audio)
+            else:
+                _, error = process.communicate()
+                self.capture_audio_count -= 1
+                self.capture_audio_until = time.monotonic() + 1
+                if process.returncode:
+                    detail = error.decode("utf-8", errors="replace").strip()
+                    self.mic_status.set(f"No se pudo reproducir el aviso de voz: {detail}")
+
+        self.root.after(200, check_audio)
 
     def first_capture_voice_hint(self):
         if not self.voice:
@@ -302,7 +364,72 @@ class App:
             f"«{aliases['resume'][0]}», «{aliases['finish'][0]}». Cámbialos con el botón azul."
         )
 
-    def screenshot_mode(self):
+    def screenshot_panel(self):
+        """Muestra las capturas independientes de las ejecuciones."""
+        from PIL import Image, ImageTk
+
+        folder = Path(config().get("screenshots_dir") or default_screenshots_dir()).expanduser()
+        folder.mkdir(parents=True, exist_ok=True)
+        window = tk.Toplevel(self.root)
+        window.title("Panel de capturas")
+        window.geometry("850x600")
+        ttk.Label(window, text=f"Carpeta: {folder}", wraplength=800).pack(anchor="w", padx=12, pady=8)
+        content = ttk.Frame(window, padding=10)
+        content.pack(fill="both", expand=True)
+        listing = tk.Listbox(content, exportselection=False, width=35)
+        listing.pack(side="left", fill="y")
+        preview = ttk.Label(content, text="Selecciona una captura")
+        preview.pack(side="left", fill="both", expand=True, padx=10)
+        files = []
+
+        def refresh():
+            if not window.winfo_exists():
+                return
+            files[:] = sorted(folder.glob("*.png"), key=lambda item: item.stat().st_mtime, reverse=True)
+            listing.delete(0, "end")
+            for path in files:
+                listing.insert("end", path.name)
+            preview.configure(image="", text="Selecciona una captura")
+            preview.image = None
+
+        def show(_event=None):
+            selection = listing.curselection()
+            if not selection:
+                return
+            try:
+                with Image.open(files[selection[0]]) as image:
+                    image.thumbnail((520, 400))
+                    photo = ImageTk.PhotoImage(image.copy(), master=window)
+                preview.configure(image=photo, text="")
+                preview.image = photo
+            except (OSError, ValueError) as exc:
+                messagebox.showerror("Panel de capturas", str(exc), parent=window)
+
+        def take_capture():
+            window.withdraw()
+            try:
+                self.screenshot_mode(on_saved=refresh)
+            finally:
+                window.deiconify()
+                window.lift()
+                refresh()
+
+        def open_selected():
+            selection = listing.curselection()
+            if selection:
+                os.startfile(str(files[selection[0]]))
+
+        listing.bind("<<ListboxSelect>>", show)
+        actions = ttk.Frame(window, padding=10)
+        actions.pack(fill="x")
+        ttk.Button(actions, text="Nueva captura", command=lambda: self.safe(take_capture)).pack(side="left", padx=4)
+        ttk.Button(actions, text="Abrir imagen", command=lambda: self.safe(open_selected)).pack(side="left", padx=4)
+        ttk.Button(actions, text="Abrir carpeta", command=lambda: self.safe(
+            lambda: os.startfile(str(folder)))).pack(side="left", padx=4)
+        ttk.Button(actions, text="Actualizar", command=lambda: self.safe(refresh)).pack(side="left", padx=4)
+        refresh()
+
+    def screenshot_mode(self, on_saved=None):
         """Captura un monitor para previsualizarlo antes de guardar el PNG."""
         from PIL import Image, ImageTk
 
@@ -341,14 +468,20 @@ class App:
         ttk.Label(preview, text=f"{screenshot.width} × {screenshot.height} px").pack(pady=6)
 
         def save():
+            folder = Path(config().get("screenshots_dir") or default_screenshots_dir()).expanduser()
+            folder.mkdir(parents=True, exist_ok=True)
             target = filedialog.asksaveasfilename(
                 parent=preview, title="Guardar captura", defaultextension=".png",
+                initialdir=str(folder),
                 initialfile=datetime.now().strftime("Captura_%Y%m%d_%H%M%S.png"),
                 filetypes=[("Imagen PNG", "*.png")],
             )
             if target:
                 screenshot.save(target, format="PNG")
                 preview.destroy()
+                self._capture_saved()
+                if on_saved:
+                    on_saved()
 
         buttons = ttk.Frame(preview, padding=(12, 0, 12, 12))
         buttons.pack()
@@ -377,15 +510,22 @@ class App:
         folder = Path(config().get("evidence_dir") or default_evidence_dir()).expanduser()
         folder /= "Capturas de prueba"
         folder.mkdir(parents=True, exist_ok=True)
-        path = folder / f"{uuid.uuid4()}.png"
+        stem = datetime.now().strftime("Captura_%Y%m%d_%H%M%S")
+        path = folder / f"{stem}.png"
+        number = 2
+        while path.exists():
+            path = folder / f"{stem}_{number}.png"
+            number += 1
         self.suppress_chip = True
         self.root.iconify()
         self.root.update()
         try:
+            self._dismiss_capture_notice()
             capture_screen(path, monitor)
         finally:
             self.suppress_chip = False
             self.root.deiconify()
+        self._capture_saved()
         if messagebox.askyesno("Captura de prueba", f"Guardada en:\n{path}\n\n¿Abrir la carpeta?", parent=self.root):
             os.startfile(str(folder))
 
@@ -410,6 +550,7 @@ class App:
                   wraplength=560).pack(anchor="w", pady=(8, 12))
         ttk.Radiobutton(body, text="Caso de prueba", value="case", variable=self.start_type).pack(anchor="w")
         ttk.Radiobutton(body, text="Defecto", value="defect", variable=self.start_type).pack(anchor="w")
+        ttk.Radiobutton(body, text="Documento general", value="document", variable=self.start_type).pack(anchor="w")
         ttk.Label(body, text=f"Nombre (puedes dictarlo y decir «{aliases['save_name'][0]}»):").pack(
             anchor="w", pady=(14, 4))
         entry = ttk.Entry(body, textvariable=self.start_name, width=68)
@@ -453,7 +594,8 @@ class App:
         if not session:
             raise ValueError("No hay una ejecución activa.")
         item = self._without_chip(lambda: self.store.capture(event_id=event_id))
-        if session["profile"]["mode"] == "guided":
+        self._capture_saved()
+        if session["profile"]["mode"] == "guided" and session["profile"].get("capture_descriptions", True):
             self.describe(item["id"])
 
     def describe(self, capture_id):
@@ -483,8 +625,25 @@ class App:
             dialog.destroy()
 
         self.pending_description_close = close
+
+        def disable_descriptions(future):
+            try:
+                self.store.set_capture_descriptions(False)
+                if future:
+                    value = config()
+                    value["capture_descriptions"] = False
+                    save_config(value)
+            except (ValueError, OSError) as exc:
+                messagebox.showerror("Descripción", str(exc), parent=dialog)
+                return
+            close(True)
+
         ttk.Button(dialog, text="Guardar descripción", command=lambda: close(True)).pack(pady=5)
         ttk.Button(dialog, text="Omitir", command=lambda: close(False)).pack()
+        ttk.Button(dialog, text="No pedir más en esta ejecución",
+                   command=lambda: disable_descriptions(False)).pack(pady=5)
+        ttk.Button(dialog, text="No pedir más, tampoco en futuras ejecuciones",
+                   command=lambda: disable_descriptions(True)).pack()
         dialog.protocol("WM_DELETE_WINDOW", lambda: close(False))
         dialog.grab_set()
         self.root.wait_window(dialog)
@@ -502,7 +661,8 @@ class App:
         if not session:
             raise ValueError("No hay una ejecución activa.")
         item = self._without_chip(lambda: self.store.capture(finding=True, event_id=event_id))
-        if session["profile"]["mode"] == "guided":
+        self._capture_saved()
+        if session["profile"]["mode"] == "guided" and session["profile"].get("capture_descriptions", True):
             self.describe(item["id"])
 
     def pause_resume(self, force_pause=None):
@@ -536,9 +696,12 @@ class App:
             value = tk.StringVar(value=item["description"])
             ttk.Entry(content, textvariable=value, width=80).pack()
             entries.append((item["id"], value))
-        ttk.Label(review, text="Resultado o estado:").pack()
         result = ttk.Combobox(review, values=["Pasado", "Fallado", "Bloqueado", "No ejecutado", "Abierto"], state="normal")
-        result.pack()
+        if session["type"] == "document":
+            result.set("No aplica")
+        else:
+            ttk.Label(review, text="Resultado o estado:").pack()
+            result.pack()
 
         def complete(report):
             try:
@@ -590,9 +753,9 @@ class App:
                 priority = simpledialog.askstring("Defecto", "Prioridad:", parent=review)
                 if priority is None:
                     return
-                defect = self.store.create_defect(finding["id"], [session["captures"][n - 1]["id"] for n in indexes],
-                                                  title, expected, actual, severity, priority)
-                messagebox.showinfo("Defecto", f"Defecto guardado: {defect['id']}", parent=review)
+                self.store.create_defect(finding["id"], [session["captures"][n - 1]["id"] for n in indexes],
+                                         title, expected, actual, severity, priority)
+                messagebox.showinfo("Defecto", f"Defecto guardado: {title}", parent=review)
             except (ValueError, OSError) as exc:
                 messagebox.showerror("Defecto", str(exc), parent=review)
 
@@ -651,6 +814,7 @@ class App:
             ("monitor", "Monitor", "Número del monitor que se capturará (empieza en 1)."),
             ("mode", "Modo", "guided solicita descripción tras capturar; meeting no interrumpe."),
             ("evidence_dir", "Carpeta de evidencia", "Vacío usa Documentos\\TestTrace\\Evidencias."),
+            ("screenshots_dir", "Carpeta de capturas", "Vacío usa Documentos\\TestTrace\\Capturas."),
             ("folder_pattern", "Formato de carpeta", "Tokens: {name}, {date}, {time} y {number}."),
         ))
         path_row = ttk.Frame(evidence_tab)
@@ -659,14 +823,20 @@ class App:
         ttk.Button(path_row, text="Elegir carpeta…", command=lambda: self._choose_evidence_dir(
             entries["evidence_dir"]
         )).pack(side="left")
+        ttk.Button(path_row, text="Elegir carpeta de capturas…", command=lambda: self._choose_evidence_dir(
+            entries["screenshots_dir"]
+        )).pack(side="left", padx=6)
+        descriptions = tk.BooleanVar(value=value.get("capture_descriptions", True))
+        ttk.Checkbutton(evidence_tab, text="Pedir descripción después de cada captura en modo guiado",
+                        variable=descriptions).pack(anchor="w", pady=6)
         reports_tab = add_tab("Reportes", (
-            ("report_header", "Encabezado", "Texto superior de Word, PDF y HTML. Tokens: {title}, {name}, {id}, "
+            ("report_header", "Encabezado", "Texto superior de Word, PDF y HTML. Tokens: {title}, {name}, "
                                             "{project}, {system}, {environment}, {build}, {executor}, {date}, {result}."),
             ("report_footer", "Pie de página", "Texto inferior de Word, PDF y HTML. Usa los mismos tokens."),
             ("report_theme", "Tema del reporte HTML", "auto (sigue al sistema), light (claro) o dark (oscuro)."),
         ))
         ttk.Label(reports_tab, wraplength=650, text=(
-            "Tokens disponibles: {title}, {name}, {id}, {project}, {system}, {environment}, {build}, "
+            "Tokens disponibles: {title}, {name}, {project}, {system}, {environment}, {build}, "
             "{executor}, {date} y {result}. Word y PDF agregan además el número de página.")).pack(
                 anchor="w", pady=(10, 0))
         if selected_tab == "reports":
@@ -713,6 +883,7 @@ class App:
             try:
                 for key, entry in entries.items():
                     value[key] = int(entry.get()) if key == "monitor" else entry.get()
+                value["capture_descriptions"] = descriptions.get()
                 for action, entry in alias_entries.items():
                     value["aliases"][action] = [phrase.strip() for phrase in entry.get().split(",")
                                                 if phrase.strip()]
@@ -793,6 +964,10 @@ class App:
         self.mic_status.set(f"Micrófono: {error}")
 
     def on_voice(self, text):
+        if getattr(self, "capture_audio_count", 0) or time.monotonic() < getattr(
+            self, "capture_audio_until", 0
+        ):
+            return
         self.mic_status.set(f"Micrófono: escuchó «{text}»")
         aliases = config()["aliases"]
         action = action_for(text, aliases)
