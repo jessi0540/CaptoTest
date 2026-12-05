@@ -1,6 +1,6 @@
 [tool.poetry]
 name = "testtrace"
-version = "0.1.0"
+version = "1.1.0"
 description = "Herramienta local de QA para capturar evidencias y generar reportes."
 authors = ["Jessica Esquivel Betancourt"]
 readme = "README.md"
