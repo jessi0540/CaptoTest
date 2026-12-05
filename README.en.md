@@ -1,4 +1,4 @@
-# TestTrace
+# JEB TestTrace
 
 *English. [Versión en español](README.md).*
 
@@ -6,6 +6,8 @@ A local tool for documenting software tests. **by JEB**
 
 The app interface, voice commands, and reports are in Spanish; the documentation
 is available in both languages.
+
+[Download for Windows](https://github.com/jessi0540/TestTrace/releases/latest) · [HTML manual](https://jessi0540.github.io/TestTrace/) · [GitHub guide](docs/manual/en/index.md) · [MIT license](LICENSE)
 
 ## What you need installed
 
@@ -17,8 +19,14 @@ is available in both languages.
 
 ## I want to use TestTrace
 
+### Choose a task
+
+- **Ejecución de pruebas**. Record test cases, defects, and evidence, and export reports.
+- **Modo captura**. Choose a monitor, preview the image, then save it as a PNG or discard it.
+- **Crear documento**. Save a blank Word document (.docx) and open it for editing.
+
 When a release is published, download `TestTrace-Windows.zip`, unzip it, and
-double-click `TestTrace.exe`. Click **Probar mi primera captura** ("Try my first
+double-click `TestTrace.exe`. From the **Archivo** menu, choose **Probar mi primera captura** ("Try my first
 capture"), pick a monitor, and open the folder it shows. Python is not needed
 for the distribution. You can also build the ZIP from source.
 
@@ -60,7 +68,7 @@ poetry run testtrace tray
 ```
 
 For example, `poetry run testtrace status` shows the active run. In the unzipped
-package use `.\testtrace.exe --help` for the CLI.
+package use `.\TestTrace-CLI.exe --help` for the CLI.
 
 Optional groups and building on Windows:
 

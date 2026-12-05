@@ -10,7 +10,7 @@ the voice commands are in Spanish.
 
 1. Unzip `TestTrace-Windows.zip` and double-click `TestTrace.exe`. You do not
    need to install Python or Poetry.
-2. Click **Probar mi primera captura** ("Try my first capture"), enter a monitor
+2. From the **Archivo** menu, choose **Probar mi primera captura** ("Try my first capture"), enter a monitor
    number, and open the folder it shows. This is a sample capture that does not
    belong to a run. It is saved under
    `Documents\TestTrace\Evidencias\Capturas de prueba` unless you configured
@@ -24,6 +24,12 @@ the voice commands are in Spanish.
 
 The **Ayuda** ("Help") button opens this manual from the installed folder and
 keeps working if you move the unzipped folder somewhere else.
+
+### Choose a task
+
+- **Ejecución de pruebas**. Record test cases, defects, and evidence, and export reports.
+- **Modo captura**. Choose a monitor, preview the image, then save it as a PNG or discard it.
+- **Crear documento**. Save a blank Word document (.docx) and open it for editing.
 
 ### Main window
 
@@ -144,7 +150,7 @@ local index.
 
 ## PowerShell CLI
 
-In the unzipped folder use `.\testtrace.exe --help`. From source use
+In the unzipped folder use `.\TestTrace-CLI.exe --help`. From source use
 `poetry run testtrace`:
 
 ```powershell

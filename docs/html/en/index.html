@@ -130,7 +130,7 @@ the voice commands are in Spanish.</p>
 <ol>
 <li>Unzip <code>TestTrace-Windows.zip</code> and double-click <code>TestTrace.exe</code>. You do not
    need to install Python or Poetry.</li>
-<li>Click <strong>Probar mi primera captura</strong> ("Try my first capture"), enter a monitor
+<li>From the <strong>Archivo</strong> menu, choose <strong>Probar mi primera captura</strong> ("Try my first capture"), enter a monitor
    number, and open the folder it shows. This is a sample capture that does not
    belong to a run. It is saved under
    <code>Documents\TestTrace\Evidencias\Capturas de prueba</code> unless you configured
@@ -144,6 +144,12 @@ the voice commands are in Spanish.</p>
 </ol>
 <p>The <strong>Ayuda</strong> ("Help") button opens this manual from the installed folder and
 keeps working if you move the unzipped folder somewhere else.</p>
+<h3 id="choose-a-task">Choose a task</h3>
+<ul>
+<li><strong>Ejecución de pruebas</strong>. Record test cases, defects, and evidence, and export reports.</li>
+<li><strong>Modo captura</strong>. Choose a monitor, preview the image, then save it as a PNG or discard it.</li>
+<li><strong>Crear documento</strong>. Save a blank Word document (.docx) and open it for editing.</li>
+</ul>
 <h3 id="main-window">Main window</h3>
 <ul>
 <li><strong>Estado actual</strong> (current status) and the colored indicator: waiting, active,
@@ -280,7 +286,7 @@ the damaged file as <code>config.invalid-*.json</code>. Each run also stores a c
 profile it used. The UUID remains the stable identifier in the manifests and the
 local index.</p>
 <h2 id="powershell-cli">PowerShell CLI</h2>
-<p>In the unzipped folder use <code>.\testtrace.exe --help</code>. From source use
+<p>In the unzipped folder use <code>.\TestTrace-CLI.exe --help</code>. From source use
 <code>poetry run testtrace</code>:</p>
 <pre><code class="language-powershell">poetry run testtrace start --type case --name &quot;Policy renewal&quot;
 poetry run testtrace capture --description &quot;Renewal data&quot;

@@ -1,10 +1,12 @@
 """Interfaz de escritorio de TestTrace."""
 import os
+from datetime import datetime
 import time
 import tkinter as tk
 import uuid
 import webbrowser
 from pathlib import Path
+from tempfile import TemporaryDirectory
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
 from .reports import export
@@ -93,7 +95,7 @@ class App:
         title_box.pack(side="left", padx=26, pady=18)
         tk.Label(title_box, text="TestTrace", background=PALETTE["navy"], foreground="#ffffff",
                  font=("Segoe UI Semibold", 26)).pack(anchor="w")
-        tk.Label(title_box, text="Evidencias de pruebas, sin complicaciones  ·  by JEB",
+        tk.Label(title_box, text="Pruebas, capturas y documentos  ·  by JEB",
                  background=PALETTE["navy"], foreground="#a9c4e4", font=("Segoe UI", 10)).pack(anchor="w")
         self.pill = tk.Label(header, textvariable=self.pill_text, background=PALETTE["muted"],
                              foreground="#ffffff", font=("Segoe UI Semibold", 11), padx=18, pady=8)
@@ -145,7 +147,8 @@ class App:
         utilities = ttk.Frame(page, style="Page.TFrame")
         utilities.grid(row=2, column=0, columnspan=2, sticky="ew", pady=(14, 0))
         for label, callback in (
-            ("Probar mi primera captura", self.first_capture), ("Configuración", self.settings),
+            ("Modo captura", self.screenshot_mode), ("Crear documento", self.create_document),
+            ("Configuración", self.settings),
             ("Encabezado y pie de reportes", lambda: self.settings("reports")),
             ("Ayuda", self.help), ("Bandeja", self.to_tray),
         ):
@@ -175,6 +178,8 @@ class App:
     def _build_menu(self):
         menubar = tk.Menu(self.root)
         file_menu = tk.Menu(menubar, tearoff=False)
+        file_menu.add_command(label="Modo captura…", command=lambda: self.safe(self.screenshot_mode))
+        file_menu.add_command(label="Crear documento…", command=lambda: self.safe(self.create_document))
         file_menu.add_command(label="Probar mi primera captura", command=lambda: self.safe(self.first_capture))
         file_menu.add_command(label="Abrir evidencia…", command=lambda: self.safe(self.open_session))
         file_menu.add_separator()
@@ -296,6 +301,73 @@ class App:
             f"Comandos activos: «{aliases['start'][0]}», «{aliases['capture'][0]}», «{aliases['pause'][0]}», "
             f"«{aliases['resume'][0]}», «{aliases['finish'][0]}». Cámbialos con el botón azul."
         )
+
+    def screenshot_mode(self):
+        """Captura un monitor para previsualizarlo antes de guardar el PNG."""
+        from PIL import Image, ImageTk
+
+        monitor = simpledialog.askinteger(
+            "Modo captura", "Número del monitor (1, 2, ...):",
+            initialvalue=config()["monitor"], minvalue=1, parent=self.root,
+        )
+        if monitor is None:
+            return
+        previous_suppression = self.suppress_chip
+        self.suppress_chip = True
+        self.root.withdraw()
+        try:
+            self.root.update()
+            time.sleep(0.25)
+            with TemporaryDirectory() as temp_dir:
+                path = Path(temp_dir) / "captura.png"
+                self._without_chip(lambda: capture_screen(path, monitor))
+                with Image.open(path) as source:
+                    screenshot = source.copy()
+        finally:
+            self.suppress_chip = previous_suppression
+            self.root.deiconify()
+
+        preview = tk.Toplevel(self.root)
+        preview.title("Vista previa de captura")
+        preview.transient(self.root)
+        preview.grab_set()
+        scaled = screenshot.copy()
+        scaled.thumbnail((int(preview.winfo_screenwidth() * 0.85),
+                          int(preview.winfo_screenheight() * 0.70)))
+        photo = ImageTk.PhotoImage(scaled, master=preview)
+        image_label = ttk.Label(preview, image=photo)
+        image_label.image = photo
+        image_label.pack(padx=12, pady=(12, 0))
+        ttk.Label(preview, text=f"{screenshot.width} × {screenshot.height} px").pack(pady=6)
+
+        def save():
+            target = filedialog.asksaveasfilename(
+                parent=preview, title="Guardar captura", defaultextension=".png",
+                initialfile=datetime.now().strftime("Captura_%Y%m%d_%H%M%S.png"),
+                filetypes=[("Imagen PNG", "*.png")],
+            )
+            if target:
+                screenshot.save(target, format="PNG")
+                preview.destroy()
+
+        buttons = ttk.Frame(preview, padding=(12, 0, 12, 12))
+        buttons.pack()
+        ttk.Button(buttons, text="Guardar PNG", style="Primary.TButton",
+                   command=lambda: self.safe(save)).pack(side="left", padx=4)
+        ttk.Button(buttons, text="Descartar", command=preview.destroy).pack(side="left", padx=4)
+
+    def create_document(self):
+        """Crea un Word en blanco, independiente de la ejecución activa."""
+        from docx import Document
+
+        target = filedialog.asksaveasfilename(
+            parent=self.root, title="Crear documento Word", defaultextension=".docx",
+            initialfile="Documento.docx", filetypes=[("Documento Word", "*.docx")],
+        )
+        if target:
+            Document().save(target)
+            if messagebox.askyesno("Documento creado", "¿Quieres abrir el documento ahora?", parent=self.root):
+                os.startfile(target)
 
     def first_capture(self):
         monitor = simpledialog.askinteger("Monitor", "Número del monitor (1, 2, ...):", initialvalue=config()["monitor"],
