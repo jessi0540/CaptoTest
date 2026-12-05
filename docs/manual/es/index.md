@@ -9,7 +9,7 @@ capturas de pantalla, descripciones por voz y reportes listos para compartir.
 
 1. Descomprime `TestTrace-Windows.zip` y abre `TestTrace.exe` con doble clic.
    No necesitas instalar Python ni Poetry.
-2. Pulsa **Probar mi primera captura**, escribe el número de monitor y abre la
+2. En el menú **Archivo**, pulsa **Probar mi primera captura**, escribe el número de monitor y abre la
    carpeta indicada. Esta captura es de prueba y no pertenece a una ejecución.
    Se guarda en `Documentos\TestTrace\Evidencias\Capturas de prueba`, salvo que
    hayas configurado otra carpeta.
@@ -20,6 +20,12 @@ capturas de pantalla, descripciones por voz y reportes listos para compartir.
 
 El botón **Ayuda** abre este manual desde la carpeta instalada y sigue
 funcionando si mueves la carpeta descomprimida a otra ubicación.
+
+### Elige qué quieres hacer
+
+- **Ejecución de pruebas**. Registra casos, defectos y evidencias, y exporta reportes.
+- **Modo captura**. Elige un monitor, revisa la imagen y guárdala como PNG donde prefieras o descártala.
+- **Crear documento**. Guarda un Word (.docx) en blanco y ábrelo para editarlo.
 
 ### Ventana principal
 
@@ -134,7 +140,7 @@ identificador estable en los manifiestos y el índice local.
 
 ## CLI de PowerShell
 
-En la carpeta descomprimida usa `.\testtrace.exe --help`. Desde el código usa
+En la carpeta descomprimida usa `.\TestTrace-CLI.exe --help`. Desde el código usa
 `poetry run testtrace`:
 
 ```powershell
