@@ -18,6 +18,9 @@ Aplicación local para documentar pruebas, capturar pantallas y crear documentos
 
 Descarga `TestTrace-Windows.zip` desde Releases, descomprímelo y abre `TestTrace.exe`.
 
+El ZIP publicado corresponde a v1.0.0, una versión anterior: las funciones
+descritas abajo pueden estar disponibles solo en el código de desarrollo.
+
 ### Elige qué quieres hacer
 
 - **Ejecución de pruebas**. Registra casos, defectos y evidencias, y exporta reportes.
@@ -49,6 +52,10 @@ El micrófono se activa al abrir TestTrace. Para cambiar las frases, pulsa
 en **Configuración → Voz**. El modelo incluido reconoce español.
 
 ## Quiero ejecutarlo o modificarlo desde el código
+
+`main` contiene el desarrollo y `distribucion` conserva una instantánea para
+preparar distribuciones. La compilación de Windows en GitHub Actions genera
+un artefacto descargable, pero no crea publicaciones automáticamente.
 
 Requiere Windows, Python 3.10–3.12 y Poetry 1.8.5. Desde la raíz:
 

@@ -19,6 +19,9 @@ is available in both languages.
 
 ## I want to use TestTrace
 
+The published ZIP is v1.0.0, an older version: the features described below
+may only be available in the development code.
+
 ### Choose a task
 
 - **Ejecución de pruebas**. Record test cases, defects, and evidence, and export reports.
@@ -55,6 +58,10 @@ The microphone starts when TestTrace opens. To change the phrases, click
 **Configuración → Voz**. The bundled model recognizes Spanish.
 
 ## I want to run or modify it from source
+
+`main` contains development work and `distribucion` keeps a snapshot for
+preparing distributions. The Windows GitHub Actions build produces a
+downloadable artifact but does not publish releases automatically.
 
 Requires Windows, Python 3.10–3.12, and Poetry 1.8.5. From the repository root:
 
