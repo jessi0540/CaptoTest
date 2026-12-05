@@ -1,8 +1,9 @@
-"""Descarga el modelo español fijado para TestTrace."""
+"""Descarga los modelos de voz fijados para TestTrace."""
 from pathlib import Path
 
-from testtrace.voice import ensure_voice_model
+from testtrace.voice import MODELS, ensure_voice_model
 
-destination = Path(__file__).resolve().parent.parent / ".tools" / "voice-model" / "vosk-model-small-es-0.42"
-path = ensure_voice_model(lambda message: print(message), destination=destination)
-print(f"Modelo local listo: {path}")
+for language, (name, _) in MODELS.items():
+    destination = Path(__file__).resolve().parent.parent / ".tools" / "voice-model" / name
+    path = ensure_voice_model(print, destination=destination, language=language)
+    print(f"Modelo local listo: {path}")

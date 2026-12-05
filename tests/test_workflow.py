@@ -10,6 +10,7 @@ import pytest
 from PIL import Image
 
 from testtrace.reports import export
+from testtrace.config_translation import decode_config, encode_config, switch_language
 from testtrace.gui import App
 from testtrace.storage import (
     Store, config, default_evidence_dir, read_json, resources, save_config, validate_config,
@@ -114,12 +115,12 @@ def test_legacy_config_is_migrated_and_backed_up(tmp_path, monkeypatch, profile)
     updated = config()
     assert updated["folder_pattern"] == "{name}_{date}_{time}"
     assert updated["language"] == "es"
-    assert updated["voice_aliases_version"] == 2
+    assert updated["voice_aliases_version"] == 3
     assert "iniciar ejecución" in updated["aliases"]["start"]
     assert "mi comando anterior" in updated["aliases"]["start"]
     assert "save_description" in updated["aliases"]
-    assert json.loads((tmp_path / "config.json").read_text(encoding="utf-8")) == updated
-    assert json.loads((tmp_path / "config.last-good.json").read_text(encoding="utf-8")) == updated
+    assert decode_config(json.loads((tmp_path / "config.json").read_text(encoding="utf-8"))) == updated
+    assert decode_config(json.loads((tmp_path / "config.last-good.json").read_text(encoding="utf-8"))) == updated
 
 
 def test_migration_updates_old_default_but_keeps_custom_pattern(tmp_path, monkeypatch, profile):
@@ -131,6 +132,48 @@ def test_migration_updates_old_default_but_keeps_custom_pattern(tmp_path, monkey
     profile["folder_pattern"] = "{name}-{number}"
     path.write_text(json.dumps(profile), encoding="utf-8")
     assert config()["folder_pattern"] == "{name}-{number}"
+
+
+def test_alias_migration_keeps_custom_phrases_and_adds_editor_commands(tmp_path, monkeypatch, profile):
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    profile["voice_aliases_version"] = 2
+    profile["aliases"]["capture"] = ["perico"]
+    profile["aliases"] = {key: phrases for key, phrases in profile["aliases"].items()
+                          if not key.startswith("edit_")}
+    (tmp_path / "config.json").write_text(json.dumps(profile), encoding="utf-8")
+    migrated = config()
+    assert migrated["aliases"]["capture"] == ["perico"]
+    assert migrated["aliases"]["edit_circle"] == ["editor círculo", "editor circulo"]
+
+
+def test_localized_config_roundtrip_preserves_custom_phrases(tmp_path, monkeypatch, profile):
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    profile["aliases"]["capture"] = ["mi captura"]
+    profile["project"] = "Proyecto propio"
+    spanish_defaults = read_json(resources() / "config.example.json")["aliases"]
+    save_config(profile)
+    spanish_json = read_json(tmp_path / "config.json")
+    assert spanish_json["idioma"] == "es"
+    assert spanish_json["comandos"]["captura"] == ["mi captura"]
+    assert "project" not in spanish_json
+    english = switch_language(config(), "en", spanish_defaults)
+    english["aliases"]["capture"] = ["my screenshot"]
+    save_config(english)
+    english_json = read_json(tmp_path / "config.json")
+    assert english_json["language"] == "en"
+    assert english_json["aliases"]["capture"] == ["my screenshot"]
+    assert english_json["project"] == "Proyecto propio"
+    spanish = switch_language(config(), "es", spanish_defaults)
+    save_config(spanish)
+    assert config()["aliases"]["capture"] == ["mi captura"]
+    assert config()["aliases_by_language"]["en"]["capture"] == ["my screenshot"]
+    assert decode_config(encode_config(config())) == config()
+
+
+def test_localized_config_rejects_duplicate_translated_keys(profile):
+    profile["proyecto"] = "otro"
+    with pytest.raises(ValueError, match="duplicada"):
+        decode_config(profile)
 
 
 def test_pause_blocks_captures_until_resumed(tmp_path, profile):
@@ -153,7 +196,7 @@ def test_invalid_config_restores_last_good_copy(tmp_path, monkeypatch, profile):
     with pytest.warns(RuntimeWarning, match="Se restauró"):
         recovered = config()
     assert recovered == profile
-    assert json.loads((tmp_path / "config.json").read_text(encoding="utf-8")) == profile
+    assert decode_config(json.loads((tmp_path / "config.json").read_text(encoding="utf-8"))) == profile
     assert list(tmp_path.glob("config.invalid-*.json"))
 
 
@@ -180,6 +223,30 @@ def test_html_report_is_self_contained(tmp_path, profile):
     assert "Captura &amp; evidencia" in html
 
 
+def test_english_reports_translate_labels_and_preserve_user_text(tmp_path, profile, monkeypatch):
+    from docx import Document
+
+    monkeypatch.setattr("testtrace.reports.config", lambda: {"language": "en"})
+    store = Store(tmp_path / "state")
+    store.start("case", "Caso @@EVIDENCE_LABEL@@", profile)
+    store.capture("Descripción propia", grabber=image)
+    folder, session = store.finish("Pasado")
+    docx, pdf, html = export(folder, session, "all")
+    document = Document(str(docx))
+    assert document.paragraphs[0].text == "Test case"
+    assert any("Evidence" in paragraph.text for paragraph in document.paragraphs)
+    assert document.tables[0].cell(6, 1).text == "Passed"
+    assert "Page" in document.sections[0].footer.paragraphs[0].text
+    assert pdf.stat().st_size > 0
+    page = html.read_text(encoding="utf-8")
+    assert '<html lang="en"' in page
+    assert "Run details" in page and "Evidence" in page and "Previous" in page
+    assert "Result: Passed" in page
+    assert "Descripción propia" in page
+    assert "Caso @@EVIDENCE_LABEL@@" in page
+    assert "Datos de la ejecución" not in page
+
+
 def test_reports_use_configurable_header_and_footer(tmp_path, profile):
     store = Store(tmp_path / "state")
     store.start("case", "Caso cabecera", profile)
@@ -195,6 +262,180 @@ def test_reports_use_configurable_header_and_footer(tmp_path, profile):
     section = Document(str(paths[0])).sections[0]
     assert section.header.paragraphs[0].text == f"ENC Caso cabecera {profile['project']}"
     assert session["id"] not in section.footer.paragraphs[0].text
+
+
+def test_footer_png_is_embedded_in_all_report_formats(tmp_path, profile, monkeypatch):
+    import base64
+    from docx import Document
+
+    logo = tmp_path / "logo.png"
+    Image.new("RGBA", (100, 25), (30, 50, 90, 180)).save(logo)
+    monkeypatch.setattr("testtrace.reports.config", lambda: {
+        "report_footer": "Pie personalizado", "report_footer_image": str(logo),
+    })
+    store = Store(tmp_path / "state")
+    store.start("document", "Guía", profile)
+    folder, session = store.finish("No aplica")
+    docx, pdf, html = export(folder, session, "all")
+    section = Document(str(docx)).sections[0]
+    assert "Pie personalizado" in section.footer.paragraphs[0].text
+    assert section.footer.part.rels
+    with ZipFile(docx) as document:
+        assert any(document.read(name) == logo.read_bytes()
+                   for name in document.namelist() if name.startswith("word/media/"))
+    assert b"/Subtype /Image" in pdf.read_bytes()
+    html_text = html.read_text(encoding="utf-8")
+    assert base64.b64encode(logo.read_bytes()).decode("ascii") in html_text
+    assert "Pie personalizado" in html_text
+
+
+def test_footer_rejects_non_png_before_creating_reports(tmp_path, profile, monkeypatch):
+    logo = tmp_path / "logo.jpg"
+    Image.new("RGB", (4, 4)).save(logo)
+    monkeypatch.setattr("testtrace.reports.config", lambda: {"report_footer_image": str(logo)})
+    store = Store(tmp_path / "state")
+    store.start("document", "Guía", profile)
+    folder, session = store.finish("No aplica")
+    with pytest.raises(ValueError, match="PNG"):
+        export(folder, session, "all")
+    assert not list(folder.glob("*.docx"))
+
+
+def test_compare_captures_highlights_exact_changes_without_modifying_originals(tmp_path):
+    from testtrace.image_comparison import compare_images
+
+    before = tmp_path / "before.png"
+    after = tmp_path / "after.png"
+    Image.new("RGBA", (4, 3), "white").save(before)
+    with Image.open(before) as image:
+        updated = image.copy()
+    updated.putpixel((1, 2), (255, 255, 254, 255))
+    updated.putpixel((3, 0), (255, 255, 255, 254))
+    updated.save(after)
+    originals = before.read_bytes(), after.read_bytes()
+    comparison, changed, total = compare_images(before, after)
+    assert (changed, total) == (2, 12)
+    assert comparison.getpixel((1, 2)) != updated.getpixel((1, 2))
+    assert comparison.getpixel((0, 0)) == updated.getpixel((0, 0))
+    assert (before.read_bytes(), after.read_bytes()) == originals
+
+
+def test_compare_captures_requires_matching_dimensions(tmp_path):
+    from testtrace.image_comparison import compare_images
+
+    first, second = tmp_path / "first.png", tmp_path / "second.png"
+    Image.new("RGB", (4, 3)).save(first)
+    Image.new("RGB", (5, 3)).save(second)
+    with pytest.raises(ValueError, match="mismas dimensiones"):
+        compare_images(first, second)
+
+
+@pytest.mark.parametrize("tool", ["circle", "rectangle", "arrow", "text", "blur"])
+def test_image_editor_does_not_change_original(tool):
+    from testtrace.image_editor import apply_edit
+
+    original = Image.new("RGB", (100, 100), "white")
+    original.putpixel((50, 50), (0, 0, 0))
+    changed = apply_edit(original, tool, (20, 20), (80, 80), "Nota")
+    assert original.getpixel((20, 20)) == (255, 255, 255)
+    assert changed.tobytes() != original.tobytes()
+
+
+def test_image_editor_crop_and_horizontal_arrow():
+    from testtrace.image_editor import apply_edit
+
+    original = Image.new("RGB", (100, 80), "white")
+    assert apply_edit(original, "crop", (60, 50), (10, 20)).size == (50, 30)
+    arrow = apply_edit(original, "arrow", (10, 40), (90, 40))
+    assert arrow.getpixel((50, 40)) == (255, 0, 0)
+    with pytest.raises(ValueError, match="zona"):
+        apply_edit(original, "crop", (10, 10), (10, 20))
+
+
+def test_session_edited_capture_keeps_original(tmp_path, profile):
+    store = Store(tmp_path / "state")
+    store.start("case", "Caso", profile)
+    capture = store.capture(grabber=image)
+    folder, _ = store.get()
+    original = folder / capture["file"]
+    original_bytes = original.read_bytes()
+    edited = Image.new("RGB", (200, 100), "red")
+    store.edit_capture(capture["id"], edited)
+    saved = store.active()["captures"][0]
+    assert saved["file"] != capture["file"]
+    assert original.read_bytes() == original_bytes
+    with Image.open(folder / saved["file"]) as result:
+        assert result.getpixel((0, 0)) == (255, 0, 0)
+
+
+def test_capture_draws_cursor_and_last_click_in_monitor_coordinates(tmp_path, monkeypatch):
+    import mss
+    import testtrace.storage as storage
+    import testtrace.windows_capture as windows_capture
+
+    class Shot:
+        size = (100, 100)
+        bgra = Image.new("RGB", size, "white").tobytes("raw", "BGRX")
+
+    class Screen:
+        monitors = [{}, {"left": -100, "top": 50, "width": 100, "height": 100}]
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            pass
+
+        def grab(self, monitor):
+            return Shot()
+
+    def fake_cursor(image, monitor):
+        image.putpixel((0, 0), (0, 0, 0))
+        return image
+
+    monkeypatch.setattr(mss, "mss", lambda: Screen())
+    monkeypatch.setattr(windows_capture, "draw_cursor", fake_cursor)
+    target = tmp_path / "capture.png"
+    storage.capture_screen(target, 1, include_cursor=True, click_position=(-50, 100))
+    with Image.open(target) as result:
+        assert result.getpixel((0, 0)) == (0, 0, 0)
+        assert result.getpixel((50, 38)) == (255, 0, 0)
+        assert result.getpixel((50, 50)) == (255, 255, 255)
+
+
+def test_cli_reports_click_tracking_is_gui_only(tmp_path, profile):
+    store = Store(tmp_path / "state")
+    profile["highlight_clicks"] = True
+    store.start("case", "Caso", profile)
+    with pytest.raises(ValueError, match="interfaz gráfica"):
+        store.capture()
+    assert store.active()["captures"] == []
+
+
+def test_voice_editor_selects_tool_and_dictates_text(tmp_path, monkeypatch):
+    import tkinter as tk
+    from testtrace.image_editor import ImageEditor
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    saved = []
+    try:
+        editor = ImageEditor(root, Image.new("RGB", (100, 100), "white"), True, saved.append, lambda: None)
+        editor.handle_voice("edit_rectangle", "editor rectángulo")
+        assert editor.tool.get() == "rectangle"
+        editor.handle_voice("edit_text", "editor texto")
+        editor.pending_text = (10, 10)
+        editor.handle_voice(None, "Texto dictado")
+        assert editor.image.tobytes() != Image.new("RGB", (100, 100), "white").tobytes()
+        assert editor.history
+        editor.handle_voice("edit_save", "guardar edición")
+        assert len(saved) == 1
+        assert root.grab_current() is None
+    finally:
+        root.destroy()
 
 
 def test_reports_do_not_show_internal_finding_ids_or_generic_notes(tmp_path, profile):
@@ -458,7 +699,7 @@ def test_main_screen_opens_and_saves_voice_aliases(tmp_path, monkeypatch):
         notebook = next(widget for widget in descendants(window) if isinstance(widget, ttk.Notebook))
         voice_tab = notebook.nametowidget(notebook.select())
         assert notebook.tab(voice_tab, "text") == "Voz"
-        row = next(widget for widget in voice_tab.winfo_children() if isinstance(widget, ttk.Frame)
+        row = next(widget for widget in descendants(voice_tab) if isinstance(widget, ttk.Frame)
                    and any(isinstance(child, ttk.Label) and child.cget("text") == "Capturar pantalla"
                            for child in widget.winfo_children()))
         entry = next(widget for widget in row.winfo_children() if isinstance(widget, ttk.Entry))
@@ -494,6 +735,71 @@ def test_main_screen_opens_and_saves_voice_aliases(tmp_path, monkeypatch):
         root.destroy()
 
 
+def test_language_selector_keeps_aliases_for_each_language(tmp_path, monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+
+    def descendants(widget):
+        for child in widget.winfo_children():
+            yield child
+            yield from descendants(child)
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    monkeypatch.setattr("testtrace.gui.messagebox.showinfo", lambda *args, **kwargs: None)
+    try:
+        initial = config()
+        initial["aliases"]["capture"] = ["mi captura"]
+        save_config(initial)
+        app = App(root)
+        app.settings()
+        window = next(widget for widget in root.winfo_children()
+                      if isinstance(widget, tk.Toplevel) and widget.title() == "Configuración")
+        selector = next(widget for widget in descendants(window)
+                        if isinstance(widget, ttk.Combobox) and "Español" in widget.cget("values"))
+        selector.set("English")
+        next(widget for widget in descendants(window)
+             if isinstance(widget, ttk.Button) and widget.cget("text") == "Guardar").invoke()
+        assert config()["language"] == "en"
+        assert config()["aliases"]["capture"] == ["capture", "take screenshot"]
+        assert config()["aliases_by_language"]["es"]["capture"] == ["mi captura"]
+        assert read_json(tmp_path / "config.json")["language"] == "en"
+    finally:
+        root.destroy()
+
+
+def test_gui_passes_selected_language_to_voice(monkeypatch, profile):
+    class Variable:
+        def set(self, value):
+            self.value = value
+
+    class FakeVoice:
+        thread = None
+
+        def __init__(self, model, on_text, on_error, on_status, language):
+            self.language = language
+
+        def start(self):
+            pass
+
+    class FakeApp:
+        voice = None
+        root = None
+        mic_status = Variable()
+
+    profile["language"] = "en"
+    monkeypatch.setattr("testtrace.gui.config", lambda: profile)
+    monkeypatch.setattr("testtrace.gui.Voice", FakeVoice)
+    app = FakeApp()
+    App.toggle_voice(app)
+    assert app.voice.language == "en"
+
+
 def test_voice_uses_bundled_default_without_configuration(tmp_path, monkeypatch):
     model = tmp_path / "models" / voice.MODEL_NAME
     (model / "am").mkdir(parents=True)
@@ -503,6 +809,22 @@ def test_voice_uses_bundled_default_without_configuration(tmp_path, monkeypatch)
     monkeypatch.setattr(voice, "resources", lambda: tmp_path)
     monkeypatch.setattr(voice, "user_dir", lambda: (_ for _ in ()).throw(AssertionError("unexpected download")))
     assert voice.ensure_voice_model() == model
+
+
+def test_voice_selects_bundled_model_by_language(tmp_path, monkeypatch):
+    models = {}
+    for language, (name, _) in voice.MODELS.items():
+        path = tmp_path / "models" / name
+        (path / "am").mkdir(parents=True)
+        (path / "conf").mkdir()
+        (path / "am" / "final.mdl").write_bytes(b"model")
+        (path / "conf" / "model.conf").write_text("model", encoding="utf-8")
+        models[language] = path
+    monkeypatch.setattr(voice, "resources", lambda: tmp_path)
+    assert voice.ensure_voice_model(language="en") == models["en"]
+    assert voice.ensure_voice_model(language="es") == models["es"]
+    with pytest.raises(ValueError, match="Idioma"):
+        voice.ensure_voice_model(language="fr")
 
 
 def test_voice_can_start_without_a_configured_model(monkeypatch):

@@ -14,11 +14,15 @@ from typing import Any
 
 from filelock import FileLock
 
+from .config_translation import decode_config, encode_config
+
 VOICE_ACTIONS = (
     "start", "case", "defect", "save_name", "capture", "finding", "pause", "resume",
     "finish", "save_description", "skip_description",
+    "edit_circle", "edit_rectangle", "edit_arrow", "edit_text", "edit_crop", "edit_blur",
+    "edit_undo", "edit_save", "edit_cancel",
 )
-VOICE_ALIASES_VERSION = 2
+VOICE_ALIASES_VERSION = 3
 CONTEXTUAL_ALIAS_ACTIONS = frozenset(("save_name", "save_description"))
 DEFAULT_FOLDER_PATTERN = "{name}_{date}_{time}"
 OLD_FOLDER_PATTERN = "{date}_{name}_{number}"
@@ -78,11 +82,11 @@ def config() -> dict:
     if not isinstance(stored, dict):
         return _recover_config(path, defaults, ValueError("debe contener un objeto JSON"))
     try:
-        migrated = _merge_config(stored, defaults)
+        migrated = _merge_config(decode_config(stored), defaults)
         validate_config(migrated)
     except ValueError as exc:
         return _recover_config(path, defaults, exc)
-    if migrated != stored:
+    if encode_config(migrated) != stored:
         save_config(migrated)
     return migrated
 
@@ -100,7 +104,7 @@ def _merge_config(stored: dict, defaults: dict) -> dict:
     if not isinstance(stored_aliases, dict):
         stored_aliases = {}
     aliases = {**defaults["aliases"], **stored_aliases}
-    if version < VOICE_ALIASES_VERSION:
+    if version < 2:
         for action in VOICE_ACTIONS:
             phrases = list(defaults["aliases"].get(action, []))
             stored_phrases = stored_aliases.get(action, [])
@@ -132,14 +136,14 @@ def _recover_config(path: Path, defaults: dict, error: Exception) -> dict:
             recovered = read_json(last_good)
             if not isinstance(recovered, dict):
                 raise ValueError("la copia debe contener un objeto JSON")
-            recovered = _merge_config(recovered, defaults)
+            recovered = _merge_config(decode_config(recovered), defaults)
             validate_config(recovered)
         except (OSError, json.JSONDecodeError, ValueError) as recovery_error:
             raise ValueError(
                 f"La configuración {path} es inválida ({error}) y la copia {last_good} "
                 f"tampoco es válida ({recovery_error}). Se conservó el archivo dañado en {backup}."
             ) from recovery_error
-        write_json(path, recovered)
+        write_json(path, encode_config(recovered))
         warnings.warn(
             f"Se restauró {path} desde {last_good}; el archivo anterior se conservó en {backup}.",
             RuntimeWarning,
@@ -171,7 +175,7 @@ def validate_config(value: dict) -> None:
         raise ValueError("El modo debe ser guided o meeting.")
     if not isinstance(value.get("monitor"), int) or value["monitor"] < 1:
         raise ValueError("El monitor debe ser un número entero positivo.")
-    for key in ("evidence_dir", "screenshots_dir", "folder_pattern"):
+    for key in ("evidence_dir", "screenshots_dir", "folder_pattern", "report_footer_image"):
         if not isinstance(value.get(key, ""), str):
             raise ValueError(f"{key} debe ser texto.")
     if value.get("language", "es") not in ("es", "en"):
@@ -180,11 +184,24 @@ def validate_config(value: dict) -> None:
         raise ValueError("El tema del reporte debe ser auto, light o dark.")
     if not isinstance(value.get("capture_descriptions", True), bool):
         raise ValueError("La opción de descripciones debe ser verdadera o falsa.")
+    if value.get("capture_edit_mode", "none") not in ("none", "manual", "voice"):
+        raise ValueError("El modo de edición debe ser none, manual o voice.")
+    for key in ("include_cursor", "highlight_clicks"):
+        if not isinstance(value.get(key, False), bool):
+            raise ValueError(f"{key} debe ser verdadero o falso.")
     pattern = value.get("folder_pattern", DEFAULT_FOLDER_PATTERN)
     if not pattern.strip():
         raise ValueError("El formato del nombre de carpeta no puede estar vacío.")
     _render_folder_name(pattern, "2024-01-01", "12-34-56", "ejecucion", "01")
-    aliases = value.get("aliases")
+    _validate_aliases(value.get("aliases"))
+    banks = value.get("aliases_by_language", {})
+    if not isinstance(banks, dict) or set(banks) - {"es", "en"}:
+        raise ValueError("Los comandos por idioma deben usar únicamente es y en.")
+    for aliases in banks.values():
+        _validate_aliases(aliases)
+
+
+def _validate_aliases(aliases) -> None:
     if not isinstance(aliases, dict):
         raise ValueError("Falta el catálogo de alias.")
     unknown_actions = set(aliases) - set(VOICE_ACTIONS)
@@ -206,7 +223,10 @@ def validate_config(value: dict) -> None:
 
 
 def save_config(value: dict) -> None:
-    value = {**value, "voice_aliases_version": VOICE_ALIASES_VERSION}
+    value = {**decode_config(value), "voice_aliases_version": VOICE_ALIASES_VERSION}
+    if isinstance(value.get("aliases_by_language"), dict):
+        banks = {**value["aliases_by_language"], value.get("language", "es"): value.get("aliases")}
+        value["aliases_by_language"] = banks
     validate_config(value)
     path = user_dir() / "config.json"
     if path.exists():
@@ -219,15 +239,15 @@ def save_config(value: dict) -> None:
             if isinstance(old, dict):
                 try:
                     defaults = read_json(resources() / "config.example.json")
-                    merged_old = _merge_config(old, defaults)
+                    merged_old = _merge_config(decode_config(old), defaults)
                     validate_config(merged_old)
                 except ValueError:
                     backup = _backup_path(path, "invalid")
                     shutil.copy2(path, backup)
                 else:
                     write_json(user_dir() / "config.last-good.json", old)
-    write_json(path, value)
-    write_json(user_dir() / "config.last-good.json", value)
+    write_json(path, encode_config(value))
+    write_json(user_dir() / "config.last-good.json", encode_config(value))
 
 
 def safe_filename(value: str) -> str:
@@ -341,13 +361,19 @@ class Store:
                 for existing in session["captures"]:
                     if existing.get("event_id") == event_id:
                         return existing
-            if grabber is None:
-                grabber = capture_screen
             capture_id = str(uuid.uuid4())
             relative = f"captures/{capture_id}.png"
             target = folder / relative
             target.parent.mkdir(exist_ok=True)
-            grabber(target, session["profile"]["monitor"])
+            if grabber is None:
+                if session["profile"].get("highlight_clicks", False):
+                    raise ValueError("El resaltado del último clic requiere la interfaz gráfica.")
+                if session["profile"].get("include_cursor", False):
+                    capture_screen(target, session["profile"]["monitor"], include_cursor=True)
+                else:
+                    capture_screen(target, session["profile"]["monitor"])
+            else:
+                grabber(target, session["profile"]["monitor"])
             item = {"id": capture_id, "file": relative, "time": now(),
                     "description": description, "event_id": event_id}
             if finding:
@@ -376,6 +402,23 @@ class Store:
             session = read_json(folder / "session.json")
             session["profile"]["capture_descriptions"] = enabled
             write_json(folder / "session.json", session)
+
+    def edit_capture(self, capture_id: str, image) -> None:
+        with self.lock:
+            folder = self._path(self._state())
+            session = read_json(folder / "session.json")
+            item = next((capture for capture in session["captures"] if capture["id"] == capture_id), None)
+            if item is None:
+                raise ValueError("No se encontró la captura.")
+            relative = f"captures/{capture_id}-edited-{uuid.uuid4().hex}.png"
+            target = folder / relative
+            try:
+                image.save(target, format="PNG")
+                item["file"] = relative
+                write_json(folder / "session.json", session)
+            except (OSError, ValueError):
+                target.unlink(missing_ok=True)
+                raise
 
     def create_defect(self, finding_id: str, capture_ids: list[str], title: str,
                       expected: str, actual: str, severity: str, priority: str) -> dict:
@@ -438,7 +481,8 @@ class Store:
             return folder, session
 
 
-def capture_screen(target: Path, monitor: int) -> None:
+def capture_screen(target: Path, monitor: int, *, include_cursor: bool = False,
+                   click_position: tuple[int, int] | None = None) -> None:
     import mss
     from mss.exception import ScreenShotError
 
@@ -446,6 +490,23 @@ def capture_screen(target: Path, monitor: int) -> None:
         with mss.mss() as screen:
             if monitor < 1 or monitor >= len(screen.monitors):
                 raise ValueError(f"Monitor {monitor} no disponible.")
-            screen.shot(mon=monitor, output=str(target))
+            if not include_cursor and click_position is None:
+                screen.shot(mon=monitor, output=str(target))
+                return
+            from PIL import Image, ImageDraw
+
+            bounds = screen.monitors[monitor]
+            shot = screen.grab(bounds)
+            image = Image.frombytes("RGB", shot.size, shot.bgra, "raw", "BGRX")
+            if include_cursor:
+                from .windows_capture import draw_cursor
+                image = draw_cursor(image, bounds)
+            if click_position is not None:
+                x, y = click_position[0] - bounds["left"], click_position[1] - bounds["top"]
+                if 0 <= x < image.width and 0 <= y < image.height:
+                    radius = max(12, min(image.size) // 100)
+                    ImageDraw.Draw(image).ellipse((x - radius, y - radius, x + radius, y + radius),
+                                                  outline="red", width=max(3, radius // 5))
+            image.save(target, format="PNG")
     except ScreenShotError as exc:
         raise RuntimeError(f"No se pudo capturar el monitor: {exc}") from exc

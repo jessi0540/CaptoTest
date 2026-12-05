@@ -10,10 +10,11 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from tkinter import filedialog, messagebox, simpledialog, ttk
 
+from .config_translation import decode_config, switch_language
 from .reports import export
 from .storage import (
     VOICE_ACTIONS, Store, capture_screen, config, default_evidence_dir, default_screenshots_dir,
-    resources, save_config, user_dir,
+    resources, save_config, user_dir, validate_config,
 )
 from .voice import Voice, action_for
 
@@ -73,6 +74,8 @@ class App:
         self.pending_capture = None
         self.pending_description_close = None
         self.pending_voice_action = None
+        self.image_editor = None
+        self.mouse_tracker = None
         self.start_dialog = None
         self.start_name = None
         self.start_type = None
@@ -167,6 +170,7 @@ class App:
         self.update_mode_hint()
         self.refresh()
         root.after(250, self.toggle_voice)
+        root.after(300, lambda: self.safe(self.configure_mouse_tracking))
 
     def _card(self, parent, title, **grid):
         outer = tk.Frame(parent, background=PALETTE["card"], highlightthickness=1,
@@ -250,6 +254,30 @@ class App:
             if visible and chip.winfo_exists():
                 chip.deiconify()
 
+    def configure_mouse_tracking(self):
+        if config().get("highlight_clicks", False):
+            if self.mouse_tracker is None:
+                from .windows_capture import MouseTracker
+                self.mouse_tracker = MouseTracker()
+            self.mouse_tracker.start()
+        elif self.mouse_tracker:
+            self.mouse_tracker.stop()
+            self.mouse_tracker = None
+
+    def grab_screen(self, target, monitor):
+        settings = config()
+        click_position = None
+        if settings.get("highlight_clicks", False):
+            tracker = self.mouse_tracker
+            if not tracker or not tracker.thread or not tracker.thread.is_alive():
+                detail = f": {tracker.error}" if tracker and tracker.error else ""
+                raise RuntimeError(f"No está activo el seguimiento de clics{detail}")
+            click_position = tracker.position
+            if click_position is None:
+                self.mic_status.set("Todavía no hay un clic externo que resaltar.")
+        capture_screen(target, monitor, include_cursor=settings.get("include_cursor", False),
+                       click_position=click_position)
+
     def _dismiss_capture_notice(self):
         if self.capture_notice and self.capture_notice.winfo_exists():
             self.capture_notice.destroy()
@@ -257,10 +285,11 @@ class App:
 
     def _capture_saved(self):
         self._dismiss_capture_notice()
+        announcement = "Capture saved" if config().get("language", "es") == "en" else "Captura guardada"
         notice = tk.Toplevel(self.root)
         notice.overrideredirect(True)
         notice.attributes("-topmost", True)
-        label = tk.Label(notice, text="✓  Captura guardada", bg=PALETTE["green"], fg="white",
+        label = tk.Label(notice, text=f"✓  {announcement}", bg=PALETTE["green"], fg="white",
                          font=("Segoe UI Semibold", 14), padx=24, pady=14)
         label.pack()
         notice.update_idletasks()
@@ -282,7 +311,7 @@ class App:
             process = subprocess.Popen(
                 ["powershell.exe", "-NoProfile", "-NonInteractive", "-Command",
                  "$ErrorActionPreference = 'Stop'; $voice = New-Object -ComObject SAPI.SpVoice; "
-                 "[void]$voice.Speak('Captura guardada')"],
+                 f"[void]$voice.Speak('{announcement}')"],
                 stdout=subprocess.DEVNULL, stderr=subprocess.PIPE,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
@@ -376,7 +405,7 @@ class App:
         ttk.Label(window, text=f"Carpeta: {folder}", wraplength=800).pack(anchor="w", padx=12, pady=8)
         content = ttk.Frame(window, padding=10)
         content.pack(fill="both", expand=True)
-        listing = tk.Listbox(content, exportselection=False, width=35)
+        listing = tk.Listbox(content, exportselection=False, selectmode="extended", width=35)
         listing.pack(side="left", fill="y")
         preview = ttk.Label(content, text="Selecciona una captura")
         preview.pack(side="left", fill="both", expand=True, padx=10)
@@ -419,11 +448,47 @@ class App:
             if selection:
                 os.startfile(str(files[selection[0]]))
 
+        def compare_selected():
+            from .image_comparison import compare_images
+
+            selection = listing.curselection()
+            if len(selection) != 2:
+                raise ValueError("Selecciona exactamente dos capturas para compararlas.")
+            first, second = (files[index] for index in selection)
+            comparison, changed, total = compare_images(first, second)
+            result = tk.Toplevel(window)
+            result.title("Comparación de capturas")
+            ttk.Label(result, text=f"{first.name} → {second.name}", wraplength=800).pack(padx=10, pady=5)
+            ttk.Label(result, text=f"Píxeles distintos: {changed:,} de {total:,} ({changed / total:.2%})").pack()
+            scaled = comparison.copy()
+            scaled.thumbnail((int(result.winfo_screenwidth() * 0.8), int(result.winfo_screenheight() * 0.7)))
+            photo = ImageTk.PhotoImage(scaled, master=result)
+            image_label = ttk.Label(result, image=photo)
+            image_label.image = photo
+            image_label.pack(padx=10, pady=10)
+
+            def save_comparison():
+                target = filedialog.asksaveasfilename(
+                    parent=result, title="Guardar comparación", defaultextension=".png",
+                    initialdir=str(folder), initialfile="Comparacion.png", filetypes=[("Imagen PNG", "*.png")],
+                )
+                if not target:
+                    return
+                if Path(target).resolve() in (first.resolve(), second.resolve()):
+                    raise ValueError("Guarda la comparación en otro archivo para conservar los originales.")
+                comparison.save(target, format="PNG")
+                refresh()
+
+            ttk.Button(result, text="Guardar comparación…",
+                       command=lambda: self.safe(save_comparison)).pack(pady=(0, 10))
+
         listing.bind("<<ListboxSelect>>", show)
         actions = ttk.Frame(window, padding=10)
         actions.pack(fill="x")
         ttk.Button(actions, text="Nueva captura", command=lambda: self.safe(take_capture)).pack(side="left", padx=4)
         ttk.Button(actions, text="Abrir imagen", command=lambda: self.safe(open_selected)).pack(side="left", padx=4)
+        ttk.Button(actions, text="Comparar dos capturas", command=lambda: self.safe(compare_selected)).pack(
+            side="left", padx=4)
         ttk.Button(actions, text="Abrir carpeta", command=lambda: self.safe(
             lambda: os.startfile(str(folder)))).pack(side="left", padx=4)
         ttk.Button(actions, text="Actualizar", command=lambda: self.safe(refresh)).pack(side="left", padx=4)
@@ -447,7 +512,7 @@ class App:
             time.sleep(0.25)
             with TemporaryDirectory() as temp_dir:
                 path = Path(temp_dir) / "captura.png"
-                self._without_chip(lambda: capture_screen(path, monitor))
+                self._without_chip(lambda: self.grab_screen(path, monitor))
                 with Image.open(path) as source:
                     screenshot = source.copy()
         finally:
@@ -458,14 +523,29 @@ class App:
         preview.title("Vista previa de captura")
         preview.transient(self.root)
         preview.grab_set()
-        scaled = screenshot.copy()
-        scaled.thumbnail((int(preview.winfo_screenwidth() * 0.85),
-                          int(preview.winfo_screenheight() * 0.70)))
-        photo = ImageTk.PhotoImage(scaled, master=preview)
-        image_label = ttk.Label(preview, image=photo)
-        image_label.image = photo
+        image_label = ttk.Label(preview)
         image_label.pack(padx=12, pady=(12, 0))
-        ttk.Label(preview, text=f"{screenshot.width} × {screenshot.height} px").pack(pady=6)
+        size = ttk.Label(preview)
+        size.pack(pady=6)
+
+        def update_preview():
+            scaled = screenshot.copy()
+            scaled.thumbnail((int(preview.winfo_screenwidth() * 0.85),
+                              int(preview.winfo_screenheight() * 0.70)))
+            photo = ImageTk.PhotoImage(scaled, master=preview)
+            image_label.configure(image=photo)
+            image_label.image = photo
+            size.configure(text=f"{screenshot.width} × {screenshot.height} px")
+
+        def edit(voice_mode):
+            def save_edit(edited):
+                nonlocal screenshot
+                screenshot = edited
+                update_preview()
+
+            self.open_image_editor(preview, screenshot, voice_mode, save_edit)
+
+        update_preview()
 
         def save():
             folder = Path(config().get("screenshots_dir") or default_screenshots_dir()).expanduser()
@@ -487,7 +567,34 @@ class App:
         buttons.pack()
         ttk.Button(buttons, text="Guardar PNG", style="Primary.TButton",
                    command=lambda: self.safe(save)).pack(side="left", padx=4)
+        ttk.Button(buttons, text="Editar manual", command=lambda: self.safe(lambda: edit(False))).pack(
+            side="left", padx=4)
+        ttk.Button(buttons, text="Editar con voz", command=lambda: self.safe(lambda: edit(True))).pack(
+            side="left", padx=4)
         ttk.Button(buttons, text="Descartar", command=preview.destroy).pack(side="left", padx=4)
+
+    def open_image_editor(self, parent, image, voice_mode, on_save):
+        from .image_editor import ImageEditor
+
+        if self.image_editor and self.image_editor.window.winfo_exists():
+            self.image_editor.window.lift()
+            return
+        if voice_mode and (not self.voice or not self.voice.thread or not self.voice.thread.is_alive()):
+            self.toggle_voice()
+        self.image_editor = ImageEditor(parent, image, voice_mode, on_save,
+                                        lambda: setattr(self, "image_editor", None),
+                                        language=config().get("language", "es"))
+
+    def edit_session_capture(self, item, mode):
+        from PIL import Image
+
+        folder, _ = self.store.get()
+        with Image.open(folder / item["file"]) as source:
+            image = source.copy()
+        self.open_image_editor(self.root, image, mode == "voice",
+                               lambda edited: self.store.edit_capture(item["id"], edited))
+        if self.image_editor:
+            self.root.wait_window(self.image_editor.window)
 
     def create_document(self):
         """Crea un Word en blanco, independiente de la ejecución activa."""
@@ -521,7 +628,7 @@ class App:
         self.root.update()
         try:
             self._dismiss_capture_notice()
-            capture_screen(path, monitor)
+            self.grab_screen(path, monitor)
         finally:
             self.suppress_chip = False
             self.root.deiconify()
@@ -593,8 +700,11 @@ class App:
         session = self.store.active()
         if not session:
             raise ValueError("No hay una ejecución activa.")
-        item = self._without_chip(lambda: self.store.capture(event_id=event_id))
+        item = self._without_chip(lambda: self.store.capture(event_id=event_id, grabber=self.grab_screen))
         self._capture_saved()
+        edit_mode = session["profile"].get("capture_edit_mode", "none")
+        if edit_mode != "none":
+            self.edit_session_capture(item, edit_mode)
         if session["profile"]["mode"] == "guided" and session["profile"].get("capture_descriptions", True):
             self.describe(item["id"])
 
@@ -660,8 +770,13 @@ class App:
         session = self.store.active()
         if not session:
             raise ValueError("No hay una ejecución activa.")
-        item = self._without_chip(lambda: self.store.capture(finding=True, event_id=event_id))
+        item = self._without_chip(
+            lambda: self.store.capture(finding=True, event_id=event_id, grabber=self.grab_screen)
+        )
         self._capture_saved()
+        edit_mode = session["profile"].get("capture_edit_mode", "none")
+        if edit_mode != "none":
+            self.edit_session_capture(item, edit_mode)
         if session["profile"]["mode"] == "guided" and session["profile"].get("capture_descriptions", True):
             self.describe(item["id"])
 
@@ -801,7 +916,7 @@ class App:
                 entries[key] = entry
             return tab
 
-        add_tab("Perfil", (
+        profile_tab = add_tab("Perfil", (
             ("project", "Proyecto", "Nombre del proyecto que aparecerá en los reportes."),
             ("system", "Sistema", "Sistema o producto bajo prueba."),
             ("module", "Módulo", "Módulo bajo prueba."),
@@ -810,6 +925,13 @@ class App:
             ("executor", "Ejecutor", "Persona que realiza la prueba."),
             ("role", "Rol", "Rol del ejecutor."),
         ))
+        language_row = ttk.Frame(profile_tab)
+        language_row.pack(fill="x", pady=4)
+        ttk.Label(language_row, text="Idioma / Language", width=24).pack(side="left")
+        languages = {"Español": "es", "English": "en"}
+        language = ttk.Combobox(language_row, values=tuple(languages), state="readonly")
+        language.set("English" if value.get("language", "es") == "en" else "Español")
+        language.pack(side="left", fill="x", expand=True)
         evidence_tab = add_tab("Evidencias", (
             ("monitor", "Monitor", "Número del monitor que se capturará (empieza en 1)."),
             ("mode", "Modo", "guided solicita descripción tras capturar; meeting no interrumpe."),
@@ -829,26 +951,56 @@ class App:
         descriptions = tk.BooleanVar(value=value.get("capture_descriptions", True))
         ttk.Checkbutton(evidence_tab, text="Pedir descripción después de cada captura en modo guiado",
                         variable=descriptions).pack(anchor="w", pady=6)
+        edit_row = ttk.Frame(evidence_tab)
+        edit_row.pack(fill="x", pady=4)
+        ttk.Label(edit_row, text="Edición de capturas", width=24).pack(side="left")
+        edit_mode = ttk.Combobox(edit_row, values=("none", "manual", "voice"), state="readonly")
+        edit_mode.set(value.get("capture_edit_mode", "none"))
+        edit_mode.pack(side="left", fill="x", expand=True)
+        include_cursor = tk.BooleanVar(value=value.get("include_cursor", False))
+        highlight_clicks = tk.BooleanVar(value=value.get("highlight_clicks", False))
+        ttk.Checkbutton(evidence_tab, text="Mostrar el cursor en las capturas",
+                        variable=include_cursor).pack(anchor="w", pady=4)
+        ttk.Checkbutton(evidence_tab, text="Resaltar el último clic fuera de TestTrace",
+                        variable=highlight_clicks).pack(anchor="w", pady=4)
         reports_tab = add_tab("Reportes", (
             ("report_header", "Encabezado", "Texto superior de Word, PDF y HTML. Tokens: {title}, {name}, "
                                             "{project}, {system}, {environment}, {build}, {executor}, {date}, {result}."),
             ("report_footer", "Pie de página", "Texto inferior de Word, PDF y HTML. Usa los mismos tokens."),
+            ("report_footer_image", "PNG del pie", "Imagen PNG opcional junto al texto del pie de página."),
             ("report_theme", "Tema del reporte HTML", "auto (sigue al sistema), light (claro) o dark (oscuro)."),
         ))
+        def choose_footer_image():
+            path = filedialog.askopenfilename(parent=window, title="Elegir PNG del pie",
+                                              filetypes=[("Imagen PNG", "*.png")])
+            if path:
+                entries["report_footer_image"].delete(0, "end")
+                entries["report_footer_image"].insert(0, path)
+
+        ttk.Button(reports_tab, text="Elegir PNG del pie…", command=choose_footer_image).pack(anchor="w", pady=4)
         ttk.Label(reports_tab, wraplength=650, text=(
             "Tokens disponibles: {title}, {name}, {project}, {system}, {environment}, {build}, "
             "{executor}, {date} y {result}. Word y PDF agregan además el número de página.")).pack(
                 anchor="w", pady=(10, 0))
         if selected_tab == "reports":
             notebook.select(reports_tab)
-        voice_tab = ttk.Frame(notebook, padding=12)
-        notebook.add(voice_tab, text="Voz")
+        voice_page = ttk.Frame(notebook)
+        notebook.add(voice_page, text="Voz")
         if selected_tab == "voice":
-            notebook.select(voice_tab)
+            notebook.select(voice_page)
+        voice_canvas = tk.Canvas(voice_page, highlightthickness=0)
+        voice_scroll = ttk.Scrollbar(voice_page, orient="vertical", command=voice_canvas.yview)
+        voice_canvas.configure(yscrollcommand=voice_scroll.set)
+        voice_scroll.pack(side="right", fill="y")
+        voice_canvas.pack(side="left", fill="both", expand=True)
+        voice_tab = ttk.Frame(voice_canvas, padding=12)
+        voice_window = voice_canvas.create_window((0, 0), window=voice_tab, anchor="nw")
+        voice_tab.bind("<Configure>", lambda event: voice_canvas.configure(scrollregion=voice_canvas.bbox("all")))
+        voice_canvas.bind("<Configure>", lambda event: voice_canvas.itemconfigure(voice_window, width=event.width))
         ttk.Label(
             voice_tab,
-            text=("Escribe frases separadas por coma. El modelo incluido reconoce español; "
-                  "las frases en otros idiomas dependen de lo que el modelo alcance a transcribir."),
+            text=("Escribe frases separadas por coma. TestTrace usa el modelo de voz "
+                  "correspondiente al idioma seleccionado."),
             wraplength=650,
         ).pack(anchor="w", pady=(0, 8))
         ttk.Label(voice_tab, text=f"Modelo: {value.get('voice_model') or 'Predeterminado incluido/preparado'}",
@@ -865,6 +1017,15 @@ class App:
             "finish": "Finalizar y revisar",
             "save_description": "Guardar descripción",
             "skip_description": "Omitir descripción",
+            "edit_circle": "Editor: círculo",
+            "edit_rectangle": "Editor: rectángulo",
+            "edit_arrow": "Editor: flecha",
+            "edit_text": "Editor: texto",
+            "edit_crop": "Editor: recortar",
+            "edit_blur": "Editor: desenfocar",
+            "edit_undo": "Editor: deshacer",
+            "edit_save": "Editor: guardar",
+            "edit_cancel": "Editor: cancelar",
         }
         alias_entries = {}
         for action in VOICE_ACTIONS:
@@ -880,18 +1041,38 @@ class App:
                    command=lambda: self.edit_config_json(window)).pack(anchor="w", pady=8)
 
         def save():
+            nonlocal value
             try:
                 for key, entry in entries.items():
                     value[key] = int(entry.get()) if key == "monitor" else entry.get()
                 value["capture_descriptions"] = descriptions.get()
+                value["capture_edit_mode"] = edit_mode.get()
+                value["include_cursor"] = include_cursor.get()
+                value["highlight_clicks"] = highlight_clicks.get()
                 for action, entry in alias_entries.items():
                     value["aliases"][action] = [phrase.strip() for phrase in entry.get().split(",")
                                                 if phrase.strip()]
                 if not value["evidence_dir"].strip():
                     value["evidence_dir"] = ""
+                language_changed = languages[language.get()] != value.get("language", "es")
+                if language_changed:
+                    import json
+                    defaults = json.loads((resources() / "config.example.json").read_text(encoding="utf-8"))
+                    value = switch_language(value, languages[language.get()], defaults["aliases"])
                 save_config(value)
+                self.configure_mouse_tracking()
                 self.update_mode_hint()
                 window.destroy()
+                if language_changed:
+                    if self.voice:
+                        self.voice.stop()
+                    self.mic_status.set("Micrófono detenido: reinicia TestTrace para aplicar el idioma.")
+                    messagebox.showinfo(
+                        "Idioma / Language",
+                        "Idioma guardado. Reinicia TestTrace para aplicar el modelo y los comandos. "
+                        "La traducción de la interfaz al inglés todavía está incompleta.",
+                        parent=self.root,
+                    )
             except (ValueError, OSError) as exc:
                 messagebox.showerror("Configuración", str(exc), parent=window)
 
@@ -927,7 +1108,8 @@ class App:
         content = path.read_text(encoding="utf-8") if path.exists() else ""
         if not content:
             import json
-            content = json.dumps(config(), ensure_ascii=False, indent=2)
+            from .config_translation import encode_config
+            content = json.dumps(encode_config(config()), ensure_ascii=False, indent=2)
         editor = tk.Toplevel(parent)
         editor.title("Editar configuración JSON")
         editor.geometry("700x520")
@@ -938,9 +1120,24 @@ class App:
         def save_json():
             import json
             try:
-                updated = json.loads(text.get("1.0", "end-1c"))
+                updated = decode_config(json.loads(text.get("1.0", "end-1c")))
+                validate_config(updated)
+                previous_language = config().get("language", "es")
+                new_language = updated.get("language", "es")
+                language_changed = previous_language != new_language
+                if language_changed:
+                    updated["language"] = previous_language
+                    defaults = json.loads((resources() / "config.example.json").read_text(encoding="utf-8"))
+                    updated = switch_language(updated, new_language, defaults["aliases"])
                 save_config(updated)
-                messagebox.showinfo("Configuración", "JSON validado y guardado.", parent=editor)
+                if language_changed:
+                    if self.voice:
+                        self.voice.stop()
+                    self.mic_status.set("Micrófono detenido: reinicia TestTrace para aplicar el idioma.")
+                    messagebox.showinfo("Configuración", "Idioma guardado. Reinicia TestTrace para aplicarlo.",
+                                        parent=editor)
+                else:
+                    messagebox.showinfo("Configuración", "JSON validado y guardado.", parent=editor)
                 editor.destroy()
                 parent.destroy()
             except (json.JSONDecodeError, ValueError, OSError) as exc:
@@ -953,10 +1150,12 @@ class App:
             self.voice.stop()
             self.mic_status.set("Micrófono: detenido")
             return
-        self.voice = Voice(config()["voice_model"],
+        settings = config()
+        self.voice = Voice(settings["voice_model"],
                            lambda text: self.root.after(0, self.on_voice, text),
                            lambda error: self.root.after(0, self.voice_error, error),
-                           lambda status: self.root.after(0, self.voice_error, status))
+                           lambda status: self.root.after(0, self.voice_error, status),
+                           language=settings.get("language", "es"))
         self.voice.start()
         self.mic_status.set("Micrófono: iniciando; preparando modelo si hace falta")
 
@@ -971,6 +1170,11 @@ class App:
         self.mic_status.set(f"Micrófono: escuchó «{text}»")
         aliases = config()["aliases"]
         action = action_for(text, aliases)
+
+        editor = getattr(self, "image_editor", None)
+        if editor and editor.window.winfo_exists():
+            editor.handle_voice(action, text)
+            return
 
         if self.start_dialog and self.start_dialog.winfo_exists():
             if action == "case":
@@ -1048,6 +1252,12 @@ class App:
         self.root.lift()
 
     def exit(self):
+        if self.mouse_tracker:
+            try:
+                self.mouse_tracker.stop()
+            except (OSError, RuntimeError) as exc:
+                messagebox.showerror("TestTrace", str(exc), parent=self.root)
+                return
         if self.voice:
             self.voice.stop()
         if self.icon:
