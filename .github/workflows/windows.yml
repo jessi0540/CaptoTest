@@ -32,8 +32,10 @@ jobs:
         run: |
           Compress-Archive -Path dist\TestTrace-Windows\* -DestinationPath dist\TestTrace-Windows.zip
           Expand-Archive dist\TestTrace-Windows.zip -DestinationPath "$env:RUNNER_TEMP\testtrace"
-          & "$env:RUNNER_TEMP\testtrace\testtrace.exe" --help
+          & "$env:RUNNER_TEMP\testtrace\TestTrace-CLI.exe" --help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          if (!(Test-Path "$env:RUNNER_TEMP\testtrace\TestTrace.exe")) { throw "Falta el ejecutable gráfico" }
+          if (!(Test-Path "$env:RUNNER_TEMP\testtrace\_internal\LICENSE")) { throw "Falta la licencia MIT" }
           if (!(Test-Path "$env:RUNNER_TEMP\testtrace\_internal\docs\html\index.html")) { throw "Falta la ayuda" }
           if (!(Test-Path "$env:RUNNER_TEMP\testtrace\_internal\models\vosk-model-small-es-0.42\am\final.mdl")) { throw "Falta el modelo de voz incluido" }
           $env:LOCALAPPDATA = "$env:RUNNER_TEMP\testtrace-state"
@@ -43,13 +45,13 @@ jobs:
           $config.evidence_dir = $evidenceRoot
           $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
           [System.IO.File]::WriteAllText("$env:LOCALAPPDATA\TestTrace\config.json", ($config | ConvertTo-Json -Depth 20), $utf8NoBom)
-          & "$env:RUNNER_TEMP\testtrace\testtrace.exe" start --type case --name "Caso de CI"
+          & "$env:RUNNER_TEMP\testtrace\TestTrace-CLI.exe" start --type case --name "Caso de CI"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-          & "$env:RUNNER_TEMP\testtrace\testtrace.exe" finish --result Pasado --report both
+          & "$env:RUNNER_TEMP\testtrace\TestTrace-CLI.exe" finish --result Pasado --report both
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           $session = Get-ChildItem $evidenceRoot -Directory | Select-Object -First 1
           $sessionId = (Get-Content "$($session.FullName)\session.json" -Raw | ConvertFrom-Json).id
-          & "$env:RUNNER_TEMP\testtrace\testtrace.exe" report --session $sessionId --format html
+          & "$env:RUNNER_TEMP\testtrace\TestTrace-CLI.exe" report --session $sessionId --format html
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if ($session.Name -notmatch '^Caso de CI_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}') { throw "Nombre de carpeta incorrecto" }
           foreach ($extension in @("docx", "pdf", "html")) {
@@ -59,3 +61,38 @@ jobs:
         with:
           name: TestTrace-Windows
           path: dist\TestTrace-Windows.zip
+
+  release:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency:
+      group: windows-release
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: TestTrace-Windows
+      - name: Publicar distribución Windows
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tag="$(python3 -c 'import tomllib; print("v" + tomllib.load(open("pyproject.toml", "rb"))["tool"]["poetry"]["version"])')"
+          if gh release view "$tag" --json assets --jq '.assets[].name' | grep -Fx 'TestTrace-Windows.zip'; then
+            exit 0
+          fi
+          if gh release view "$tag" >/dev/null 2>&1; then
+            release_commit="$(gh api "repos/$GITHUB_REPOSITORY/commits/$tag" --jq .sha)"
+            if [ "$release_commit" != "$GITHUB_SHA" ]; then
+              echo "La etiqueta $tag apunta a otro commit."
+              exit 1
+            fi
+            gh release upload "$tag" TestTrace-Windows.zip
+          else
+            gh release create "$tag" TestTrace-Windows.zip --target "$GITHUB_SHA" --title "JEB TestTrace ${tag#v}" --generate-notes
+          fi
