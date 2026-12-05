@@ -94,7 +94,9 @@ Compress-Archive -Path dist\TestTrace-Windows\* -DestinationPath dist\TestTrace-
 
 Building the docs requires Java and the local PlantUML JAR. The build downloads
 the Vosk model and includes it in the ZIP together with the help and its
-diagrams. See [the manual](docs/html/en/index.html) for commands, the data
+diagrams. Manual and diagram changes on `main` are built and published
+automatically to [GitHub Pages](https://jessi0540.github.io/TestTrace/).
+See [the manual](docs/html/en/index.html) for commands, the data
 contract, and limitations. The docs have a dark mode (button at the bottom
 right).
 
