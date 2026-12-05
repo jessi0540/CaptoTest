@@ -1,7 +1,7 @@
 """Plantilla del reporte HTML con visor de capturas integrado (un solo archivo, sin conexión)."""
 
 HTML_TEMPLATE = """<!doctype html>
-<html lang="es" data-theme="@@THEME@@"><head><meta charset="utf-8">
+<html lang="@@LANG@@" data-theme="@@THEME@@"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>@@NAME@@ — TestTrace</title>
 <style>
@@ -31,6 +31,7 @@ figure img{display:block;width:100%;height:190px;object-fit:cover;object-positio
 figcaption{padding:.6rem .8rem;font-size:.9rem;color:var(--muted)}
 .tag{background:var(--tagbg);color:var(--tagfg);border-radius:6px;padding:0 .4rem;font-size:.75rem;font-weight:700}
 footer{text-align:center;color:var(--muted);font-size:.85rem;padding:1rem 1rem 2rem}
+.footer-image{max-width:100px;max-height:32px;vertical-align:middle;margin-right:.6rem}
 #viewer{position:fixed;inset:0;background:rgba(7,18,32,.94);display:none;flex-direction:column;z-index:10}
 #viewer.open{display:flex}
 #bar{display:flex;gap:.5rem;align-items:center;padding:.6rem 1rem;color:#fff}
@@ -44,28 +45,36 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:1rem 1rem 2
 #note{color:#dbe7f5;text-align:center;padding:.6rem 1rem 1rem}
 @media print{.top,#viewer{display:none!important}.gallery{display:block}figure{break-inside:avoid;margin-bottom:1rem}figure img{height:auto}body{background:#fff;color:#000}.theme{display:none}}
 </style></head><body>
-<div class="top">@@HEADER@@<button id="theme" type="button" class="theme">Modo oscuro</button></div>
+<div class="top">@@HEADER@@<button id="theme" type="button" class="theme">@@DARK_LABEL@@</button></div>
 <div class="hero"><div class="wrap"><small>@@TITLE@@</small><h1>@@NAME@@</h1>
-<div class="chips">@@RESULT_CHIP@@<span>@@COUNT@@ capturas</span></div></div></div>
+<div class="chips">@@RESULT_CHIP@@<span>@@COUNT@@ @@CAPTURES_LABEL@@</span></div></div></div>
 <main class="wrap">
-<section><h2>Datos de la ejecución</h2><table>@@METADATA@@</table></section>
-<section><h2>Evidencias</h2>
-<p style="color:var(--muted);margin-top:-.4rem">Haz clic en una captura para verla ampliada. Usa ← → para navegar, + para acercar y Esc para cerrar.</p>
+<section><h2>@@DATA_LABEL@@</h2><table>@@METADATA@@</table></section>
+<section><h2>@@EVIDENCE_LABEL@@</h2>
+<p style="color:var(--muted);margin-top:-.4rem">@@VIEWER_INSTRUCTIONS@@</p>
 <div class="gallery" id="gallery">@@FIGURES@@</div></section>
 </main>
-<footer>@@FOOTER@@</footer>
+<footer>@@FOOTER_IMAGE@@@@FOOTER@@</footer>
 <div id="viewer" aria-modal="true" role="dialog">
-<div id="bar"><button id="prev" type="button">← Anterior</button><button id="next" type="button">Siguiente →</button>
-<span class="grow" id="counter"></span><button id="zoom" type="button">Acercar / ajustar</button>
-<button id="close" type="button">Cerrar (Esc)</button></div>
+<div id="bar"><button id="prev" type="button">← @@PREVIOUS@@</button><button id="next" type="button">@@NEXT@@ →</button>
+<span class="grow" id="counter"></span><button id="zoom" type="button">@@ZOOM@@</button>
+<button id="close" type="button">@@CLOSE@@ (Esc)</button></div>
 <div id="stage"><img id="big" alt=""></div><div id="note"></div></div>
 <script>
 (function(){
+var root=document.documentElement,themeButton=document.getElementById("theme");
+var media=window.matchMedia("(prefers-color-scheme: dark)");
+function effectiveTheme(){var current=root.getAttribute("data-theme");return current==="auto"?(media.matches?"dark":"light"):current;}
+function updateThemeLabel(){themeButton.textContent=effectiveTheme()==="dark"?@@LIGHT_JSON@@:@@DARK_JSON@@;}
+try{var stored=localStorage.getItem("testtrace-report-theme");if(stored==="light"||stored==="dark")root.setAttribute("data-theme",stored);}catch(error){console.warn("Could not load the saved report theme.",error);}
+themeButton.onclick=function(){var next=effectiveTheme()==="dark"?"light":"dark";root.setAttribute("data-theme",next);try{localStorage.setItem("testtrace-report-theme",next);}catch(error){console.warn("Could not save the report theme.",error);}updateThemeLabel();};
+if(media.addEventListener)media.addEventListener("change",updateThemeLabel);
+updateThemeLabel();
 var figs=[].slice.call(document.querySelectorAll("#gallery figure")),at=0;
 var v=document.getElementById("viewer"),big=document.getElementById("big"),st=document.getElementById("stage");
 function show(i){if(!figs.length)return;at=(i+figs.length)%figs.length;var f=figs[at];
 big.src=f.querySelector("img").src;big.alt=f.querySelector("img").alt;st.classList.remove("zoom");
-document.getElementById("counter").textContent="Captura "+(at+1)+" de "+figs.length;
+document.getElementById("counter").textContent=@@CAPTURE_JSON@@+" "+(at+1)+" "+@@OF_JSON@@+" "+figs.length;
 document.getElementById("note").textContent=f.querySelector("figcaption").textContent;}
 function open(i){show(i);v.classList.add("open");}
 function close(){v.classList.remove("open");}

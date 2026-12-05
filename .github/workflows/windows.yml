@@ -38,6 +38,7 @@ jobs:
           if (!(Test-Path "$env:RUNNER_TEMP\testtrace\_internal\LICENSE")) { throw "Falta la licencia MIT" }
           if (!(Test-Path "$env:RUNNER_TEMP\testtrace\_internal\docs\html\index.html")) { throw "Falta la ayuda" }
           if (!(Test-Path "$env:RUNNER_TEMP\testtrace\_internal\models\vosk-model-small-es-0.42\am\final.mdl")) { throw "Falta el modelo de voz incluido" }
+          if (!(Test-Path "$env:RUNNER_TEMP\testtrace\_internal\models\vosk-model-small-en-us-0.15\am\final.mdl")) { throw "Falta el modelo de voz en inglés" }
           $env:LOCALAPPDATA = "$env:RUNNER_TEMP\testtrace-state"
           $evidenceRoot = "$env:RUNNER_TEMP\testtrace-evidence"
           New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\TestTrace" | Out-Null

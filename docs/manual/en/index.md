@@ -3,8 +3,8 @@
 *Manual in English. [Versión en español](../es/index.md).* **by JEB**
 
 TestTrace is a local tool for documenting software tests with screenshots,
-voice-dictated notes, and reports that are ready to share. The app interface and
-the voice commands are in Spanish.
+voice-dictated notes, and reports that are ready to share. The app interface
+and CLI are not yet fully translated into English.
 
 ## Getting started
 
@@ -25,6 +25,11 @@ the voice commands are in Spanish.
 
 The **Ayuda** ("Help") button opens this manual from the installed folder and
 keeps working if you move the unzipped folder somewhere else.
+
+Choose Spanish or English under **Configuración → Perfil → Idioma / Language**.
+This changes voice commands, JSON keys, help, and reports. Save and restart
+TestTrace; customized aliases are preserved separately for each language.
+The interface and CLI still contain Spanish text.
 
 ### Choose a task
 
@@ -54,8 +59,30 @@ create a capture, preview it, and open the image or its folder without creating
 a document. By default, captures are saved in `Documents\TestTrace\Capturas`;
 change the folder in **Configuración → Evidencias** (Settings → Evidence).
 The panel shows PNG files in that folder; images saved elsewhere will not appear.
+To compare two images of the same size, select them with Ctrl and click
+**Comparar dos capturas** (compare two captures). The result highlights
+different pixels in red and shows their percentage. You can save the result
+without changing the original files.
+In the preview, choose **Editar manual** (manual editing) or **Editar con voz**
+(voice editing). The editor supports circles, rectangles, arrows, text, cropping,
+blurring, and undo. With English selected, say "editor circle", then mark the
+area with the mouse. For text, say "editor text", click its position, and
+dictate the note. You can also say "editor undo", "save editing", or "cancel
+editing". Commands are configurable in **Configuración → Voz**.
+
+To edit captures in a run, select `manual` or `voice` under **Configuración →
+Evidencias → Edición de capturas** (Settings → Evidence → Capture editing).
+`none` does not open the editor. Saving keeps the original in the run folder
+and uses the edited version in the report. Blurring does not guarantee
+anonymization: review images and do not share originals containing sensitive data.
+
+In **Configuración → Evidencias** (Settings → Evidence), enable the cursor and
+last-click highlight if desired. A circle is drawn only when the click is on
+the captured monitor. While enabled, TestTrace keeps only the last click
+position outside its own window in memory; no click history is saved. Click
+highlighting requires the graphical interface.
 When a capture is saved, an animated notice appears and the installed Windows
-voice says "Captura guardada" (capture saved). If speech fails, the visual
+voice says "Capture saved" in English or "Captura guardada" in Spanish. If speech fails, the visual
 notice remains available and an error is shown in the microphone card.
 Recognition is ignored during the announcement and for one second afterward
 to prevent the app's own voice from being entered as a description.
@@ -98,6 +125,9 @@ Edit them in **Configuración → Reportes** (or with the "Encabezado y pie de
 reportes" button). They apply to Word, PDF, and HTML. Available tokens:
 `{title}`, `{name}`, `{project}`, `{system}`, `{environment}`, `{build}`,
 `{executor}`, `{date}`, and `{result}`. Word and PDF also add the page number.
+You can also select a PNG to display alongside the footer text. The image is
+embedded in each report; keep the original PNG to create new reports. Export
+reports an error if the file is missing or is not a valid PNG.
 
 ## Microphone and voice
 
@@ -106,25 +136,26 @@ Use **Activar / detener micrófono** to stop or resume them. Audio is processed
 locally and never saved. Without a microphone, the buttons and the CLI still
 work.
 
-The Vosk model `vosk-model-small-es-0.42` (about 39 MB, Apache 2.0 license) is
-bundled in the ZIP. It is general Spanish and has not been verified with a
-Mexican accent. When running from source, the first use prepares it
-automatically (internet is needed only that once); to prepare it before
-building, run `poetry run python scripts\download_voice_model.py`.
+The ZIP bundles the Vosk models `vosk-model-small-es-0.42` and
+`vosk-model-small-en-us-0.15` (Apache 2.0). Their recognition has not been
+verified with all accents. When running from source, the first use prepares
+the selected model automatically (internet is needed only that once); to
+prepare both before building, run `poetry run python scripts\download_voice_model.py`.
 
 ### Voice flow
 
-1. Say "iniciar ejecución".
-2. Choose the type: "caso de prueba" (test case) or "crear defecto" (create
-   defect).
-3. Dictate the name and say "guardar ejecución".
-4. Then you can say "captura", "marcar hallazgo", "pausar", "reanudar", or
-   "finalizar". Finishing saves any pending description and opens the review.
+With English selected:
+
+1. Say "start run".
+2. Choose "test case" or "create defect".
+3. Dictate the name and say "save run".
+4. Say "capture", "mark finding", "pause", "resume", or "finish" as needed.
+   Finishing saves any pending description and opens the review.
 
 ### Guided mode and meeting mode
 
 - **Guided mode**: after each capture, a description field opens. Dictate the
-  note and say "guardar descripción" or "omitir descripción" to close it; the
+  note and say "save description" or "skip description" to close it; the
   buttons remain available.
 - **Meeting mode**: no dialog opens and capturing continues uninterrupted. Add
   notes in the final review.
@@ -139,9 +170,9 @@ entered is saved.
 Click **Editar comandos de voz (alias)** or open **Configuración → Voz** and
 separate phrases with commas. The groups are `start`, `case`, `defect`,
 `save_name`, `capture`, `finding`, `pause`, `resume`, `finish`,
-`save_description`, and `skip_description`. Changes apply without restarting the
-microphone. Changing the phrases does not change the acoustic language of the
-model, which is Spanish.
+`save_description`, `skip_description`, and the `edit_*` actions. Changes apply
+without restarting the microphone. Changing aliases does not change the model
+language: select it in the profile and restart TestTrace.
 
 ## Configuration
 
@@ -159,8 +190,13 @@ before saving.
 | `screenshots_dir` | Capture panel folder; empty uses the default |
 | `folder_pattern` | Folder name; supports `{name}`, `{date}`, `{time}`, and `{number}` |
 | `report_header`, `report_footer` | Report header and footer |
+| `report_footer_image` | Optional PNG beside the footer text |
 | `report_theme` | `auto`, `light`, or `dark` for the HTML report |
+| `language` | `es` or `en`; changes the JSON field names and voice model |
 | `capture_descriptions` | Prompts for descriptions in guided mode when `true` |
+| `capture_edit_mode` | `none`, `manual`, or `voice` for run captures |
+| `include_cursor` | Includes the visible Windows cursor |
+| `highlight_clicks` | Marks the last external click in the graphical interface |
 | `voice_model` | Optional and advanced; leave empty to use the bundled model |
 | `aliases` | Voice command phrases |
 
@@ -239,5 +275,5 @@ virtual environment to activate.
 This version does not implement custom fields, global shortcuts, visual capture
 selection, or Windows auto-start. Review of the screen, voice, and multiple
 monitors on physical hardware is still needed. The report dark mode applies to
-HTML; Word and PDF keep a light background. Reports are written in Spanish and do
-not replace a visual check before sharing evidence.
+HTML; Word and PDF keep a light background. Reports use the selected language
+for their labels and do not replace a visual check before sharing evidence.

@@ -1,7 +1,9 @@
 """Exportación independiente de Word a partir del manifiesto."""
 import base64
+import json
 import mimetypes
 import re
+from io import BytesIO
 from pathlib import Path
 from html import escape as html_escape
 from xml.sax.saxutils import escape
@@ -15,6 +17,7 @@ from reportlab.lib import colors
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
+from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image as PDFImage, KeepTogether, Paragraph, SimpleDocTemplate, Spacer
 
 from .html_viewer import HTML_TEMPLATE
@@ -23,8 +26,43 @@ from .storage import config, safe_filename
 DEFAULT_HEADER = "TestTrace | {title} | {name}"
 DEFAULT_FOOTER = "by JEB | {project}"
 
+REPORT_TEXT = {
+    "es": {
+        "case": "Caso de prueba", "defect": "Defecto", "document": "Documento",
+        "name": "Nombre", "project": "Proyecto", "system": "Sistema", "environment": "Ambiente",
+        "build": "Build", "executor": "Ejecutor", "result": "Resultado o estado",
+        "start": "Inicio", "end": "Fin", "expected": "Resultado esperado", "actual": "Resultado real",
+        "severity": "Severidad", "priority": "Prioridad", "pending": "Pendiente",
+        "evidence": "Evidencias", "page": "Página", "finding": "Hallazgo", "capture": "Captura",
+        "captures": "capturas", "enlarge": "Ampliar captura", "data": "Datos de la ejecución",
+        "empty": "No hay capturas en esta ejecución.", "result_label": "Resultado",
+        "dark": "Modo oscuro", "light": "Modo claro", "previous": "Anterior", "next": "Siguiente",
+        "zoom": "Acercar / ajustar", "close": "Cerrar", "of": "de",
+        "instructions": "Haz clic en una captura para verla ampliada. Usa ← → para navegar, + para acercar y Esc para cerrar.",
+    },
+    "en": {
+        "case": "Test case", "defect": "Defect", "document": "Document",
+        "name": "Name", "project": "Project", "system": "System", "environment": "Environment",
+        "build": "Build", "executor": "Tester", "result": "Result or status",
+        "start": "Start", "end": "End", "expected": "Expected result", "actual": "Actual result",
+        "severity": "Severity", "priority": "Priority", "pending": "Pending",
+        "evidence": "Evidence", "page": "Page", "finding": "Finding", "capture": "Capture",
+        "captures": "captures", "enlarge": "Enlarge capture", "data": "Run details",
+        "empty": "There are no captures in this run.", "result_label": "Result",
+        "dark": "Dark mode", "light": "Light mode", "previous": "Previous", "next": "Next",
+        "zoom": "Zoom / fit", "close": "Close", "of": "of",
+        "instructions": "Click a capture to enlarge it. Use ← → to navigate, + to zoom and Esc to close.",
+    },
+}
+RESULT_LABELS = {
+    "en": {"Pasado": "Passed", "Fallado": "Failed", "Bloqueado": "Blocked",
+           "No ejecutado": "Not run", "Abierto": "Open", "No aplica": "Not applicable"},
+    "es": {"Passed": "Pasado", "Failed": "Fallado", "Blocked": "Bloqueado",
+           "Not run": "No ejecutado", "Open": "Abierto", "Not applicable": "No aplica"},
+}
 
-def render_text(template: str, session: dict, title: str) -> str:
+
+def render_text(template: str, session: dict, title: str, language: str = "es") -> str:
     """Sustituye los tokens permitidos sin fallar con llaves desconocidas."""
     profile = session.get("profile", {})
     values = {
@@ -32,7 +70,8 @@ def render_text(template: str, session: dict, title: str) -> str:
         "project": profile.get("project", ""), "system": profile.get("system", ""),
         "environment": profile.get("environment", ""), "build": profile.get("build", ""),
         "executor": profile.get("executor", ""), "date": str(session["started_at"])[:10],
-        "result": session.get("result") or "Pendiente",
+        "result": RESULT_LABELS[language].get(session.get("result"), session.get("result"))
+                  or REPORT_TEXT[language]["pending"],
     }
     template = re.sub(r"\s*\|\s*\{id\}", "", template)
     template = re.sub(r"\{id\}\s*\|\s*", "", template)
@@ -49,34 +88,52 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
     folder = Path(folder)
     result = []
     filename = safe_filename(session["name"])
-    titles = {"case": "Caso de prueba", "defect": "Defecto", "document": "Documento"}
-    if session["type"] not in titles:
+    if session["type"] not in ("case", "defect", "document"):
         raise ValueError(f"Tipo de documento no válido: {session['type']}")
-    title = titles[session["type"]]
     settings = config()
+    language = settings.get("language", "es")
+    labels = REPORT_TEXT[language]
+    title = labels[session["type"]]
+    result_text = RESULT_LABELS[language].get(session.get("result"), session.get("result")) or labels["pending"]
     header_text = render_text(settings.get("report_header", DEFAULT_HEADER) if header is None else header,
-                              session, title)
+                              session, title, language)
     footer_text = render_text(settings.get("report_footer", DEFAULT_FOOTER) if footer is None else footer,
-                              session, title)
-    fields = [("Nombre", session["name"])]
+                              session, title, language)
+    footer_image = None
+    footer_image_size = None
+    image_path = settings.get("report_footer_image", "").strip()
+    if image_path:
+        image_bytes = Path(image_path).expanduser().read_bytes()
+        with Image.open(BytesIO(image_bytes)) as logo:
+            if logo.format != "PNG":
+                raise ValueError("La imagen del pie de página debe ser PNG.")
+            footer_image_size = logo.size
+            logo.verify()
+        footer_image = image_bytes
+    fields = [(labels["name"], session["name"])]
     if session["type"] != "document":
-        fields.extend([("Proyecto", session["profile"].get("project", "")),
-                       ("Sistema", session["profile"].get("system", "")),
-                       ("Ambiente", session["profile"].get("environment", "")),
-                       ("Build", session["profile"].get("build", "")),
-                       ("Ejecutor", session["profile"].get("executor", "")),
-                       ("Resultado o estado", session.get("result") or "Pendiente")])
-    fields.extend([("Inicio", session["started_at"]), ("Fin", session.get("finished_at") or "Pendiente")])
+        fields.extend([(labels["project"], session["profile"].get("project", "")),
+                       (labels["system"], session["profile"].get("system", "")),
+                       (labels["environment"], session["profile"].get("environment", "")),
+                       (labels["build"], session["profile"].get("build", "")),
+                       (labels["executor"], session["profile"].get("executor", "")),
+                       (labels["result"], result_text)])
+    fields.extend([(labels["start"], session["started_at"]), (labels["end"], session.get("finished_at"))])
     if session.get("origin"):
-        fields.extend([("Resultado esperado", session.get("expected")),
-                       ("Resultado real", session.get("actual")),
-                       ("Severidad", session.get("severity")), ("Prioridad", session.get("priority"))])
+        fields.extend([(labels["expected"], session.get("expected")),
+                       (labels["actual"], session.get("actual")),
+                       (labels["severity"], session.get("severity")), (labels["priority"], session.get("priority"))])
     if format_ in ("docx", "both", "all"):
         doc = Document()
         section = doc.sections[0]
         section.header.paragraphs[0].text = header_text
         footer_paragraph = section.footer.paragraphs[0]
-        footer_paragraph.text = f"{footer_text} | Página "
+        if footer_image and footer_image_size:
+            width, height = footer_image_size
+            scale = min(25 * mm / width, 8 * mm / height)
+            footer_paragraph.add_run().add_picture(BytesIO(footer_image), width=int(width * scale * 12700))
+            footer_paragraph.add_run("  ")
+        footer_paragraph.add_run(f"{footer_text} | {labels['page']} ")
         page_field = footer_paragraph.add_run()._r
         for kind, text in (("begin", None), (None, " PAGE "), ("end", None)):
             if kind:
@@ -92,8 +149,8 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
         table.style = "Table Grid"
         for key, value in fields:
             cells = table.add_row().cells
-            cells[0].text, cells[1].text = key, str(value or "Pendiente")
-        doc.add_heading("Evidencias", level=1)
+            cells[0].text, cells[1].text = key, str(value or labels["pending"])
+        doc.add_heading(labels["evidence"], level=1)
         for index, capture in enumerate(session["captures"], 1):
             doc.add_picture(str(folder / capture["file"]), width=Inches(6))
             caption = f"{index}. {capture['time']}"
@@ -108,8 +165,8 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
         styles = getSampleStyleSheet()
         body = [Paragraph(escape(title), styles["Title"])]
         for key, value in fields:
-            body.append(Paragraph(f"<b>{escape(key)}:</b> {escape(str(value or 'Pendiente'))}", styles["Normal"]))
-        body.extend([Spacer(1, 8 * mm), Paragraph("Evidencias", styles["Heading1"])])
+            body.append(Paragraph(f"<b>{escape(key)}:</b> {escape(str(value or labels['pending']))}", styles["Normal"]))
+        body.extend([Spacer(1, 8 * mm), Paragraph(labels["evidence"], styles["Heading1"])])
         for index, capture in enumerate(session["captures"], 1):
             image_path = folder / capture["file"]
             with Image.open(image_path) as image:
@@ -126,7 +183,14 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
             canvas.setFont("Helvetica", 8)
             canvas.setFillColor(colors.black)
             canvas.drawString(20 * mm, A4[1] - 12 * mm, header_text)
-            canvas.drawString(20 * mm, 12 * mm, footer_text)
+            text_x = 20 * mm
+            if footer_image and footer_image_size:
+                width, height = footer_image_size
+                scale = min(25 * mm / width, 8 * mm / height)
+                canvas.drawImage(ImageReader(BytesIO(footer_image)), text_x, 10 * mm,
+                                 width=width * scale, height=height * scale, mask="auto")
+                text_x += width * scale + 3 * mm
+            canvas.drawString(text_x, 12 * mm, footer_text)
             canvas.drawRightString(A4[0] - 20 * mm, 12 * mm, str(document.page))
 
         SimpleDocTemplate(str(path), pagesize=A4).build(body, onFirstPage=footer, onLaterPages=footer)
@@ -139,16 +203,17 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
             encoded = base64.b64encode(image_path.read_bytes()).decode("ascii")
             description = capture["description"].strip()
             caption = html_escape(f"{index}. {capture['time']}" + (f" — {description}" if description else ""))
-            marker = ' <span class="tag">Hallazgo</span>' if capture.get("finding") else ""
+            marker = f' <span class="tag">{html_escape(labels["finding"])}</span>' if capture.get("finding") else ""
             note = f'<br>{html_escape(description)}' if description else ""
             figures.append(
-                f'<figure data-index="{index - 1}" tabindex="0" role="button" aria-label="Ampliar captura {index}">'
+                f'<figure data-index="{index - 1}" tabindex="0" role="button" '
+                f'aria-label="{html_escape(labels["enlarge"])} {index}">'
                 f'<img src="data:{mime_type};base64,{encoded}" alt="{caption}">'
                 f'<figcaption><b>{index}.</b> {html_escape(capture["time"])}{marker}'
                 f'{note}</figcaption></figure>'
             )
         metadata = "".join(
-            f"<tr><th>{html_escape(str(key))}</th><td>{html_escape(str(value or 'Pendiente'))}</td></tr>"
+            f"<tr><th>{html_escape(str(key))}</th><td>{html_escape(str(value or labels['pending']))}</td></tr>"
             for key, value in fields
         )
         theme = settings.get("report_theme", "auto")
@@ -156,19 +221,35 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
             theme = "auto"
         replacements = {
             "@@TITLE@@": html_escape(title), "@@NAME@@": html_escape(session["name"]),
+            "@@LANG@@": language,
             "@@HEADER@@": html_escape(header_text), "@@FOOTER@@": html_escape(footer_text),
-            "@@RESULT@@": html_escape(str(session.get("result") or "Pendiente")),
+            "@@FOOTER_IMAGE@@": (
+                f'<img class="footer-image" alt="Logo" src="data:image/png;base64,'
+                f'{base64.b64encode(footer_image).decode("ascii")}">'
+                if footer_image else ""
+            ),
             "@@RESULT_CHIP@@": (
-                f'<span>Resultado: {html_escape(str(session.get("result") or "Pendiente"))}</span>'
+                f'<span>{html_escape(labels["result_label"])}: {html_escape(str(result_text))}</span>'
                 if session["type"] != "document" else ""
             ),
+            "@@DARK_LABEL@@": html_escape(labels["dark"]),
+            "@@DARK_JSON@@": json.dumps(labels["dark"], ensure_ascii=True),
+            "@@LIGHT_JSON@@": json.dumps(labels["light"], ensure_ascii=True),
+            "@@CAPTURES_LABEL@@": html_escape(labels["captures"]),
+            "@@DATA_LABEL@@": html_escape(labels["data"]),
+            "@@EVIDENCE_LABEL@@": html_escape(labels["evidence"]),
+            "@@VIEWER_INSTRUCTIONS@@": html_escape(labels["instructions"]),
+            "@@PREVIOUS@@": html_escape(labels["previous"]),
+            "@@NEXT@@": html_escape(labels["next"]),
+            "@@ZOOM@@": html_escape(labels["zoom"]),
+            "@@CLOSE@@": html_escape(labels["close"]),
+            "@@CAPTURE_JSON@@": json.dumps(labels["capture"], ensure_ascii=True),
+            "@@OF_JSON@@": json.dumps(labels["of"], ensure_ascii=True),
             "@@THEME@@": theme,
             "@@COUNT@@": str(len(figures)), "@@METADATA@@": metadata,
-            "@@FIGURES@@": "".join(figures) or "<p>No hay capturas en esta ejecución.</p>",
+            "@@FIGURES@@": "".join(figures) or f"<p>{html_escape(labels['empty'])}</p>",
         }
-        html = HTML_TEMPLATE
-        for token, value in replacements.items():
-            html = html.replace(token, value)
+        html = re.sub(r"@@[A-Z_]+@@", lambda match: replacements[match.group()], HTML_TEMPLATE)
         path = folder / f"{filename}.html"
         path.write_text(html, encoding="utf-8")
         result.append(path)

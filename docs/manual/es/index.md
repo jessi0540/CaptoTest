@@ -23,6 +23,11 @@ capturas de pantalla, descripciones por voz y reportes listos para compartir.
 El botón **Ayuda** abre este manual desde la carpeta instalada y sigue
 funcionando si mueves la carpeta descomprimida a otra ubicación.
 
+En **Configuración → Perfil → Idioma / Language** puedes elegir español o
+inglés para los comandos de voz, el JSON, la ayuda y los reportes. Guarda y
+reinicia TestTrace; los alias personalizados se conservan por idioma.
+La traducción de la interfaz y de la CLI al inglés todavía no está completa.
+
 ### Elige qué quieres hacer
 
 - **Ejecución de pruebas**. Registra casos, defectos y evidencias, y exporta reportes.
@@ -49,6 +54,27 @@ captura, ver una vista previa y abrir la imagen o su carpeta sin crear un
 documento. Por defecto se guardan en `Documentos\TestTrace\Capturas`; cambia
 la carpeta en **Configuración → Evidencias**. El panel muestra los PNG de esa
 carpeta; si eliges guardar una imagen en otra ubicación, no aparecerá allí.
+Para comparar dos imágenes de igual tamaño, selecciónalas con Ctrl y pulsa
+**Comparar dos capturas**. El resultado resalta en rojo los píxeles distintos
+e indica su porcentaje; puedes guardarlo sin modificar los originales.
+En la vista previa puedes elegir **Editar manual** o **Editar con voz**.
+El editor permite círculos, rectángulos, flechas, texto, recorte, desenfoque y
+deshacer. Para usar voz, di por ejemplo «editor círculo» y marca la zona con
+el ratón; para texto, di «editor texto», señala la posición y dicta la nota.
+También puedes decir «editor deshacer», «guardar edición» o «cancelar edición».
+Los comandos se personalizan en **Configuración → Voz**.
+
+Para editar capturas de una ejecución, selecciona `manual` o `voice` en
+**Configuración → Evidencias → Edición de capturas**. `none` no abre el editor.
+Al guardar se conserva el original en la carpeta de la ejecución y el reporte
+usa la versión editada. El desenfoque no garantiza anonimizar datos sensibles:
+revisa siempre las imágenes y no compartas los originales con datos sensibles.
+
+En **Configuración → Evidencias** puedes activar el cursor y el resaltado del
+último clic. El círculo se dibuja solo si ese clic está en el monitor capturado.
+Mientras la opción está activa, TestTrace conserva únicamente la posición del
+último clic fuera de su propia ventana, en memoria; no guarda un historial.
+El resaltado de clics requiere la interfaz gráfica.
 Al guardar una captura aparece un aviso animado y se reproduce «Captura
 guardada» mediante la voz instalada en Windows. Si falla la voz, el aviso
 visual sigue disponible y se informa el error en la tarjeta de micrófono.
@@ -91,6 +117,9 @@ Se editan en **Configuración → Reportes** (o con el botón «Encabezado y pie
 reportes») y se aplican a Word, PDF y HTML. Tokens disponibles: `{title}`,
 `{name}`, `{project}`, `{system}`, `{environment}`, `{build}`,
 `{executor}`, `{date}` y `{result}`. Word y PDF añaden además el número de página.
+También puedes elegir un PNG para mostrarlo junto al texto del pie. La imagen
+queda incrustada en cada reporte; conserva el PNG original para crear reportes
+nuevos. Si falta o no es un PNG válido, se informa el error al exportar.
 
 ## Micrófono y voz
 
@@ -99,10 +128,11 @@ Con **Activar / detener micrófono** puedes pararlos o reanudarlos. El audio se
 procesa localmente y no se guarda. Sin micrófono, los botones y la CLI siguen
 disponibles.
 
-El modelo Vosk `vosk-model-small-es-0.42` (unos 39 MB, licencia Apache 2.0) viene
-incluido en el ZIP. Es español general y no se ha verificado con acento de
-México. Al ejecutar desde el código, el primer uso lo prepara automáticamente
-(requiere internet solo esa vez); para prepararlo antes de compilar ejecuta
+El ZIP incluye los modelos Vosk `vosk-model-small-es-0.42` y
+`vosk-model-small-en-us-0.15` (licencia Apache 2.0). Su reconocimiento no se ha
+verificado con todos los acentos. Al ejecutar desde el código, el primer uso
+prepara el modelo seleccionado automáticamente (requiere internet solo esa
+vez); para preparar ambos antes de compilar ejecuta
 `poetry run python scripts\download_voice_model.py`.
 
 ### Flujo por voz
@@ -129,10 +159,10 @@ escrito se conserva.
 ### Cambiar los comandos
 
 Pulsa **Editar comandos de voz (alias)** o abre **Configuración → Voz** y separa
-las frases con coma. Los grupos son `start`, `case`, `defect`, `save_name`,
-`capture`, `finding`, `pause`, `resume`, `finish`, `save_description` y
-`skip_description`. Los cambios se aplican sin reiniciar el micrófono. Cambiar
-las frases no cambia el idioma acústico del modelo (español).
+las frases con coma. Incluyen inicio, captura, pausa, descripción y herramientas
+del editor. Los cambios se aplican sin reiniciar el micrófono. Cambiar las
+frases no cambia el idioma acústico del modelo: elígelo en el perfil y reinicia
+TestTrace.
 
 ## Configuración
 
@@ -143,17 +173,22 @@ emergentes y un editor JSON que valida antes de guardar.
 
 | Campo | Qué hace |
 |---|---|
-| `project`, `system`, `module`, `environment`, `build`, `executor`, `role` | Datos del perfil que aparecen en los reportes |
-| `mode` | `guided` o `meeting` |
+| `proyecto`, `sistema`, `modulo`, `ambiente`, `compilacion`, `ejecutor`, `rol` | Datos del perfil que aparecen en los reportes |
+| `modo` | `guiado` o `reunion` |
 | `monitor` | Número del monitor (empieza en 1) |
-| `evidence_dir` | Carpeta de evidencia; vacío usa la predeterminada |
-| `screenshots_dir` | Carpeta del panel de capturas; vacío usa la predeterminada |
-| `folder_pattern` | Nombre de carpeta; admite `{name}`, `{date}`, `{time}` y `{number}` |
-| `report_header`, `report_footer` | Encabezado y pie de los reportes |
-| `report_theme` | `auto`, `light` o `dark` para el reporte HTML |
-| `capture_descriptions` | Solicita descripciones en modo guiado si es `true` |
-| `voice_model` | Opcional y avanzado; déjalo vacío para usar el modelo incluido |
-| `aliases` | Frases de los comandos de voz |
+| `carpeta_evidencias` | Carpeta de evidencia; vacío usa la predeterminada |
+| `carpeta_capturas` | Carpeta del panel de capturas; vacío usa la predeterminada |
+| `patron_carpeta` | Nombre de carpeta; admite `{name}`, `{date}`, `{time}` y `{number}` |
+| `encabezado_reporte`, `pie_reporte` | Encabezado y pie de los reportes |
+| `imagen_pie_reporte` | PNG opcional junto al texto del pie |
+| `tema_reporte` | `automatico`, `claro` u `oscuro` para el reporte HTML |
+| `idioma` | `es` o `en`; cambia las claves JSON y el modelo de voz |
+| `descripciones_captura` | Solicita descripciones en modo guiado si es `true` |
+| `modo_edicion_captura` | `ninguno`, `manual` o `voz` para las capturas de ejecución |
+| `incluir_cursor` | Incluye el cursor visible de Windows |
+| `resaltar_clics` | Marca el último clic externo en la interfaz gráfica |
+| `modelo_voz` | Opcional y avanzado; déjalo vacío para usar el modelo incluido |
+| `comandos` | Frases de los comandos de voz |
 
 La aplicación valida conflictos de alias y el formato de nombres al guardar.
 Conserva una copia válida en `config.last-good.json` y, si el JSON actual es
@@ -232,5 +267,6 @@ versiones traducidas.
 Esta versión no implementa campos personalizados, atajos globales, selección
 visual de capturas ni inicio automático de Windows. La revisión de pantalla, voz
 y múltiples monitores en hardware físico sigue siendo necesaria. El modo oscuro
-del reporte aplica al HTML; Word y PDF mantienen fondo claro. Los reportes están
-en español y no sustituyen la revisión visual antes de compartir evidencia.
+del reporte aplica al HTML; Word y PDF mantienen fondo claro. Los reportes usan
+el idioma seleccionado para sus etiquetas y no sustituyen la revisión visual
+antes de compartir evidencia.

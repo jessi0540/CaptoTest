@@ -4,10 +4,11 @@ from pathlib import Path
 
 data = [("config.example.json", "."), ("docs/html", "docs/html"),
         ("LICENSE", "."), ("THIRD_PARTY_NOTICES.md", "."), ("licenses/Apache-2.0.txt", "licenses")]
-model_dir = Path(".tools/voice-model/vosk-model-small-es-0.42")
-if not (model_dir / "am" / "final.mdl").is_file():
-    raise SystemExit("Falta el modelo de voz. Ejecuta poetry run python scripts\\download_voice_model.py")
-data.append((str(model_dir), "models/vosk-model-small-es-0.42"))
+for name in ("vosk-model-small-es-0.42", "vosk-model-small-en-us-0.15"):
+    model_dir = Path(".tools/voice-model") / name
+    if not (model_dir / "am" / "final.mdl").is_file():
+        raise SystemExit(f"Falta el modelo {name}. Ejecuta poetry run python scripts\\download_voice_model.py")
+    data.append((str(model_dir), f"models/{name}"))
 binaries = collect_dynamic_libs("vosk") + collect_dynamic_libs("_sounddevice_data")
 data += collect_data_files("vosk") + collect_data_files("_sounddevice_data", include_py_files=True)
 hiddenimports = ["pystray._win32"] + collect_submodules("vosk") + collect_submodules("sounddevice")

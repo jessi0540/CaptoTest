@@ -13,10 +13,14 @@
   "folder_pattern": "{name}_{date}_{time}",
   "report_header": "TestTrace | {title} | {name}",
   "report_footer": "by JEB | {project}",
+  "report_footer_image": "",
   "report_theme": "auto",
   "language": "es",
   "capture_descriptions": true,
-  "voice_aliases_version": 2,
+  "capture_edit_mode": "none",
+  "include_cursor": false,
+  "highlight_clicks": false,
+  "voice_aliases_version": 3,
   "voice_model": "",
   "aliases": {
     "start": ["inicia captura", "iniciar ejecución", "iniciar ejecucion"],
@@ -32,6 +36,15 @@
       "guardar descripción", "guardar descripcion", "descripción guardar",
       "descripcion guardar", "guardar"
     ],
-    "skip_description": ["omitir descripción", "omitir descripcion"]
+    "skip_description": ["omitir descripción", "omitir descripcion"],
+    "edit_circle": ["editor círculo", "editor circulo"],
+    "edit_rectangle": ["editor rectángulo", "editor rectangulo"],
+    "edit_arrow": ["editor flecha"],
+    "edit_text": ["editor texto"],
+    "edit_crop": ["editor recortar"],
+    "edit_blur": ["editor desenfocar"],
+    "edit_undo": ["editor deshacer"],
+    "edit_save": ["guardar edición", "guardar edicion"],
+    "edit_cancel": ["cancelar edición", "cancelar edicion"]
   }
 }

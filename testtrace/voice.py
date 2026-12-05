@@ -15,6 +15,11 @@ from .storage import resources, user_dir
 MODEL_NAME = "vosk-model-small-es-0.42"
 MODEL_URL = f"https://alphacephei.com/vosk/models/{MODEL_NAME}.zip"
 MODEL_SHA256 = "09b239888f633ef2f0b4e09736e3d9936acfd810bc65d53fad45261762c6511f"
+MODELS = {
+    "es": (MODEL_NAME, MODEL_SHA256),
+    "en": ("vosk-model-small-en-us-0.15",
+           "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498"),
+}
 _download_lock = threading.Lock()
 
 
@@ -22,21 +27,27 @@ def _is_model(path):
     return (path / "am" / "final.mdl").is_file() and (path / "conf" / "model.conf").is_file()
 
 
-def bundled_model_path():
+def bundled_model_path(language="es"):
+    if language not in MODELS:
+        raise ValueError(f"Idioma de voz no válido: {language}")
+    model_name = MODELS[language][0]
     root = resources()
     candidates = (
-        root / "models" / MODEL_NAME,
-        root / ".tools" / "voice-model" / MODEL_NAME,
+        root / "models" / model_name,
+        root / ".tools" / "voice-model" / model_name,
     )
     return next((path for path in candidates if _is_model(path)), None)
 
 
-def ensure_voice_model(on_progress=None, destination=None):
-    bundled = bundled_model_path()
+def ensure_voice_model(on_progress=None, destination=None, language="es"):
+    if language not in MODELS:
+        raise ValueError(f"Idioma de voz no válido: {language}")
+    model_name, model_sha256 = MODELS[language]
+    bundled = bundled_model_path(language)
     if bundled:
         return bundled
 
-    destination = Path(destination) if destination else user_dir() / "models" / MODEL_NAME
+    destination = Path(destination) if destination else user_dir() / "models" / model_name
     if _is_model(destination):
         return destination
 
@@ -44,10 +55,12 @@ def ensure_voice_model(on_progress=None, destination=None):
     with _download_lock:
         if _is_model(destination):
             return destination
-        archive = destination.parent / f"{MODEL_NAME}.zip.part"
-        extraction = destination.parent / f".{MODEL_NAME}-{uuid.uuid4().hex}.tmp"
+        archive = destination.parent / f"{model_name}.zip.part"
+        extraction = destination.parent / f".{model_name}-{uuid.uuid4().hex}.tmp"
         try:
-            request = urllib.request.Request(MODEL_URL, headers={"User-Agent": "TestTrace"})
+            request = urllib.request.Request(
+                f"https://alphacephei.com/vosk/models/{model_name}.zip", headers={"User-Agent": "TestTrace"}
+            )
             with urllib.request.urlopen(request, timeout=30) as response, archive.open("wb") as output:
                 total = int(response.headers.get("Content-Length", "0"))
                 downloaded = 0
@@ -59,14 +72,15 @@ def ensure_voice_model(on_progress=None, destination=None):
                     downloaded += len(chunk)
                     if on_progress:
                         percent = f" ({downloaded * 100 // total}%)" if total else ""
-                        on_progress(f"Descargando el modelo de voz{percent}...")
+                        message = "Downloading the voice model" if language == "en" else "Descargando el modelo de voz"
+                        on_progress(f"{message}{percent}...")
 
             checksum = hashlib.sha256()
             with archive.open("rb") as source:
                 for chunk in iter(lambda: source.read(1024 * 1024), b""):
                     checksum.update(chunk)
             digest = checksum.hexdigest()
-            if digest != MODEL_SHA256:
+            if digest != model_sha256:
                 raise ValueError("La descarga del modelo de voz no coincide con su checksum SHA-256.")
 
             extraction.mkdir()
@@ -77,7 +91,7 @@ def ensure_voice_model(on_progress=None, destination=None):
                         raise ValueError("El archivo del modelo contiene una ruta no válida.")
                     package.extract(member, extraction)
 
-            extracted = extraction / MODEL_NAME
+            extracted = extraction / model_name
             if not _is_model(extracted):
                 raise ValueError("El paquete descargado no contiene un modelo Vosk válido.")
             if destination.exists():
@@ -93,7 +107,10 @@ def ensure_voice_model(on_progress=None, destination=None):
 
 
 class Voice:
-    def __init__(self, model_path, on_text, on_error, on_status=None):
+    def __init__(self, model_path, on_text, on_error, on_status=None, language="es"):
+        if language not in MODELS:
+            raise ValueError(f"Idioma de voz no válido: {language}")
+        self.language = language
         self.model_path = Path(model_path).expanduser() if model_path else None
         self.on_text = on_text
         self.on_error = on_error
@@ -118,16 +135,19 @@ class Voice:
 
             model_path = self.model_path
             if model_path and not _is_model(model_path):
-                self.on_status("La carpeta configurada no contiene un modelo válido; usaré el modelo predeterminado.")
+                self.on_status("The configured folder has no valid model; using the default model."
+                               if self.language == "en" else
+                               "La carpeta configurada no contiene un modelo válido; usaré el modelo predeterminado.")
                 model_path = None
-            model_path = model_path or bundled_model_path()
+            model_path = model_path or bundled_model_path(self.language)
             if not model_path:
-                self.on_status("Preparando el modelo de voz automáticamente...")
-                model_path = ensure_voice_model(self.on_status)
-            self.on_status("Cargando modelo de voz...")
+                self.on_status("Preparing the voice model automatically..." if self.language == "en"
+                               else "Preparando el modelo de voz automáticamente...")
+                model_path = ensure_voice_model(self.on_status, language=self.language)
+            self.on_status("Loading voice model..." if self.language == "en" else "Cargando modelo de voz...")
             model = Model(str(model_path))
             samples = queue.Queue(maxsize=8)
-            self.on_status("Micrófono: escuchando")
+            self.on_status("Listening" if self.language == "en" else "Escuchando")
 
             def callback(indata, frames, time_info, status):
                 if status:
@@ -154,7 +174,10 @@ class Voice:
                         if text:
                             self.on_text(text)
         except Exception as exc:
-            self.on_error(f"No se pudo usar el micrófono o el modelo: {exc}")
+            message = "Could not use the microphone or model" if self.language == "en" else (
+                "No se pudo usar el micrófono o el modelo"
+            )
+            self.on_error(f"{message}: {exc}")
 
 
 def action_for(text, aliases):
