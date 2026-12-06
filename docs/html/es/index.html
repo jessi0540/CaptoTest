@@ -137,9 +137,8 @@
 <p><em>Español | <a href="../en/index.html">English</a>.</em> <strong>Por JEB</strong></p>
 <p>CaptoTest es una herramienta local para documentar pruebas de software con
 capturas de pantalla, descripciones por voz y reportes listos para compartir.
-La release v1.0.0 todavía se identifica como TestTrace en la interfaz,
-archivos y comandos. Este manual describe esa release; las mejoras no
-publicadas pueden diferir.</p>
+La release v1.0.0 conserva su nombre anterior en la interfaz y los archivos.
+Las funciones descritas como versión en desarrollo aún no están en esa descarga.</p>
 <h2 id="contenido">Contenido</h2>
 <ul>
 <li><a href="#primeros-pasos">Inicio rápido e instalación</a></li>
@@ -169,7 +168,7 @@ publicadas pueden diferir.</p>
 funcionando si mueves la carpeta descomprimida a otra ubicación.</p>
 <p>En <strong>Configuración → Perfil → Idioma / Language</strong> puedes elegir español o
 inglés para los comandos de voz, el JSON, la ayuda y los reportes. Guarda y
-reinicia TestTrace; los alias personalizados se conservan por idioma.
+reinicia la aplicación; los alias personalizados se conservan por idioma.
 La traducción de la interfaz y de la CLI al inglés todavía no está completa.</p>
 <h3 id="elige-que-quieres-hacer">Elige qué quieres hacer</h3>
 <ul>
@@ -181,7 +180,7 @@ La traducción de la interfaz y de la CLI al inglés todavía no está completa.
 iniciar una ejecución y capturar, o hacer una captura independiente. Si la
 ejecución está pausada, reanúdala antes de capturar. Cierra los diálogos
 abiertos antes de usar el atajo. Si Windows u otra aplicación ocupa la tecla,
-TestTrace lo advierte y puedes seguir usando los botones. El monitor elegido en
+CaptoTest lo advierte y puedes seguir usando los botones. El monitor elegido en
 la captura de prueba se guarda para futuras capturas; puedes cambiarlo en
 <strong>Configuración → Evidencias</strong>.</p>
 <h3 id="ventana-principal">Ventana principal</h3>
@@ -192,7 +191,7 @@ la captura de prueba se guarda para futuras capturas; puedes cambiarlo en
 <li><strong>Voz</strong>: estado del micrófono, comandos activos y el botón
   <strong>Editar comandos de voz (alias)</strong>.</li>
 <li>Barra de menú: Archivo, Voz, Configuración y Ayuda.</li>
-<li>Si minimizas la ventana aparece el botón flotante <strong>Maximizar TestTrace</strong>; no
+<li>Si minimizas la ventana aparece el botón flotante <strong>Maximizar CaptoTest</strong>; no
   sale en las capturas. <strong>Bandeja</strong> mantiene la aplicación abierta en la bandeja
   del sistema. Cerrar la ventana termina el programa, pero conserva la ejecución
   activa.</li>
@@ -224,7 +223,7 @@ usa la versión editada. El desenfoque no garantiza anonimizar datos sensibles:
 revisa siempre las imágenes y no compartas los originales con datos sensibles.</p>
 <p>En <strong>Configuración → Evidencias</strong> puedes activar el cursor y el resaltado del
 último clic. El círculo se dibuja solo si ese clic está en el monitor capturado.
-Mientras la opción está activa, TestTrace conserva únicamente la posición del
+Mientras la opción está activa, CaptoTest conserva únicamente la posición del
 último clic fuera de su propia ventana, en memoria; no guarda un historial.
 El resaltado de clics requiere la interfaz gráfica.
 Al guardar una captura aparece un aviso animado y se reproduce «Captura
@@ -304,7 +303,7 @@ escrito se conserva.</p>
 las frases con coma. Incluyen inicio, captura, pausa y descripción.
 Los cambios se aplican sin reiniciar el micrófono. Cambiar las
 frases no cambia el idioma acústico del modelo: elígelo en el perfil y reinicia
-TestTrace.</p>
+CaptoTest.</p>
 <h2 id="configuracion">Configuración</h2>
 <p>El perfil real está en <code>%LOCALAPPDATA%\TestTrace\config.json</code>; el archivo
 <code>config.example.json</code> contiene los valores iniciales. La ventana de
@@ -389,7 +388,7 @@ Conserva una copia válida en <code>config.last-good.json</code> y, si el JSON a
 inválido, guarda el archivo dañado como <code>config.invalid-*.json</code>. Cada ejecución
 guarda también una copia del perfil utilizado. El UUID sigue siendo el
 identificador estable en los manifiestos y el índice local.
-Si una versión antigua mezcla claves en español e inglés, TestTrace reconcilia
+Si una versión antigua mezcla claves en español e inglés, CaptoTest reconcilia
 las opciones compatibles y conserva el original como <code>config.mixed-*.json</code>.
 Si las opciones se contradicen, no decide por ti: conserva los archivos e
 informa del conflicto. Evita volver a abrir ejecutables antiguos.</p>
@@ -409,14 +408,14 @@ desarrollo y todavía no forma parte del ZIP publicado.</p>
 <p><strong>¿Dónde informo un error?</strong> Usa el <a href="https://github.com/jessi0540/CaptoTest/issues/new/choose">formulario de bug</a>.
 Quita datos sensibles de capturas y registros antes de adjuntarlos.</p>
 <h2 id="cli-de-powershell">CLI de PowerShell</h2>
-<p>En la carpeta descomprimida usa <code>.\TestTrace-CLI.exe --help</code>. Desde el código usa
-<code>poetry run testtrace</code>:</p>
-<pre><code class="language-powershell">poetry run testtrace start --type case --name &quot;Renovación de póliza&quot;
-poetry run testtrace capture --description &quot;Datos de renovación&quot;
-poetry run testtrace finding --description &quot;Error al confirmar&quot;
-poetry run testtrace status
-poetry run testtrace finish --result Fallado --report all
-poetry run testtrace report --session &quot;C:\ruta\a\session.json&quot; --format html
+<p>En la release v1.0.0 usa <code>.\TestTrace-CLI.exe --help</code>. Desde el código usa
+<code>poetry run captotest</code>:</p>
+<pre><code class="language-powershell">poetry run captotest start --type case --name &quot;Renovación de póliza&quot;
+poetry run captotest capture --description &quot;Datos de renovación&quot;
+poetry run captotest finding --description &quot;Error al confirmar&quot;
+poetry run captotest status
+poetry run captotest finish --result Fallado --report all
+poetry run captotest report --session &quot;C:\ruta\a\session.json&quot; --format html
 </code></pre>
 <p><code>--report none</code> conserva solo los originales; <code>all</code> crea Word, PDF y HTML y
 <code>both</code> solo Word y PDF. Si falla la exportación, los originales permanecen y

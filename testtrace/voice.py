@@ -59,7 +59,7 @@ def ensure_voice_model(on_progress=None, destination=None, language="es"):
         extraction = destination.parent / f".{model_name}-{uuid.uuid4().hex}.tmp"
         try:
             request = urllib.request.Request(
-                f"https://alphacephei.com/vosk/models/{model_name}.zip", headers={"User-Agent": "TestTrace"}
+                f"https://alphacephei.com/vosk/models/{model_name}.zip", headers={"User-Agent": "CaptoTest"}
             )
             with urllib.request.urlopen(request, timeout=30) as response, archive.open("wb") as output:
                 total = int(response.headers.get("Content-Length", "0"))

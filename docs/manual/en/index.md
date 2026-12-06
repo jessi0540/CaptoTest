@@ -5,8 +5,8 @@
 CaptoTest is a local tool for documenting software tests with screenshots,
 voice-dictated notes, and reports that are ready to share. The app interface
 and CLI are not yet fully translated into English.
-The v1.0.0 release still uses the TestTrace name in its interface, files, and
-commands. This manual describes that release; unreleased changes may differ.
+The v1.0.0 release retains its previous name in its interface and files.
+Features described as development features are not yet in that download.
 
 ## Contents
 
@@ -40,7 +40,7 @@ keeps working if you move the unzipped folder somewhere else.
 
 Choose Spanish or English under **Configuración → Perfil → Idioma / Language**.
 This changes voice commands, JSON keys, help, and reports. Save and restart
-TestTrace; customized aliases are preserved separately for each language.
+the application; customized aliases are preserved separately for each language.
 The interface and CLI still contain Spanish text.
 
 ### Choose a task
@@ -52,7 +52,7 @@ The interface and CLI still contain Spanish text.
 **Print Screen** captures into the active run. Without an active run, choose
 whether to start one and capture or take a standalone capture. Resume a paused
 run before capturing and close open dialogs before using the shortcut. If
-Windows or another application uses the key, TestTrace warns you and the
+Windows or another application uses the key, CaptoTest warns you and the
 buttons remain available. The monitor chosen for the sample capture is saved
 for future captures; change it under **Configuración → Evidencias**.
 
@@ -66,7 +66,7 @@ for future captures; change it under **Configuración → Evidencias**.
   de voz (alias)** button ("Edit voice commands").
 - Menu bar: Archivo (File), Voz (Voice), Configuración (Settings), and Ayuda
   (Help).
-- If you minimize the window, a floating **Maximizar TestTrace** button appears;
+- If you minimize the window, a floating **Maximizar CaptoTest** button appears;
   it does not show up in the captures. **Bandeja** (tray) keeps the app running
   in the system tray. Closing the window exits the program but keeps the active
   run.
@@ -102,7 +102,7 @@ anonymization: review images and do not share originals containing sensitive dat
 
 In **Configuración → Evidencias** (Settings → Evidence), enable the cursor and
 last-click highlight if desired. A circle is drawn only when the click is on
-the captured monitor. While enabled, TestTrace keeps only the last click
+the captured monitor. While enabled, CaptoTest keeps only the last click
 position outside its own window in memory; no click history is saved. Click
 highlighting requires the graphical interface.
 When a capture is saved, an animated notice appears and the installed Windows
@@ -199,7 +199,7 @@ separate phrases with commas. The groups are `start`, `case`, `defect`,
 `save_name`, `capture`, `finding`, `pause`, `resume`, `finish`,
 `save_description`, and `skip_description`. Changes apply
 without restarting the microphone. Changing aliases does not change the model
-language: select it in the profile and restart TestTrace.
+language: select it in the profile and restart CaptoTest.
 
 ## Configuration
 
@@ -232,7 +232,7 @@ valid copy in `config.last-good.json` and, if the current JSON is invalid, keeps
 the damaged file as `config.invalid-*.json`. Each run also stores a copy of the
 profile it used. The UUID remains the stable identifier in the manifests and the
 local index.
-If an older version mixes Spanish and English keys, TestTrace reconciles
+If an older version mixes Spanish and English keys, CaptoTest reconciles
 compatible settings and saves the original as `config.mixed-*.json`.
 Conflicting settings are reported rather than silently discarded. Avoid
 reopening older executables.
@@ -259,16 +259,16 @@ Remove sensitive information from screenshots and logs before attaching them.
 
 ## PowerShell CLI
 
-In the unzipped folder use `.\TestTrace-CLI.exe --help`. From source use
-`poetry run testtrace`:
+In release v1.0.0 use `.\TestTrace-CLI.exe --help`. From source use
+`poetry run captotest`:
 
 ```powershell
-poetry run testtrace start --type case --name "Policy renewal"
-poetry run testtrace capture --description "Renewal data"
-poetry run testtrace finding --description "Error on confirm"
-poetry run testtrace status
-poetry run testtrace finish --result Fallado --report all
-poetry run testtrace report --session "C:\path\to\session.json" --format html
+poetry run captotest start --type case --name "Policy renewal"
+poetry run captotest capture --description "Renewal data"
+poetry run captotest finding --description "Error on confirm"
+poetry run captotest status
+poetry run captotest finish --result Fallado --report all
+poetry run captotest report --session "C:\path\to\session.json" --format html
 ```
 
 `--report none` keeps only the originals; `all` creates Word, PDF, and HTML, and

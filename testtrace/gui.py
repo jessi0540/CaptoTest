@@ -1156,8 +1156,8 @@ class App:
         evidence_tab = add_tab("Evidencias", (
             ("monitor", "Monitor", "Número del monitor que se capturará (empieza en 1)."),
             ("mode", "Modo", "guided solicita descripción tras capturar; meeting no interrumpe."),
-            ("evidence_dir", "Carpeta de evidencia", "Vacío usa Documentos\\TestTrace\\Evidencias."),
-            ("screenshots_dir", "Carpeta de capturas", "Vacío usa Documentos\\TestTrace\\Capturas."),
+            ("evidence_dir", "Carpeta de evidencia", "Vacío usa la carpeta de evidencias predeterminada."),
+            ("screenshots_dir", "Carpeta de capturas", "Vacío usa la carpeta de capturas predeterminada."),
             ("folder_pattern", "Formato de carpeta", "Tokens: {name}, {date}, {time} y {number}."),
         ))
         path_row = ttk.Frame(evidence_tab)

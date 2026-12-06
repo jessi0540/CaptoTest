@@ -140,6 +140,18 @@ def test_migration_updates_old_default_but_keeps_custom_pattern(tmp_path, monkey
     assert config()["folder_pattern"] == "{name}-{number}"
 
 
+def test_header_brand_migration_preserves_custom_text(tmp_path, monkeypatch, profile):
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    path = tmp_path / "config.json"
+    profile["report_header"] = "TestTrace | {title} | {name}"
+    path.write_text(json.dumps(profile), encoding="utf-8")
+    assert config()["report_header"] == "CaptoTest | {title} | {name}"
+    assert config()["report_header"] == "CaptoTest | {title} | {name}"
+    profile["report_header"] = "Cabecera personalizada | {name}"
+    path.write_text(json.dumps(profile), encoding="utf-8")
+    assert config()["report_header"] == "Cabecera personalizada | {name}"
+
+
 def test_alias_migration_keeps_custom_phrases_and_adds_editor_commands(tmp_path, monkeypatch, profile):
     monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
     profile["voice_aliases_version"] = 2
@@ -254,7 +266,8 @@ def test_html_report_is_self_contained(tmp_path, profile):
     folder, session = store.finish("Pasado")
     report, = export(folder, session, "html")
     html = report.read_text(encoding="utf-8")
-    assert "<title>Caso &lt;prueba&gt; — TestTrace</title>" in html
+    assert "<title>Caso &lt;prueba&gt; — CaptoTest</title>" in html
+    assert "CaptoTest | Caso de prueba" in html
     assert "data:image/png;base64," in html
     assert 'id="viewer"' in html and "ArrowRight" in html
     assert "Caso &lt;prueba&gt;" in html
@@ -1470,12 +1483,12 @@ def test_voice_commands_close_description_and_finish(monkeypatch, profile, phras
 
 @pytest.mark.parametrize("name", ["caso-renovacion", "defecto-renovacion"])
 def test_example_reports_have_content_and_images(name):
-    examples = Path(__file__).resolve().parent.parent / "examples" / "TestTrace-reports"
+    examples = Path(__file__).resolve().parent.parent / "examples" / "CaptoTest-reports"
     with ZipFile(examples / f"{name}.docx") as document:
         xml = "".join(document.read(path).decode("utf-8") for path in document.namelist()
                       if path.startswith("word/") and path.endswith(".xml"))
         assert "Renovacion" in xml
-        assert "TestTrace" in xml
+        assert "CaptoTest" in xml
         assert "by JEB" in xml
         assert "JEB TestTrace" not in xml
         assert len([n for n in document.namelist() if n.startswith("word/media/")]) == 2

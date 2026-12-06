@@ -4,9 +4,8 @@
 
 CaptoTest es una herramienta local para documentar pruebas de software con
 capturas de pantalla, descripciones por voz y reportes listos para compartir.
-La release v1.0.0 todavía se identifica como TestTrace en la interfaz,
-archivos y comandos. Este manual describe esa release; las mejoras no
-publicadas pueden diferir.
+La release v1.0.0 conserva su nombre anterior en la interfaz y los archivos.
+Las funciones descritas como versión en desarrollo aún no están en esa descarga.
 
 ## Contenido
 
@@ -38,7 +37,7 @@ funcionando si mueves la carpeta descomprimida a otra ubicación.
 
 En **Configuración → Perfil → Idioma / Language** puedes elegir español o
 inglés para los comandos de voz, el JSON, la ayuda y los reportes. Guarda y
-reinicia TestTrace; los alias personalizados se conservan por idioma.
+reinicia la aplicación; los alias personalizados se conservan por idioma.
 La traducción de la interfaz y de la CLI al inglés todavía no está completa.
 
 ### Elige qué quieres hacer
@@ -51,7 +50,7 @@ La tecla **Impr Pant** captura en la ejecución activa. Si no hay una, permite
 iniciar una ejecución y capturar, o hacer una captura independiente. Si la
 ejecución está pausada, reanúdala antes de capturar. Cierra los diálogos
 abiertos antes de usar el atajo. Si Windows u otra aplicación ocupa la tecla,
-TestTrace lo advierte y puedes seguir usando los botones. El monitor elegido en
+CaptoTest lo advierte y puedes seguir usando los botones. El monitor elegido en
 la captura de prueba se guarda para futuras capturas; puedes cambiarlo en
 **Configuración → Evidencias**.
 
@@ -63,7 +62,7 @@ la captura de prueba se guarda para futuras capturas; puedes cambiarlo en
 - **Voz**: estado del micrófono, comandos activos y el botón
   **Editar comandos de voz (alias)**.
 - Barra de menú: Archivo, Voz, Configuración y Ayuda.
-- Si minimizas la ventana aparece el botón flotante **Maximizar TestTrace**; no
+- Si minimizas la ventana aparece el botón flotante **Maximizar CaptoTest**; no
   sale en las capturas. **Bandeja** mantiene la aplicación abierta en la bandeja
   del sistema. Cerrar la ventana termina el programa, pero conserva la ejecución
   activa.
@@ -98,7 +97,7 @@ revisa siempre las imágenes y no compartas los originales con datos sensibles.
 
 En **Configuración → Evidencias** puedes activar el cursor y el resaltado del
 último clic. El círculo se dibuja solo si ese clic está en el monitor capturado.
-Mientras la opción está activa, TestTrace conserva únicamente la posición del
+Mientras la opción está activa, CaptoTest conserva únicamente la posición del
 último clic fuera de su propia ventana, en memoria; no guarda un historial.
 El resaltado de clics requiere la interfaz gráfica.
 Al guardar una captura aparece un aviso animado y se reproduce «Captura
@@ -192,7 +191,7 @@ Pulsa **Editar comandos de voz (alias)** o abre **Configuración → Voz** y sep
 las frases con coma. Incluyen inicio, captura, pausa y descripción.
 Los cambios se aplican sin reiniciar el micrófono. Cambiar las
 frases no cambia el idioma acústico del modelo: elígelo en el perfil y reinicia
-TestTrace.
+CaptoTest.
 
 ## Configuración
 
@@ -225,7 +224,7 @@ Conserva una copia válida en `config.last-good.json` y, si el JSON actual es
 inválido, guarda el archivo dañado como `config.invalid-*.json`. Cada ejecución
 guarda también una copia del perfil utilizado. El UUID sigue siendo el
 identificador estable en los manifiestos y el índice local.
-Si una versión antigua mezcla claves en español e inglés, TestTrace reconcilia
+Si una versión antigua mezcla claves en español e inglés, CaptoTest reconcilia
 las opciones compatibles y conserva el original como `config.mixed-*.json`.
 Si las opciones se contradicen, no decide por ti: conserva los archivos e
 informa del conflicto. Evita volver a abrir ejecutables antiguos.
@@ -253,16 +252,16 @@ Quita datos sensibles de capturas y registros antes de adjuntarlos.
 
 ## CLI de PowerShell
 
-En la carpeta descomprimida usa `.\TestTrace-CLI.exe --help`. Desde el código usa
-`poetry run testtrace`:
+En la release v1.0.0 usa `.\TestTrace-CLI.exe --help`. Desde el código usa
+`poetry run captotest`:
 
 ```powershell
-poetry run testtrace start --type case --name "Renovación de póliza"
-poetry run testtrace capture --description "Datos de renovación"
-poetry run testtrace finding --description "Error al confirmar"
-poetry run testtrace status
-poetry run testtrace finish --result Fallado --report all
-poetry run testtrace report --session "C:\ruta\a\session.json" --format html
+poetry run captotest start --type case --name "Renovación de póliza"
+poetry run captotest capture --description "Datos de renovación"
+poetry run captotest finding --description "Error al confirmar"
+poetry run captotest status
+poetry run captotest finish --result Fallado --report all
+poetry run captotest report --session "C:\ruta\a\session.json" --format html
 ```
 
 `--report none` conserva solo los originales; `all` crea Word, PDF y HTML y

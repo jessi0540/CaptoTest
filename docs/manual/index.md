@@ -2,8 +2,8 @@
 
 **by JEB**
 
-La release actual conserva el nombre TestTrace dentro de la aplicación.
-The current release still uses the TestTrace name inside the application.
+La descarga estable todavía conserva la marca anterior.
+The stable download still uses the previous branding.
 
 <div class="tt-lang">
 <a class="tt-lang-btn" href="es/index.html" id="tt-es">Español · Manual</a>

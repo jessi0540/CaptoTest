@@ -109,6 +109,8 @@ def _merge_config(stored: dict, defaults: dict) -> dict:
         merged["folder_pattern"] = DEFAULT_FOLDER_PATTERN
     if stored.get("report_footer") == LEGACY_FOOTER:
         merged["report_footer"] = defaults["report_footer"]
+    if stored.get("report_header") == "TestTrace | {title} | {name}":
+        merged["report_header"] = defaults["report_header"]
     stored_aliases = stored.get("aliases")
     if not isinstance(stored_aliases, dict):
         stored_aliases = {}

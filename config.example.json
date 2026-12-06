@@ -11,7 +11,7 @@
   "evidence_dir": "",
   "screenshots_dir": "",
   "folder_pattern": "{name}_{date}_{time}",
-  "report_header": "TestTrace | {title} | {name}",
+  "report_header": "CaptoTest | {title} | {name}",
   "report_footer": "by JEB | {project}",
   "report_footer_image": "",
   "report_theme": "auto",

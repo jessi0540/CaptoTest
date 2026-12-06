@@ -2,7 +2,7 @@
 left to right direction
 actor Tester
 actor "QA Lead" as Lead
-rectangle "TestTrace" {
+rectangle "CaptoTest" {
   usecase "Start run" as Start
   usecase "Capture and describe" as Capture
   usecase "Mark finding" as Finding
