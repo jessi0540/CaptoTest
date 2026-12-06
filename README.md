@@ -11,11 +11,11 @@ documenta defectos y genera reportes desde Windows.
 [Documentación](https://jessi0540.github.io/CaptoTest/) ·
 [Reportar un bug](https://github.com/jessi0540/CaptoTest/issues/new/choose)
 
-![Ventana real de la versión 1.0.0, todavía identificada como TestTrace](docs/manual/assets/release-app.png)
+![Reporte generado por CaptoTest con datos ficticios](docs/manual/assets/report-preview.png)
 
-> **Cambio de nombre en curso.** CaptoTest es el nuevo nombre público. La descarga
-> actual, v1.0.0, todavía se llama **TestTrace** en la interfaz, el ZIP, los
-> archivos de usuario y los comandos. No es necesario renombrarlos.
+> La imagen muestra un reporte generado con el código actual. La descarga
+> estable v1.0.0 todavía conserva la marca anterior en el ZIP y la interfaz;
+> la renovación visual aún no se ha publicado como descarga.
 
 ## Tres formas de usarlo
 
@@ -25,11 +25,9 @@ documenta defectos y genera reportes desde Windows.
 3. **Documentos:** genera Word, PDF y HTML desde una ejecución; también puedes
    crear un documento Word en blanco desde la descarga actual.
 
-![Vista previa de un reporte HTML generado con datos ficticios](docs/manual/assets/report-preview.png)
-
 [Ver el reporte de ejemplo interactivo](https://jessi0540.github.io/CaptoTest/assets/demo-report.html) ·
-[Ejemplo Word](examples/TestTrace-reports/caso-renovacion.docx) ·
-[Ejemplo PDF](examples/TestTrace-reports/caso-renovacion.pdf)
+[Ejemplo Word](examples/CaptoTest-reports/caso-renovacion.docx) ·
+[Ejemplo PDF](examples/CaptoTest-reports/caso-renovacion.pdf)
 
 ## Instalar y empezar
 
@@ -38,16 +36,18 @@ opcional; no necesitas instalar Python, Poetry, Java ni Word para generar los
 reportes. Necesitas internet para descargar el ZIP; el paquete incluye la ayuda
 y los modelos de voz en español e inglés.
 
-1. Descarga `TestTrace-Windows.zip` desde [Releases](https://github.com/jessi0540/CaptoTest/releases/latest).
-2. Descomprime **todo** el ZIP y abre `TestTrace.exe` con doble clic.
+1. Descarga el archivo ZIP desde [Releases](https://github.com/jessi0540/CaptoTest/releases/latest).
+2. Descomprime **todo** el ZIP y abre con doble clic el ejecutable principal,
+   no el que termina en `-CLI`.
 3. Usa **Archivo → Probar mi primera captura**, indica el monitor y revisa la
    ubicación mostrada. También puedes abrir **Panel de capturas**.
 4. Para evidencia de pruebas, pulsa **Iniciar ejecución**, captura y elige
    **Finalizar y revisar** para generar reportes.
 
-La aplicación guarda por defecto las capturas en `Documentos\TestTrace\Capturas`,
-las ejecuciones en `Documentos\TestTrace\Evidencias` y la configuración en
-`%LOCALAPPDATA%\TestTrace`. Cambia rutas y opciones en **Configuración**.
+La aplicación conserva las rutas de datos anteriores para mantener tus capturas,
+ejecuciones y configuración. Consulta las rutas concretas en la
+[documentación](https://jessi0540.github.io/CaptoTest/es/index.html#configuracion)
+y cambia las opciones en **Configuración**.
 El procesamiento de voz es local y no se guarda el audio; el micrófono se inicia
 al abrir la app y puede detenerse. La traducción completa de la interfaz y la
 CLI al inglés, los atajos globales y el cambio de marca dentro de la app aún no
@@ -55,8 +55,8 @@ están en la release. La edición por voz de esa release es experimental y no se
 garantiza su funcionamiento; usa el editor manual. La validación en escritorio
 físico, con micrófono y múltiples monitores, sigue pendiente.
 
-La CLI incluida se ejecuta en PowerShell con `.\TestTrace-CLI.exe --help`.
-Consulta [instalación, configuración y solución de problemas](https://jessi0540.github.io/CaptoTest/es/index.html).
+La CLI incluida puede mostrar sus opciones con `--help`. Consulta
+[instalación, configuración y solución de problemas](https://jessi0540.github.io/CaptoTest/es/index.html).
 
 ## Desarrollo
 
@@ -75,8 +75,7 @@ poetry run pytest
 
 Para generar ayuda y distribución se necesitan Java 17, Graphviz y PlantUML
 1.2024.8; sigue los [comandos completos](https://jessi0540.github.io/CaptoTest/es/index.html#construccion-desde-el-codigo).
-`poetry run testtrace` sigue disponible para scripts anteriores. La rama
-`main` es la base de integración; las releases indican lo que está
+La rama `main` es la base de integración; las releases indican lo que está
 disponible para descarga. Las mejoras no publicadas no forman parte del ZIP
 actual. Consulta [cómo contribuir](CONTRIBUTING.md) y el
 [canal privado de seguridad](SECURITY.md).

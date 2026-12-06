@@ -138,8 +138,8 @@
 <p>CaptoTest is a local tool for documenting software tests with screenshots,
 voice-dictated notes, and reports that are ready to share. The app interface
 and CLI are not yet fully translated into English.
-The v1.0.0 release still uses the TestTrace name in its interface, files, and
-commands. This manual describes that release; unreleased changes may differ.</p>
+The v1.0.0 release retains its previous name in its interface and files.
+Features described as development features are not yet in that download.</p>
 <h2 id="contents">Contents</h2>
 <ul>
 <li><a href="#getting-started">Quick start and installation</a></li>
@@ -171,7 +171,7 @@ commands. This manual describes that release; unreleased changes may differ.</p>
 keeps working if you move the unzipped folder somewhere else.</p>
 <p>Choose Spanish or English under <strong>Configuración → Perfil → Idioma / Language</strong>.
 This changes voice commands, JSON keys, help, and reports. Save and restart
-TestTrace; customized aliases are preserved separately for each language.
+the application; customized aliases are preserved separately for each language.
 The interface and CLI still contain Spanish text.</p>
 <h3 id="choose-a-task">Choose a task</h3>
 <ul>
@@ -182,7 +182,7 @@ The interface and CLI still contain Spanish text.</p>
 <p><strong>Print Screen</strong> captures into the active run. Without an active run, choose
 whether to start one and capture or take a standalone capture. Resume a paused
 run before capturing and close open dialogs before using the shortcut. If
-Windows or another application uses the key, TestTrace warns you and the
+Windows or another application uses the key, CaptoTest warns you and the
 buttons remain available. The monitor chosen for the sample capture is saved
 for future captures; change it under <strong>Configuración → Evidencias</strong>.</p>
 <h3 id="main-window">Main window</h3>
@@ -195,7 +195,7 @@ for future captures; change it under <strong>Configuración → Evidencias</stro
   de voz (alias)</strong> button ("Edit voice commands").</li>
 <li>Menu bar: Archivo (File), Voz (Voice), Configuración (Settings), and Ayuda
   (Help).</li>
-<li>If you minimize the window, a floating <strong>Maximizar TestTrace</strong> button appears;
+<li>If you minimize the window, a floating <strong>Maximizar CaptoTest</strong> button appears;
   it does not show up in the captures. <strong>Bandeja</strong> (tray) keeps the app running
   in the system tray. Closing the window exits the program but keeps the active
   run.</li>
@@ -228,7 +228,7 @@ and uses the edited version in the report. Blurring does not guarantee
 anonymization: review images and do not share originals containing sensitive data.</p>
 <p>In <strong>Configuración → Evidencias</strong> (Settings → Evidence), enable the cursor and
 last-click highlight if desired. A circle is drawn only when the click is on
-the captured monitor. While enabled, TestTrace keeps only the last click
+the captured monitor. While enabled, CaptoTest keeps only the last click
 position outside its own window in memory; no click history is saved. Click
 highlighting requires the graphical interface.
 When a capture is saved, an animated notice appears and the installed Windows
@@ -310,7 +310,7 @@ separate phrases with commas. The groups are <code>start</code>, <code>case</cod
 <code>save_name</code>, <code>capture</code>, <code>finding</code>, <code>pause</code>, <code>resume</code>, <code>finish</code>,
 <code>save_description</code>, and <code>skip_description</code>. Changes apply
 without restarting the microphone. Changing aliases does not change the model
-language: select it in the profile and restart TestTrace.</p>
+language: select it in the profile and restart CaptoTest.</p>
 <h2 id="configuration">Configuration</h2>
 <p>The real profile is stored in <code>%LOCALAPPDATA%\TestTrace\config.json</code>;
 <code>config.example.json</code> holds the initial values. The settings window has Profile,
@@ -395,7 +395,7 @@ valid copy in <code>config.last-good.json</code> and, if the current JSON is inv
 the damaged file as <code>config.invalid-*.json</code>. Each run also stores a copy of the
 profile it used. The UUID remains the stable identifier in the manifests and the
 local index.
-If an older version mixes Spanish and English keys, TestTrace reconciles
+If an older version mixes Spanish and English keys, CaptoTest reconciles
 compatible settings and saves the original as <code>config.mixed-*.json</code>.
 Conflicting settings are reported rather than silently discarded. Avoid
 reopening older executables.</p>
@@ -414,14 +414,14 @@ published ZIP.</p>
 <p><strong>Where do I report a bug?</strong> Use the <a href="https://github.com/jessi0540/CaptoTest/issues/new/choose">bug form</a>.
 Remove sensitive information from screenshots and logs before attaching them.</p>
 <h2 id="powershell-cli">PowerShell CLI</h2>
-<p>In the unzipped folder use <code>.\TestTrace-CLI.exe --help</code>. From source use
-<code>poetry run testtrace</code>:</p>
-<pre><code class="language-powershell">poetry run testtrace start --type case --name &quot;Policy renewal&quot;
-poetry run testtrace capture --description &quot;Renewal data&quot;
-poetry run testtrace finding --description &quot;Error on confirm&quot;
-poetry run testtrace status
-poetry run testtrace finish --result Fallado --report all
-poetry run testtrace report --session &quot;C:\path\to\session.json&quot; --format html
+<p>In release v1.0.0 use <code>.\TestTrace-CLI.exe --help</code>. From source use
+<code>poetry run captotest</code>:</p>
+<pre><code class="language-powershell">poetry run captotest start --type case --name &quot;Policy renewal&quot;
+poetry run captotest capture --description &quot;Renewal data&quot;
+poetry run captotest finding --description &quot;Error on confirm&quot;
+poetry run captotest status
+poetry run captotest finish --result Fallado --report all
+poetry run captotest report --session &quot;C:\path\to\session.json&quot; --format html
 </code></pre>
 <p><code>--report none</code> keeps only the originals; <code>all</code> creates Word, PDF, and HTML, and
 <code>both</code> creates only Word and PDF. If an export fails, the originals remain and

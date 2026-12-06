@@ -3,7 +3,7 @@
 HTML_TEMPLATE = """<!doctype html>
 <html lang="@@LANG@@" data-theme="@@THEME@@"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>@@NAME@@ — TestTrace</title>
+<title>@@NAME@@ — CaptoTest</title>
 <style>
 :root{--ink:#0f2742;--muted:#52667d;--line:#d8e1ec;--brand:#1d5fa8;--bg:#eef2f7;--card:#fff;--chip:#e6eef8;--chipfg:#14467d;--thumb:#dde5ef;--tagbg:#fde8d4;--tagfg:#9a4a00}
 html[data-theme="dark"]{--ink:#e3e8ee;--muted:#a3adb8;--line:#334050;--brand:#6cb0ff;--bg:#0f141a;--card:#1a212b;--chip:#243246;--chipfg:#a9cfff;--thumb:#222b37;--tagbg:#4a3519;--tagfg:#ffc680;color-scheme:dark}

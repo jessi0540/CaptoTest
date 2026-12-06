@@ -1,4 +1,4 @@
-"""Descarga los modelos de voz fijados para TestTrace."""
+"""Descarga los modelos de voz fijados para CaptoTest."""
 from pathlib import Path
 
 from testtrace.voice import MODELS, ensure_voice_model

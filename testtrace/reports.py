@@ -23,7 +23,7 @@ from reportlab.platypus import Image as PDFImage, KeepTogether, Paragraph, Simpl
 from .html_viewer import HTML_TEMPLATE
 from .storage import config, safe_filename
 
-DEFAULT_HEADER = "TestTrace | {title} | {name}"
+DEFAULT_HEADER = "CaptoTest | {title} | {name}"
 DEFAULT_FOOTER = "by JEB | {project}"
 
 REPORT_TEXT = {

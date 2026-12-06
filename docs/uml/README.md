@@ -3,7 +3,7 @@
 *Español. [English version](README.en.md).*
 
 Los siete diagramas describen el comportamiento actualmente implementado en
-TestTrace by JEB:
+CaptoTest por JEB:
 casos de uso, componentes, estados, captura, hallazgo, dominio y despliegue.
 Para regenerar los SVG y el HTML se requiere Java y PlantUML 1.2024.8:
 

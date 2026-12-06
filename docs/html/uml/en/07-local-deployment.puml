@@ -1,7 +1,7 @@
 @startuml
 node "Windows computer" {
-  artifact "TestTrace.exe" as GUI
-  artifact "testtrace.exe" as CLI
+  artifact "CaptoTest.exe" as GUI
+  artifact "CaptoTest-CLI.exe" as CLI
   database "Profile and state" as State
   folder "Evidence" as Evidence
   folder "Optional Vosk model" as Model
