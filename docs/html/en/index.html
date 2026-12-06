@@ -137,9 +137,7 @@
 <p><em><a href="../es/index.html">Español</a> | English.</em> <strong>By JEB</strong></p>
 <p>CaptoTest is a local tool for documenting software tests with screenshots,
 voice-dictated notes, and reports that are ready to share. The app interface
-and CLI are not yet fully translated into English.
-The v1.0.0 release retains its previous name in its interface and files.
-Features described as development features are not yet in that download.</p>
+and CLI are not yet fully translated into English.</p>
 <h2 id="contents">Contents</h2>
 <ul>
 <li><a href="#getting-started">Quick start and installation</a></li>
@@ -152,12 +150,12 @@ Features described as development features are not yet in that download.</p>
 </ul>
 <h2 id="getting-started">Getting started</h2>
 <ol>
-<li>Unzip <code>TestTrace-Windows.zip</code> and double-click <code>TestTrace.exe</code>. You do not
+<li>Unzip <code>CaptoTest-Windows.zip</code> and double-click <code>CaptoTest.exe</code>. You do not
    need to install Python or Poetry.</li>
 <li>From the <strong>Archivo</strong> menu, choose <strong>Probar mi primera captura</strong> ("Try my first capture"), enter a monitor
    number, and open the folder it shows. This is a sample capture that does not
    belong to a run. It is saved under
-   <code>Documents\TestTrace\Evidencias\Capturas de prueba</code> unless you configured
+   <code>Documents\CaptoTest\Evidencias\Capturas de prueba</code> unless you configured
    another folder.</li>
 <li>Click <strong>Iniciar ejecución</strong> ("Start run"), choose test case, defect, or
    general document, and type the name. A general document does not require a
@@ -169,7 +167,8 @@ Features described as development features are not yet in that download.</p>
 </ol>
 <p>The <strong>Ayuda</strong> ("Help") button opens this manual from the installed folder and
 keeps working if you move the unzipped folder somewhere else.</p>
-<p>Choose Spanish or English under <strong>Configuración → Perfil → Idioma / Language</strong>.
+<p>Choose Spanish or English at first launch; change it under
+<strong>Configuración → Perfil → Idioma / Language</strong>.
 This changes voice commands, JSON keys, help, and reports. Save and restart
 the application; customized aliases are preserved separately for each language.
 The interface and CLI still contain Spanish text.</p>
@@ -203,7 +202,7 @@ for future captures; change it under <strong>Configuración → Evidencias</stro
 <h2 id="evidence-and-reports">Evidence and reports</h2>
 <p>For standalone captures, open <strong>Panel de capturas</strong> (capture panel). You can
 create a capture, preview it, and open the image or its folder without creating
-a document. By default, captures are saved in <code>Documents\TestTrace\Capturas</code>;
+a document. By default, captures are saved in <code>Documents\CaptoTest\Capturas</code>;
 change the folder in <strong>Configuración → Evidencias</strong> (Settings → Evidence).
 The panel shows PNG files in that folder; images saved elsewhere will not appear.
 Select one or more images and click <strong>Crear documento</strong> to create a test case,
@@ -215,11 +214,10 @@ To compare two images of the same size, select them with Ctrl and click
 <strong>Comparar dos capturas</strong> (compare two captures). The result highlights
 different pixels in red and shows their percentage. You can save the result
 without changing the original files.
-In the development version, choose <strong>Editar manual</strong> in the preview, or select an image in the panel and
+Choose <strong>Editar manual</strong> in the preview, or select an image in the panel and
 click <strong>Editar captura</strong>. Save the edit under a new name to preserve the original.
 The editor supports circles, rectangles, arrows, text, cropping, blurring, and
-undo. Voice editing has been removed from the development version; the v1.0.0
-release still displays it as experimental.</p>
+undo. Voice image editing has been removed.</p>
 <p>To edit captures in a run, select <code>manual</code> under <strong>Configuración →
 Evidencias → Edición de capturas</strong> (Settings → Evidence → Capture editing).
 <code>none</code> does not open the editor; the legacy <code>voice</code> value opens the manual editor.
@@ -237,7 +235,7 @@ notice remains available and an error is shown in the microphone card.
 Recognition is ignored during the announcement and for one second afterward
 to prevent the app's own voice from being entered as a description.</p>
 <p>Each run is saved in its own folder, by default under
-<code>Documents\TestTrace\Evidencias</code>, using the pattern <code>{name}_{date}_{time}</code>, for
+<code>Documents\CaptoTest\Evidencias</code>, using the pattern <code>{name}_{date}_{time}</code>, for
 example <code>Renewal_2026-12-03_17-35-47</code>. Reports are named after the case:
 <code>Renewal.docx</code>, <code>Renewal.pdf</code>, and <code>Renewal.html</code>. Characters that Windows does
 not allow are replaced with <code>_</code>, and a numeric suffix is added to the folder if
@@ -312,14 +310,13 @@ separate phrases with commas. The groups are <code>start</code>, <code>case</cod
 without restarting the microphone. Changing aliases does not change the model
 language: select it in the profile and restart CaptoTest.</p>
 <h2 id="configuration">Configuration</h2>
-<p>For a fresh installation from source, the profile is stored in
+<p>For a fresh installation, the profile is stored in
 <code>%LOCALAPPDATA%\CaptoTest\config.json</code>, evidence in
 <code>Documents\CaptoTest\Evidencias</code>, and screenshots in <code>Documents\CaptoTest\Capturas</code>.
 Existing folders from the previous version are still used without moving or copying
 files; user-configured paths are also preserved. If both configuration folders
 exist, the app reports the conflict and stops instead of choosing or overwriting
-data without permission. The old v1.0.0 release uses
-<code>%LOCALAPPDATA%\TestTrace\config.json</code>.
+data without permission.
 If the old folders have already been renamed to <code>CaptoTest</code>, the app recognizes
 old session paths and folder and footer-image settings without changing notes or
 other custom paths.
@@ -418,13 +415,11 @@ buttons still work. The ZIP includes the models and needs no additional download
 configured under <strong>Evidencias</strong>; check where the image was saved.</p>
 <p><strong>Invalid configuration?</strong> Keep the <code>config.invalid-*</code> and
 <code>config.last-good.json</code> backups; remove private information before sharing.
-The existing release may require manual recovery if both copies fail. A fix for
-compatible duplicate configuration keys is in development and not yet in the
-published ZIP.</p>
+Manual recovery may be required if both copies fail.</p>
 <p><strong>Where do I report a bug?</strong> Use the <a href="https://github.com/jessi0540/CaptoTest/issues/new/choose">bug form</a>.
 Remove sensitive information from screenshots and logs before attaching them.</p>
 <h2 id="powershell-cli">PowerShell CLI</h2>
-<p>In release v1.0.0 use <code>.\TestTrace-CLI.exe --help</code>. From source use
+<p>In release v1.0.0 use <code>.\CaptoTest-CLI.exe --help</code>. From source use
 <code>poetry run captotest</code>:</p>
 <pre><code class="language-powershell">poetry run captotest start --type case --name &quot;Policy renewal&quot;
 poetry run captotest capture --description &quot;Renewal data&quot;
@@ -459,8 +454,7 @@ Compress-Archive -Path dist\CaptoTest-Windows\* -DestinationPath dist\CaptoTest-
 using the package receive the pre-rendered SVGs and do not need Java. For
 development, <code>poetry install</code> and <code>poetry run captotest</code> are enough, with no
 virtual environment to activate. <code>poetry run testtrace</code> remains available for
-existing scripts. The development ZIP includes <code>CaptoTest.exe</code> and
-<code>CaptoTest-CLI.exe</code>; release v1.0.0 retains its original names.</p>
+existing scripts. The ZIP includes <code>CaptoTest.exe</code> and <code>CaptoTest-CLI.exe</code>.</p>
 <h2 id="architecture">Architecture</h2>
 <p>The Tkinter interface and CLI share <code>captotest/storage.py</code> for sessions and
 settings. <code>captotest/reports.py</code> generates Word, PDF, and HTML; <code>voice.py</code> uses

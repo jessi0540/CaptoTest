@@ -4,8 +4,6 @@
 
 CaptoTest es una herramienta local para documentar pruebas de software con
 capturas de pantalla, descripciones por voz y reportes listos para compartir.
-La release v1.0.0 conserva su nombre anterior en la interfaz y los archivos.
-Las funciones descritas como versión en desarrollo aún no están en esa descarga.
 
 ## Contenido
 
@@ -19,11 +17,11 @@ Las funciones descritas como versión en desarrollo aún no están en esa descar
 
 ## Primeros pasos
 
-1. Descomprime `TestTrace-Windows.zip` y abre `TestTrace.exe` con doble clic.
+1. Descomprime `CaptoTest-Windows.zip` y abre `CaptoTest.exe` con doble clic.
    No necesitas instalar Python ni Poetry.
 2. En el menú **Archivo**, pulsa **Probar mi primera captura**, escribe el número de monitor y abre la
    carpeta indicada. Esta captura es de prueba y no pertenece a una ejecución.
-   Se guarda en `Documentos\TestTrace\Evidencias\Capturas de prueba`, salvo que
+   Se guarda en `Documentos\CaptoTest\Evidencias\Capturas de prueba`, salvo que
    hayas configurado otra carpeta.
 3. Pulsa **Iniciar ejecución**, elige caso de prueba, defecto o documento
    general y escribe el nombre. El documento general no requiere un resultado
@@ -35,8 +33,9 @@ Las funciones descritas como versión en desarrollo aún no están en esa descar
 El botón **Ayuda** abre este manual desde la carpeta instalada y sigue
 funcionando si mueves la carpeta descomprimida a otra ubicación.
 
-En **Configuración → Perfil → Idioma / Language** puedes elegir español o
-inglés para los comandos de voz, el JSON, la ayuda y los reportes. Guarda y
+En el primer inicio puedes elegir español o inglés. En
+**Configuración → Perfil → Idioma / Language** puedes cambiarlo para
+los comandos de voz, el JSON, la ayuda y los reportes. Guarda y
 reinicia la aplicación; los alias personalizados se conservan por idioma.
 La traducción de la interfaz y de la CLI al inglés todavía no está completa.
 
@@ -71,7 +70,7 @@ la captura de prueba se guarda para futuras capturas; puedes cambiarlo en
 
 Para capturas independientes, abre **Panel de capturas**. Ahí puedes crear una
 captura, ver una vista previa y abrir la imagen o su carpeta sin crear un
-documento. Por defecto se guardan en `Documentos\TestTrace\Capturas`; cambia
+documento. Por defecto se guardan en `Documentos\CaptoTest\Capturas`; cambia
 la carpeta en **Configuración → Evidencias**. El panel muestra los PNG de esa
 carpeta; si eliges guardar una imagen en otra ubicación, no aparecerá allí.
 Selecciona una o varias imágenes y pulsa **Crear documento** para generar un
@@ -82,11 +81,10 @@ leer la carpeta, muestra el número de imágenes y mantiene la selección existe
 Para comparar dos imágenes de igual tamaño, selecciónalas con Ctrl y pulsa
 **Comparar dos capturas**. El resultado resalta en rojo los píxeles distintos
 e indica su porcentaje; puedes guardarlo sin modificar los originales.
-En la versión en desarrollo, en la vista previa elige **Editar manual**; en el panel selecciona una imagen y
+En la vista previa elige **Editar manual**; en el panel selecciona una imagen y
 pulsa **Editar captura**. Guarda la edición con un nombre nuevo: no se sobrescribe
 la imagen original. El editor permite círculos, rectángulos, flechas, texto,
-recorte, desenfoque y deshacer. La edición por voz se retiró de la versión en
-desarrollo; la release v1.0.0 aún la muestra como experimental.
+recorte, desenfoque y deshacer. La edición por voz se retiró.
 
 Para editar capturas de una ejecución, selecciona `manual` en
 **Configuración → Evidencias → Edición de capturas**. `none` no abre el editor.
@@ -107,7 +105,7 @@ Durante el aviso y el segundo posterior se ignora el reconocimiento para
 evitar que la propia voz del programa se escriba como descripción.
 
 Cada ejecución se guarda en su propia carpeta, por defecto en
-`Documentos\TestTrace\Evidencias`, con el patrón `{name}_{date}_{time}`. Por
+`Documentos\CaptoTest\Evidencias`, con el patrón `{name}_{date}_{time}`. Por
 ejemplo: `Renovación_2026-12-03_17-35-47`. Los reportes llevan el nombre del
 caso: `Renovación.docx`, `Renovación.pdf` y `Renovación.html`. Los caracteres no
 permitidos en Windows se sustituyen por `_`, y si dos ejecuciones empiezan en el
@@ -195,14 +193,13 @@ CaptoTest.
 
 ## Configuración
 
-En una instalación nueva desde el código el perfil está en
+En una instalación nueva el perfil está en
 `%LOCALAPPDATA%\CaptoTest\config.json`, las evidencias en
 `Documentos\CaptoTest\Evidencias` y las capturas en `Documentos\CaptoTest\Capturas`.
 Si existen carpetas de la versión anterior, se siguen usando sin mover ni duplicar
 archivos; las rutas configuradas por la persona también se conservan. Si existen
 ambas carpetas de configuración, la aplicación avisa y se detiene para evitar
-escoger o sobrescribir datos sin autorización. La release v1.0.0 anterior usa
-`%LOCALAPPDATA%\TestTrace\config.json`.
+escoger o sobrescribir datos sin autorización.
 Si las carpetas anteriores ya se han renombrado a `CaptoTest`, la aplicación
 reconoce las rutas antiguas de sesiones y de las opciones de carpetas e imagen
 del pie, sin modificar las notas ni otras rutas personalizadas.
@@ -253,16 +250,14 @@ configurada en **Evidencias**; revisa dónde guardaste el archivo.
 
 **¿La configuración es inválida?** Conserva las copias `config.invalid-*` y
 `config.last-good.json`; no compartas esos archivos sin retirar datos privados.
-La release anterior puede requerir reparación manual si ambas copias fallan.
-La corrección para configuraciones con claves duplicadas compatibles está en
-desarrollo y todavía no forma parte del ZIP publicado.
+Puede requerirse reparación manual si ambas copias fallan.
 
 **¿Dónde informo un error?** Usa el [formulario de bug](https://github.com/jessi0540/CaptoTest/issues/new/choose).
 Quita datos sensibles de capturas y registros antes de adjuntarlos.
 
 ## CLI de PowerShell
 
-En la release v1.0.0 usa `.\TestTrace-CLI.exe --help`. Desde el código usa
+En la release v1.0.0 usa `.\CaptoTest-CLI.exe --help`. Desde el código usa
 `poetry run captotest`:
 
 ```powershell
@@ -306,8 +301,7 @@ El renderizado de diagramas requiere Java y el JAR local de PlantUML 1.2024.8.
 Quien usa el paquete recibe los SVG ya generados y no necesita Java. En
 desarrollo basta `poetry install` y `poetry run captotest`, sin activar un
 entorno virtual. `poetry run testtrace` sigue disponible para scripts anteriores.
-El ZIP generado en desarrollo incluye `CaptoTest.exe` y `CaptoTest-CLI.exe`.
-La release v1.0.0 conserva sus nombres originales.
+El ZIP incluye `CaptoTest.exe` y `CaptoTest-CLI.exe`.
 
 ## Arquitectura
 

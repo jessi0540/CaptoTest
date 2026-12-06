@@ -13,17 +13,15 @@ documenta defectos y genera reportes desde Windows.
 
 ![Reporte generado por CaptoTest con datos ficticios](docs/manual/assets/report-preview.png)
 
-> La imagen muestra un reporte generado con el código actual. La descarga
-> estable v1.0.0 todavía conserva la marca anterior en el ZIP y la interfaz;
-> la renovación visual aún no se ha publicado como descarga.
+> La imagen muestra un reporte generado con datos ficticios.
 
 ## Tres formas de usarlo
 
 1. **Capturas:** toma, guarda, consulta y compara capturas independientes.
 2. **Pruebas:** inicia una ejecución, registra evidencias y hallazgos, y crea
    casos o defectos.
-3. **Documentos:** genera Word, PDF y HTML desde una ejecución; también puedes
-   crear un documento Word en blanco desde la descarga actual.
+3. **Documentos:** genera Word, PDF y HTML desde una ejecución o con capturas
+   seleccionadas en el panel.
 
 [Ver el reporte de ejemplo interactivo](https://jessi0540.github.io/CaptoTest/assets/demo-report.html) ·
 [Ejemplo Word](examples/CaptoTest-reports/caso-renovacion.docx) ·
@@ -36,9 +34,8 @@ opcional; no necesitas instalar Python, Poetry, Java ni Word para generar los
 reportes. Necesitas internet para descargar el ZIP; el paquete incluye la ayuda
 y los modelos de voz en español e inglés.
 
-1. Descarga el archivo ZIP desde [Releases](https://github.com/jessi0540/CaptoTest/releases/latest).
-2. Descomprime **todo** el ZIP y abre con doble clic el ejecutable principal,
-   no el que termina en `-CLI`.
+1. Descarga `CaptoTest-Windows.zip` desde [Releases](https://github.com/jessi0540/CaptoTest/releases/latest).
+2. Descomprime **todo** el ZIP y abre `CaptoTest.exe` con doble clic.
 3. Usa **Archivo → Probar mi primera captura**, indica el monitor y revisa la
    ubicación mostrada. También puedes abrir **Panel de capturas**.
 4. Para evidencia de pruebas, pulsa **Iniciar ejecución**, captura y elige
@@ -49,11 +46,9 @@ ejecuciones y configuración. Consulta las rutas concretas en la
 [documentación](https://jessi0540.github.io/CaptoTest/es/index.html#configuracion)
 y cambia las opciones en **Configuración**.
 El procesamiento de voz es local y no se guarda el audio; el micrófono se inicia
-al abrir la app y puede detenerse. La traducción completa de la interfaz y la
-CLI al inglés, los atajos globales y el cambio de marca dentro de la app aún no
-están en la release. La edición por voz de esa release es experimental y no se
-garantiza su funcionamiento; usa el editor manual. La validación en escritorio
-físico, con micrófono y múltiples monitores, sigue pendiente.
+al abrir la app y puede detenerse. La interfaz y la CLI aún no están completamente traducidas al inglés. La
+edición de imágenes es manual; la edición por voz se ha retirado. La validación
+en escritorio físico, con micrófono y múltiples monitores, sigue pendiente.
 
 La CLI incluida puede mostrar sus opciones con `--help`. Consulta
 [instalación, configuración y solución de problemas](https://jessi0540.github.io/CaptoTest/es/index.html).
