@@ -134,7 +134,7 @@
                     <div class="col-md-9" role="main">
 
 <h1 id="manual-de-captotest">Manual de CaptoTest</h1>
-<p><em>Español | <a href="../en/index.html">English</a>.</em> <strong>Por JEB</strong></p>
+<p><em>Español | <a href="../en/index.html">English</a>.</em></p>
 <p>CaptoTest es una herramienta local para documentar pruebas de software con
 capturas de pantalla, descripciones por voz y reportes listos para compartir.</p>
 <h2 id="contenido">Contenido</h2>
@@ -163,12 +163,19 @@ capturas de pantalla, descripciones por voz y reportes listos para compartir.</p
    reportes.</li>
 </ol>
 <p>El botón <strong>Ayuda</strong> abre este manual desde la carpeta instalada y sigue
-funcionando si mueves la carpeta descomprimida a otra ubicación.</p>
+funcionando si mueves la carpeta descomprimida a otra ubicación.
+En el manual, el botón <strong>Tema</strong> alterna entre automático, claro y oscuro.</p>
 <p>En el primer inicio puedes elegir español o inglés. En
 <strong>Configuración → Perfil → Idioma / Language</strong> puedes cambiarlo para
 los comandos de voz, el JSON, la ayuda y los reportes. Guarda y
 reinicia la aplicación; los alias personalizados se conservan por idioma.
-La traducción de la interfaz y de la CLI al inglés todavía no está completa.</p>
+La traducción de la interfaz y de la CLI al inglés todavía no está completa.
+En el código actual, <strong>Configuración → Perfil → Tema de la aplicación</strong> ofrece
+<strong>Automático</strong>, <strong>Claro</strong> y <strong>Oscuro</strong>. Automático sigue la apariencia de
+aplicaciones de Windows y la opción se conserva entre sesiones. Esta mejora
+puede no estar disponible en la descarga publicada.</p>
+<p>En el código actual, <strong>Ayuda → Acerca de CaptoTest</strong> reúne los créditos y
+enlaces al repositorio, contribuciones y apoyo al desarrollo.</p>
 <h3 id="elige-que-quieres-hacer">Elige qué quieres hacer</h3>
 <ul>
 <li><strong>Ejecución de pruebas</strong>. Registra casos, defectos y evidencias, y exporta reportes.</li>
@@ -264,7 +271,9 @@ reportes») y se aplican a Word, PDF y HTML. Tokens disponibles: <code>{title}</
 <code>{executor}</code>, <code>{date}</code> y <code>{result}</code>. Word y PDF añaden además el número de página.
 También puedes elegir un PNG para mostrarlo junto al texto del pie. La imagen
 queda incrustada en cada reporte; conserva el PNG original para crear reportes
-nuevos. Si falta o no es un PNG válido, se informa el error al exportar.</p>
+nuevos. Si falta o no es un PNG válido, se informa el error al exportar.
+El pie predeterminado para instalaciones nuevas es <code>CaptoTest | {project}</code>;
+los pies configurados anteriormente se conservan y pueden cambiarse aquí.</p>
 <h2 id="microfono-y-voz">Micrófono y voz</h2>
 <p>Al abrir la aplicación, el micrófono y el reconocimiento local se inician solos.
 Con <strong>Activar / detener micrófono</strong> puedes pararlos o reanudarlos. El audio se
@@ -359,6 +368,10 @@ emergentes y un editor JSON que valida antes de guardar.</p>
 <tr>
 <td><code>tema_reporte</code></td>
 <td><code>automatico</code>, <code>claro</code> u <code>oscuro</code> para el reporte HTML</td>
+</tr>
+<tr>
+<td><code>tema_interfaz</code></td>
+<td><code>automatico</code>, <code>claro</code> u <code>oscuro</code> para las ventanas de escritorio</td>
 </tr>
 <tr>
 <td><code>idioma</code></td>

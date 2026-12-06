@@ -134,7 +134,7 @@
                     <div class="col-md-9" role="main">
 
 <h1 id="captotest-manual">CaptoTest Manual</h1>
-<p><em><a href="../es/index.html">Español</a> | English.</em> <strong>By JEB</strong></p>
+<p><em><a href="../es/index.html">Español</a> | English.</em></p>
 <p>CaptoTest is a local tool for documenting software tests with screenshots,
 voice-dictated notes, and reports that are ready to share. The app interface
 and CLI are not yet fully translated into English.</p>
@@ -152,26 +152,32 @@ and CLI are not yet fully translated into English.</p>
 <ol>
 <li>Unzip <code>CaptoTest-Windows.zip</code> and double-click <code>CaptoTest.exe</code>. You do not
    need to install Python or Poetry.</li>
-<li>From the <strong>Archivo</strong> menu, choose <strong>Probar mi primera captura</strong> ("Try my first capture"), enter a monitor
+<li>From the <strong>File</strong> menu, choose <strong>Try my first screenshot</strong>, enter a monitor
    number, and open the folder it shows. This is a sample capture that does not
    belong to a run. It is saved under
    <code>Documents\CaptoTest\Evidencias\Capturas de prueba</code> unless you configured
    another folder.</li>
-<li>Click <strong>Iniciar ejecución</strong> ("Start run"), choose test case, defect, or
+<li>Click <strong>Start run</strong>, choose test case, defect, or
    general document, and type the name. A general document does not require a
    test result and also supports the configurable footer.</li>
-<li>Use <strong>Capturar pantalla</strong> ("Capture screen") or <strong>Marcar hallazgo</strong> ("Mark
-   finding") as many times as needed.</li>
-<li>Click <strong>Finalizar y revisar</strong> ("Finish and review"), edit the notes, choose the
+<li>Use <strong>Capture screen</strong> or <strong>Mark finding</strong> as many times as needed.</li>
+<li>Click <strong>Finish and review</strong>, edit the notes, choose the
    result, and create the reports.</li>
 </ol>
-<p>The <strong>Ayuda</strong> ("Help") button opens this manual from the installed folder and
-keeps working if you move the unzipped folder somewhere else.</p>
+<p>The <strong>Help</strong> button opens this manual from the installed folder and
+keeps working if you move the unzipped folder somewhere else.
+In the manual, the <strong>Theme</strong> button cycles through system, light, and dark.</p>
 <p>Choose Spanish or English at first launch; change it under
-<strong>Configuración → Perfil → Idioma / Language</strong>.
+<strong>Settings → Profile → Idioma / Language</strong>.
 This changes voice commands, JSON keys, help, and reports. Save and restart
 the application; customized aliases are preserved separately for each language.
-The interface and CLI still contain Spanish text.</p>
+The interface and CLI still contain Spanish text.
+In the current source, <strong>Settings → Profile → Application theme</strong> offers
+<strong>System</strong>, <strong>Light</strong>, and <strong>Dark</strong>. System follows the Windows app appearance
+and the choice persists across launches. This improvement may not be available
+in the published download.</p>
+<p>In the current source, <strong>Help → About CaptoTest</strong> contains credits and links
+to the repository, contributions, and support for development.</p>
 <h3 id="choose-a-task">Choose a task</h3>
 <ul>
 <li><strong>Ejecución de pruebas</strong>. Record test cases, defects, and evidence, and export reports.</li>
@@ -270,7 +276,9 @@ reportes" button). They apply to Word, PDF, and HTML. Available tokens:
 <code>{executor}</code>, <code>{date}</code>, and <code>{result}</code>. Word and PDF also add the page number.
 You can also select a PNG to display alongside the footer text. The image is
 embedded in each report; keep the original PNG to create new reports. Export
-reports an error if the file is missing or is not a valid PNG.</p>
+reports an error if the file is missing or is not a valid PNG.
+For new installations, the default footer is <code>CaptoTest | {project}</code>. Existing
+configured footers are preserved and can be changed here.</p>
 <h2 id="microphone-and-voice">Microphone and voice</h2>
 <p>When the app opens, the microphone and local recognition start by themselves.
 Use <strong>Activar / detener micrófono</strong> to stop or resume them. Audio is processed
@@ -366,6 +374,10 @@ before saving.</p>
 <tr>
 <td><code>report_theme</code></td>
 <td><code>auto</code>, <code>light</code>, or <code>dark</code> for the HTML report</td>
+</tr>
+<tr>
+<td><code>ui_theme</code></td>
+<td><code>auto</code>, <code>light</code>, or <code>dark</code> for desktop windows</td>
 </tr>
 <tr>
 <td><code>language</code></td>

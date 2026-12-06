@@ -1,6 +1,6 @@
 # Manual de CaptoTest
 
-*Español | [English](../en/index.md).* **Por JEB**
+*Español | [English](../en/index.md).*
 
 CaptoTest es una herramienta local para documentar pruebas de software con
 capturas de pantalla, descripciones por voz y reportes listos para compartir.
@@ -32,12 +32,20 @@ capturas de pantalla, descripciones por voz y reportes listos para compartir.
 
 El botón **Ayuda** abre este manual desde la carpeta instalada y sigue
 funcionando si mueves la carpeta descomprimida a otra ubicación.
+En el manual, el botón **Tema** alterna entre automático, claro y oscuro.
 
 En el primer inicio puedes elegir español o inglés. En
 **Configuración → Perfil → Idioma / Language** puedes cambiarlo para
 los comandos de voz, el JSON, la ayuda y los reportes. Guarda y
 reinicia la aplicación; los alias personalizados se conservan por idioma.
 La traducción de la interfaz y de la CLI al inglés todavía no está completa.
+En el código actual, **Configuración → Perfil → Tema de la aplicación** ofrece
+**Automático**, **Claro** y **Oscuro**. Automático sigue la apariencia de
+aplicaciones de Windows y la opción se conserva entre sesiones. Esta mejora
+puede no estar disponible en la descarga publicada.
+
+En el código actual, **Ayuda → Acerca de CaptoTest** reúne los créditos y
+enlaces al repositorio, contribuciones y apoyo al desarrollo.
 
 ### Elige qué quieres hacer
 
@@ -147,6 +155,8 @@ reportes») y se aplican a Word, PDF y HTML. Tokens disponibles: `{title}`,
 También puedes elegir un PNG para mostrarlo junto al texto del pie. La imagen
 queda incrustada en cada reporte; conserva el PNG original para crear reportes
 nuevos. Si falta o no es un PNG válido, se informa el error al exportar.
+El pie predeterminado para instalaciones nuevas es `CaptoTest | {project}`;
+los pies configurados anteriormente se conservan y pueden cambiarse aquí.
 
 ## Micrófono y voz
 
@@ -218,6 +228,7 @@ emergentes y un editor JSON que valida antes de guardar.
 | `encabezado_reporte`, `pie_reporte` | Encabezado y pie de los reportes |
 | `imagen_pie_reporte` | PNG opcional junto al texto del pie |
 | `tema_reporte` | `automatico`, `claro` u `oscuro` para el reporte HTML |
+| `tema_interfaz` | `automatico`, `claro` u `oscuro` para las ventanas de escritorio |
 | `idioma` | `es` o `en`; cambia las claves JSON y el modelo de voz |
 | `descripciones_captura` | Solicita descripciones en modo guiado si es `true` |
 | `modo_edicion_captura` | `ninguno` o `manual`; el valor antiguo `voz` abre el editor manual |

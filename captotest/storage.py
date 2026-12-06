@@ -226,6 +226,8 @@ def validate_config(value: dict) -> None:
         raise ValueError("El idioma debe ser es o en.")
     if value.get("report_theme", "auto") not in ("auto", "light", "dark"):
         raise ValueError("El tema del reporte debe ser auto, light o dark.")
+    if value.get("ui_theme", "auto") not in ("auto", "light", "dark"):
+        raise ValueError("El tema de la interfaz debe ser auto, light o dark.")
     if not isinstance(value.get("capture_descriptions", True), bool):
         raise ValueError("La opción de descripciones debe ser verdadera o falsa.")
     if value.get("capture_edit_mode", "none") not in ("none", "manual", "voice"):
