@@ -395,9 +395,7 @@ informa del conflicto. Evita volver a abrir ejecutables antiguos.</p>
 <h2 id="solucion-de-problemas-y-preguntas-frecuentes">Solución de problemas y preguntas frecuentes</h2>
 <p><strong>¿Necesito Python o Word?</strong> No para usar el ZIP ni generar reportes. Necesitas
 una aplicación compatible para abrir o editar archivos Word.</p>
-<p><strong>¿No funciona el micrófono?</strong> Comprueba permisos de Windows y dispositivo de
-entrada; puedes seguir usando los botones. Los modelos incluidos no requieren
-descarga adicional en el ZIP.</p>
+<p><strong>¿No funciona el micrófono?</strong> Consulta <a href="#solucion-de-problemas-del-microfono-en-windows">Solución de problemas del micrófono en Windows</a>.</p>
 <p><strong>¿No aparece una captura en el panel?</strong> El panel muestra los PNG de la carpeta
 configurada en <strong>Evidencias</strong>; revisa dónde guardaste el archivo.</p>
 <p><strong>¿La configuración es inválida?</strong> Conserva las copias <code>config.invalid-*</code> y
@@ -407,6 +405,36 @@ La corrección para configuraciones con claves duplicadas compatibles está en
 desarrollo y todavía no forma parte del ZIP publicado.</p>
 <p><strong>¿Dónde informo un error?</strong> Usa el <a href="https://github.com/jessi0540/CaptoTest/issues/new/choose">formulario de bug</a>.
 Quita datos sensibles de capturas y registros antes de adjuntarlos.</p>
+<h3 id="solucion-de-problemas-del-microfono-en-windows">Solución de problemas del micrófono en Windows</h3>
+<ol>
+<li>
+<p>Comprueba los permisos del micrófono según tu versión de Windows.</p>
+<ul>
+<li><strong>Windows 10:</strong> Ve a <strong>Inicio → Configuración → Privacidad → Micrófono</strong>.
+  Usa <strong>Cambiar</strong> para activar el acceso en este dispositivo, permite que las
+  aplicaciones usen el micrófono y activa <strong>Permitir que las aplicaciones de
+  escritorio accedan al micrófono</strong>.</li>
+<li><strong>Windows 11:</strong> Ve a <strong>Inicio → Configuración → Privacidad y seguridad →
+  Micrófono</strong>. Activa <strong>Acceso al micrófono</strong>, permite que las aplicaciones
+  usen el micrófono y activa <strong>Permitir que las aplicaciones de escritorio
+  tengan acceso al micrófono</strong>.</li>
+</ul>
+<p>Windows usa un interruptor común para las aplicaciones de escritorio como
+CaptoTest.</p>
+</li>
+<li>
+<p>En <strong>Configuración → Sistema → Sonido → Entrada</strong>, comprueba que esté seleccionado
+   el micrófono que quieres usar. En Windows 10, usa <strong>Elegir el dispositivo de
+   entrada</strong>. En Windows 11, usa <strong>Elija un dispositivo para hablar o grabar</strong>.</p>
+</li>
+<li>Cierra y vuelve a abrir CaptoTest (<strong>TestTrace</strong> en la versión v1.0.0) para que
+   vuelva a intentar usar la entrada. En la tarjeta <strong>Voz</strong>, pulsa <strong>Probar
+   micrófono</strong>. Di una frase corta en el idioma de voz configurado y comprueba si
+   el texto reconocido aparece en la tarjeta. Si la voz no está disponible,
+   puedes seguir usando los botones de la aplicación.</li>
+</ol>
+<p>Consulta el soporte de Microsoft para los <a href="https://support.microsoft.com/es-es/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows">permisos del micrófono</a>
+y la <a href="https://support.microsoft.com/es-es/windows/hardware/drivers/fix-microphone-problems">solución de problemas del dispositivo de entrada</a>.</p>
 <h2 id="cli-de-powershell">CLI de PowerShell</h2>
 <p>En la release v1.0.0 usa <code>.\TestTrace-CLI.exe --help</code>. Desde el código usa
 <code>poetry run captotest</code>:</p>

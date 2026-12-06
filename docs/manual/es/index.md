@@ -234,9 +234,7 @@ informa del conflicto. Evita volver a abrir ejecutables antiguos.
 **¿Necesito Python o Word?** No para usar el ZIP ni generar reportes. Necesitas
 una aplicación compatible para abrir o editar archivos Word.
 
-**¿No funciona el micrófono?** Comprueba permisos de Windows y dispositivo de
-entrada; puedes seguir usando los botones. Los modelos incluidos no requieren
-descarga adicional en el ZIP.
+**¿No funciona el micrófono?** Consulta [Solución de problemas del micrófono en Windows](#solucion-de-problemas-del-microfono-en-windows).
 
 **¿No aparece una captura en el panel?** El panel muestra los PNG de la carpeta
 configurada en **Evidencias**; revisa dónde guardaste el archivo.
@@ -249,6 +247,33 @@ desarrollo y todavía no forma parte del ZIP publicado.
 
 **¿Dónde informo un error?** Usa el [formulario de bug](https://github.com/jessi0540/CaptoTest/issues/new/choose).
 Quita datos sensibles de capturas y registros antes de adjuntarlos.
+
+### Solución de problemas del micrófono en Windows
+
+1. Comprueba los permisos del micrófono según tu versión de Windows.
+    - **Windows 10:** Ve a **Inicio → Configuración → Privacidad → Micrófono**.
+      Usa **Cambiar** para activar el acceso en este dispositivo, permite que las
+      aplicaciones usen el micrófono y activa **Permitir que las aplicaciones de
+      escritorio accedan al micrófono**.
+    - **Windows 11:** Ve a **Inicio → Configuración → Privacidad y seguridad →
+      Micrófono**. Activa **Acceso al micrófono**, permite que las aplicaciones
+      usen el micrófono y activa **Permitir que las aplicaciones de escritorio
+      tengan acceso al micrófono**.
+
+    Windows usa un interruptor común para las aplicaciones de escritorio como
+    CaptoTest.
+
+2. En **Configuración → Sistema → Sonido → Entrada**, comprueba que esté seleccionado
+   el micrófono que quieres usar. En Windows 10, usa **Elegir el dispositivo de
+   entrada**. En Windows 11, usa **Elija un dispositivo para hablar o grabar**.
+3. Cierra y vuelve a abrir CaptoTest (**TestTrace** en la versión v1.0.0) para que
+   vuelva a intentar usar la entrada. En la tarjeta **Voz**, pulsa **Probar
+   micrófono**. Di una frase corta en el idioma de voz configurado y comprueba si
+   el texto reconocido aparece en la tarjeta. Si la voz no está disponible,
+   puedes seguir usando los botones de la aplicación.
+
+Consulta el soporte de Microsoft para los [permisos del micrófono](https://support.microsoft.com/es-es/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows)
+y la [solución de problemas del dispositivo de entrada](https://support.microsoft.com/es-es/windows/hardware/drivers/fix-microphone-problems).
 
 ## CLI de PowerShell
 

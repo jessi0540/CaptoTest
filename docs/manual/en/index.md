@@ -242,8 +242,7 @@ reopening older executables.
 **Do I need Python or Word?** Not to use the ZIP or generate reports. Use a
 compatible application to open or edit Word files.
 
-**Microphone not working?** Check Windows permissions and the input device; the
-buttons still work. The ZIP includes the models and needs no additional download.
+**Microphone not working?** See [Windows microphone troubleshooting](#windows-microphone-troubleshooting).
 
 **Capture missing from the panel?** The panel lists PNG files in the folder
 configured under **Evidencias**; check where the image was saved.
@@ -256,6 +255,30 @@ published ZIP.
 
 **Where do I report a bug?** Use the [bug form](https://github.com/jessi0540/CaptoTest/issues/new/choose).
 Remove sensitive information from screenshots and logs before attaching them.
+
+### Windows microphone troubleshooting
+
+1. Check microphone permissions for your version of Windows.
+    - **Windows 10:** Go to **Start → Settings → Privacy → Microphone**. Use
+      **Change** to enable access for this device, allow apps to use the microphone,
+      and turn on **Allow desktop apps to access your microphone**.
+    - **Windows 11:** Go to **Start → Settings → Privacy & security → Microphone**.
+      Turn on **Microphone access**, let apps use the microphone, and turn on
+      **Let desktop apps access your microphone**.
+
+    Windows uses a shared switch for desktop apps such as CaptoTest.
+
+2. In **Settings → System → Sound → Input**, check that the intended microphone
+   is selected. On Windows 10, use **Choose your input device**. On Windows 11,
+   use **Choose a device for speaking or recording**.
+3. Close and reopen CaptoTest (**TestTrace** in v1.0.0) so it tries the input again.
+   In the **Voz** (Voice) card, click **Probar micrófono** (Test microphone).
+   Say a short phrase in the configured voice language and check whether the
+   recognized text appears in the card. You can still use the app's buttons if
+   voice is unavailable.
+
+See Microsoft Support for [microphone permissions](https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows)
+and [input device troubleshooting](https://support.microsoft.com/en-us/windows/hardware/drivers/fix-microphone-problems).
 
 ## PowerShell CLI
 
