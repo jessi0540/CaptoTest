@@ -1,108 +1,84 @@
-# JEB TestTrace
+# CaptoTest
 
-*English. [Versión en español](README.md).*
+[Español](README.md) | **English** · By JEB
 
-A local tool for documenting software tests. **by JEB**
+[![Windows CI](https://github.com/jessi0540/CaptoTest/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/jessi0540/CaptoTest/actions/workflows/windows.yml)
 
-The app interface, voice commands, and reports are in Spanish; the documentation
-is available in both languages.
+Screenshots and test evidence for QA teams. Record test cases, document bugs,
+and generate reports on Windows.
 
-[Download for Windows](https://github.com/jessi0540/TestTrace/releases/latest) · [HTML manual](https://jessi0540.github.io/TestTrace/) · [GitHub guide](docs/manual/en/index.md) · [MIT license](LICENSE)
+[Download for Windows](https://github.com/jessi0540/CaptoTest/releases/latest) ·
+[Documentation](https://jessi0540.github.io/CaptoTest/) ·
+[Report a bug](https://github.com/jessi0540/CaptoTest/issues/new/choose)
 
-To support the project: [contribute via PayPal](https://www.paypal.com/donate/?business=jessi0540%40gmail.com).
+![Real version 1.0.0 window, still labelled TestTrace](docs/manual/assets/release-app.png)
 
-## What you need installed
+> **Rename in progress.** CaptoTest is the new public name. The current v1.0.0
+> download still uses **TestTrace** in its interface, ZIP, user files, and
+> commands. You do not need to rename them.
 
-| If you want to… | You need | You do not need |
-|---|---|---|
-| **Use TestTrace** (release ZIP) | 64-bit Windows 10/11, a monitor and, for dictation, a microphone | Python, Poetry, Java, or internet. The Spanish voice model is included |
-| **Run it from source** | Windows 10/11, [Git](https://git-scm.com/download/win), Python 3.10–3.12, and Poetry 1.8.5 | Activating a virtual environment |
-| **Rebuild the documentation** | The above plus Java and the PlantUML 1.2024.8 JAR | — |
+## Three ways to use it
 
-## I want to use TestTrace
+1. **Screenshots:** take, save, browse, and compare standalone captures.
+2. **Testing:** start a run, record evidence and findings, and create cases or
+   defects.
+3. **Documents:** generate Word, PDF, and HTML from a run; the current download
+   can also create a blank Word document.
 
-The project is still in development. The included interface and voice model
-work in Spanish; complete English support, the screenshot editor, and cursor
-and click highlighting are still planned.
+![Preview of a generated HTML report with fictional data](docs/manual/assets/report-preview.png)
 
-### Choose a task
+[View the interactive sample report](https://jessi0540.github.io/CaptoTest/assets/demo-report.html) ·
+[Sample Word](examples/TestTrace-reports/caso-renovacion.docx) ·
+[Sample PDF](examples/TestTrace-reports/caso-renovacion.pdf)
 
-- **Ejecución de pruebas**. Record test cases, defects, and evidence, and export reports.
-- **Modo captura**. Choose a monitor, preview the image, then save it as a PNG or discard it.
-- **Crear documento**. Save a blank Word document (.docx) and open it for editing.
+## Install and get started
 
-When a release is published, download `TestTrace-Windows.zip`, unzip it, and
-double-click `TestTrace.exe`. From the **Archivo** menu, choose **Probar mi primera captura** ("Try my first
-capture"), pick a monitor, and open the folder it shows. Python is not needed
-for the distribution. You can also build the ZIP from source.
+The distribution requires 64-bit Windows 10/11 and a monitor. A microphone is
+optional; Python, Poetry, Java, and Word are not required to generate reports.
+Internet is needed to download the ZIP; help and the Spanish and English voice
+models are bundled.
 
-To record evidence, click **Iniciar ejecución** ("Start run"), type the name, and
-use **Capturar pantalla** ("Capture screen"). Finish with **Finalizar y
-revisar** ("Finish and review") to save notes or create Word, PDF, and an HTML
-report with a capture viewer. Header and footer are set in **Configuración →
-Reportes**, and the HTML report has a dark mode (`report_theme`). Unless you
-choose another location, runs are saved in `Documents\TestTrace\Evidencias`;
-each folder is named `Case name_2026-12-03_17-35-47` (name, date, and time with
-seconds). Reports are named `Case name.docx`, `.pdf`, or `.html`. If two runs
-start in the same second, a suffix is added to the folder without changing the
-internal UUID. The Spanish voice model is bundled in the ZIP; nothing needs to
-be configured or downloaded separately.
+1. Download `TestTrace-Windows.zip` from [Releases](https://github.com/jessi0540/CaptoTest/releases/latest).
+2. Extract the **entire** ZIP and double-click `TestTrace.exe`.
+3. Choose **Archivo → Probar mi primera captura** (try my first capture), enter
+   a monitor number, and check the location shown. You can also open
+   **Panel de capturas** (capture panel).
+4. For test evidence, click **Iniciar ejecución** (start run), capture, and
+   choose **Finalizar y revisar** (finish and review) to generate reports.
 
-| What I say | What it does |
-|---|---|
-| "iniciar ejecución" | Opens the form; then say "caso de prueba" or "crear defecto", the name, and "guardar ejecución" |
-| "captura" | Takes a screenshot; in guided mode opens the description field |
-| "guardar descripción" / "omitir descripción" | Saves the note or closes the field without saving |
-| "pausar" / "reanudar" | Pauses or continues the run |
-| "finalizar" | Closes any pending description and opens the review |
+By default, captures are stored in `Documents\TestTrace\Capturas`, runs in
+`Documents\TestTrace\Evidencias`, and settings in `%LOCALAPPDATA%\TestTrace`.
+Change paths and options in **Configuración**. Voice processing is local and
+audio is not saved; the microphone starts with the app and can be stopped.
+Full English UI and CLI translation, global shortcuts, and in-app rebranding
+are not in the release yet. Voice image editing in that release is experimental
+and not guaranteed to work; use the manual editor. Physical desktop,
+microphone, and multi-monitor testing remains pending.
 
-The microphone starts when TestTrace opens. To change the phrases, click
-**Editar comandos de voz (alias)** on the main screen; they are also under
-**Configuración → Voz**. The bundled model recognizes Spanish.
+The bundled CLI is available in PowerShell as `.\TestTrace-CLI.exe --help`.
+See [installation, settings, and troubleshooting](https://jessi0540.github.io/CaptoTest/en/index.html).
 
-## I want to run or modify it from source
+## Development
 
-`main` contains development work and `distribucion` keeps a snapshot for
-preparing distributions. The Windows GitHub Actions build produces a
-downloadable artifact but does not publish releases automatically.
-
-Requires Windows, Python 3.10–3.12, and Poetry 1.8.5. From the repository root:
+On Windows install Git, Python 3.10–3.12, and Poetry 1.8.5. In PowerShell:
 
 ```powershell
+git clone https://github.com/jessi0540/CaptoTest.git
+cd CaptoTest
 py -3.10 -m pip install --user poetry==1.8.5
-poetry --version
 poetry install
 poetry run testtrace
 poetry run testtrace --help
-poetry run testtrace tray
-```
-
-For example, `poetry run testtrace status` shows the active run. In the unzipped
-package use `.\TestTrace-CLI.exe --help` for the CLI.
-
-Optional groups and building on Windows:
-
-```powershell
 poetry install --with test,docs,build
 poetry run pytest
-$env:PLANTUML_JAR = 'C:\path\plantuml-1.2024.8.jar'
-poetry run python scripts\build_docs.py
-poetry run python scripts\download_voice_model.py
-poetry run pyinstaller --noconfirm TestTrace.spec
-Compress-Archive -Path dist\TestTrace-Windows\* -DestinationPath dist\TestTrace-Windows.zip
 ```
 
-Building the docs requires Java and the local PlantUML JAR. The build downloads
-the Vosk model and includes it in the ZIP together with the help and its
-diagrams. Manual and diagram changes on `main` are built and published
-automatically to [GitHub Pages](https://jessi0540.github.io/TestTrace/).
-See [the manual](docs/html/en/index.html) for commands, the data
-contract, and limitations. The docs have a dark mode (button at the bottom
-right).
+Building the help and distribution also needs Java 17, Graphviz, and PlantUML
+1.2024.8; see the [complete commands](https://jessi0540.github.io/CaptoTest/en/index.html#building-from-source).
+`main` is the integration base; releases describe what is available to
+download. Unreleased improvements are not in the current ZIP. See
+[contributing](CONTRIBUTING.md) and the [private security channel](SECURITY.md).
 
-This version does not yet implement custom fields or global shortcuts.
+## License
 
-Sample (fictional) reports: [case Word](examples/TestTrace-reports/caso-renovacion.docx),
-[case PDF](examples/TestTrace-reports/caso-renovacion.pdf),
-[defect Word](examples/TestTrace-reports/defecto-renovacion.docx), and
-[defect PDF](examples/TestTrace-reports/defecto-renovacion.pdf).
+[MIT](LICENSE). By JEB.

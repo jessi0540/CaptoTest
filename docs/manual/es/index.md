@@ -1,9 +1,22 @@
-# Manual de TestTrace
+# Manual de CaptoTest
 
-*Manual en español. [English version](../en/index.md).* **by JEB**
+*Español | [English](../en/index.md).* **Por JEB**
 
-TestTrace es una herramienta local para documentar pruebas de software con
+CaptoTest es una herramienta local para documentar pruebas de software con
 capturas de pantalla, descripciones por voz y reportes listos para compartir.
+La release v1.0.0 todavía se identifica como TestTrace en la interfaz,
+archivos y comandos. Este manual describe esa release; las mejoras no
+publicadas pueden diferir.
+
+## Contenido
+
+- [Inicio rápido e instalación](#primeros-pasos)
+- [Capturas, casos, defectos y documentos](#evidencias-y-reportes)
+- [Sesiones, archivos de evidencia y reportes](#contrato-de-datos)
+- [Configuración y voz](#configuracion)
+- [Solución de problemas y preguntas frecuentes](#solucion-de-problemas-y-preguntas-frecuentes)
+- [Desarrollo, arquitectura y diagramas](#construccion-desde-el-codigo)
+- [Cómo contribuir](https://github.com/jessi0540/CaptoTest/blob/main/CONTRIBUTING.md)
 
 ## Primeros pasos
 
@@ -58,6 +71,8 @@ Para comparar dos imágenes de igual tamaño, selecciónalas con Ctrl y pulsa
 **Comparar dos capturas**. El resultado resalta en rojo los píxeles distintos
 e indica su porcentaje; puedes guardarlo sin modificar los originales.
 En la vista previa puedes elegir **Editar manual** o **Editar con voz**.
+La edición por voz es experimental y no se garantiza que funcione en la
+release; usa la edición manual.
 El editor permite círculos, rectángulos, flechas, texto, recorte, desenfoque y
 deshacer. Para usar voz, di por ejemplo «editor círculo» y marca la zona con
 el ratón; para texto, di «editor texto», señala la posición y dicta la nota.
@@ -196,6 +211,27 @@ inválido, guarda el archivo dañado como `config.invalid-*.json`. Cada ejecuci�
 guarda también una copia del perfil utilizado. El UUID sigue siendo el
 identificador estable en los manifiestos y el índice local.
 
+## Solución de problemas y preguntas frecuentes
+
+**¿Necesito Python o Word?** No para usar el ZIP ni generar reportes. Necesitas
+una aplicación compatible para abrir o editar archivos Word.
+
+**¿No funciona el micrófono?** Comprueba permisos de Windows y dispositivo de
+entrada; puedes seguir usando los botones. Los modelos incluidos no requieren
+descarga adicional en el ZIP.
+
+**¿No aparece una captura en el panel?** El panel muestra los PNG de la carpeta
+configurada en **Evidencias**; revisa dónde guardaste el archivo.
+
+**¿La configuración es inválida?** Conserva las copias `config.invalid-*` y
+`config.last-good.json`; no compartas esos archivos sin retirar datos privados.
+La release anterior puede requerir reparación manual si ambas copias fallan.
+La corrección para configuraciones con claves duplicadas compatibles está en
+desarrollo y todavía no forma parte del ZIP publicado.
+
+**¿Dónde informo un error?** Usa el [formulario de bug](https://github.com/jessi0540/CaptoTest/issues/new/choose).
+Quita datos sensibles de capturas y registros antes de adjuntarlos.
+
 ## CLI de PowerShell
 
 En la carpeta descomprimida usa `.\TestTrace-CLI.exe --help`. Desde el código usa
@@ -242,6 +278,13 @@ El renderizado de diagramas requiere Java y el JAR local de PlantUML 1.2024.8.
 Quien usa el paquete recibe los SVG ya generados y no necesita Java. En
 desarrollo basta `poetry install` y `poetry run testtrace`, sin activar un
 entorno virtual.
+
+## Arquitectura
+
+La interfaz Tkinter y la CLI comparten `testtrace/storage.py` para sesiones y
+configuración. `testtrace/reports.py` genera Word, PDF y HTML; `voice.py` usa
+Vosk para reconocimiento local. Los recursos y modelos se empaquetan mediante
+`TestTrace.spec`. Consulta los diagramas y sus fuentes editables abajo.
 
 ## Diagramas
 

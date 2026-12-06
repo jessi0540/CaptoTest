@@ -1,5 +1,5 @@
-site_name: TestTrace
-site_description: TestTrace by JEB
+site_name: CaptoTest
+site_description: CaptoTest by JEB
 docs_dir: docs/manual
 site_dir: docs/html
 use_directory_urls: false

@@ -8,7 +8,7 @@
         
         
         <link rel="shortcut icon" href="../img/favicon.ico">
-        <title>Español - TestTrace</title>
+        <title>Español - CaptoTest</title>
         <link href="../css/bootstrap.min.css" rel="stylesheet">
         <link href="../css/fontawesome.min.css" rel="stylesheet">
         <link href="../css/brands.min.css" rel="stylesheet">
@@ -21,7 +21,7 @@
     <body>
         <div class="navbar fixed-top navbar-expand-lg navbar-dark bg-primary">
             <div class="container">
-                <a class="navbar-brand" href="../index.html">TestTrace</a>
+                <a class="navbar-brand" href="../index.html">CaptoTest</a>
                 <!-- Expander button -->
                 <button type="button" class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#navbar-collapse" aria-controls="navbar-collapse" aria-expanded="false" aria-label="Toggle navigation">
                     <span class="navbar-toggler-icon"></span>
@@ -76,8 +76,12 @@
     <div id="toc-collapse" class="navbar-collapse collapse card bg-body-tertiary">
         <ul class="nav flex-column">
             
-            <li class="nav-item" data-bs-level="1"><a href="#manual-de-testtrace" class="nav-link">Manual de TestTrace</a>
+            <li class="nav-item" data-bs-level="1"><a href="#manual-de-captotest" class="nav-link">Manual de CaptoTest</a>
               <ul class="nav flex-column">
+            <li class="nav-item" data-bs-level="2"><a href="#contenido" class="nav-link">Contenido</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
             <li class="nav-item" data-bs-level="2"><a href="#primeros-pasos" class="nav-link">Primeros pasos</a>
               <ul class="nav flex-column">
               </ul>
@@ -94,6 +98,10 @@
               <ul class="nav flex-column">
               </ul>
             </li>
+            <li class="nav-item" data-bs-level="2"><a href="#solucion-de-problemas-y-preguntas-frecuentes" class="nav-link">Solución de problemas y preguntas frecuentes</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
             <li class="nav-item" data-bs-level="2"><a href="#cli-de-powershell" class="nav-link">CLI de PowerShell</a>
               <ul class="nav flex-column">
               </ul>
@@ -103,6 +111,10 @@
               </ul>
             </li>
             <li class="nav-item" data-bs-level="2"><a href="#construccion-desde-el-codigo" class="nav-link">Construcción desde el código</a>
+              <ul class="nav flex-column">
+              </ul>
+            </li>
+            <li class="nav-item" data-bs-level="2"><a href="#arquitectura" class="nav-link">Arquitectura</a>
               <ul class="nav flex-column">
               </ul>
             </li>
@@ -121,10 +133,23 @@
 </div></div>
                     <div class="col-md-9" role="main">
 
-<h1 id="manual-de-testtrace">Manual de TestTrace</h1>
-<p><em>Manual en español. <a href="../en/index.html">English version</a>.</em> <strong>by JEB</strong></p>
-<p>TestTrace es una herramienta local para documentar pruebas de software con
-capturas de pantalla, descripciones por voz y reportes listos para compartir.</p>
+<h1 id="manual-de-captotest">Manual de CaptoTest</h1>
+<p><em>Español | <a href="../en/index.html">English</a>.</em> <strong>Por JEB</strong></p>
+<p>CaptoTest es una herramienta local para documentar pruebas de software con
+capturas de pantalla, descripciones por voz y reportes listos para compartir.
+La release v1.0.0 todavía se identifica como TestTrace en la interfaz,
+archivos y comandos. Este manual describe esa release; las mejoras no
+publicadas pueden diferir.</p>
+<h2 id="contenido">Contenido</h2>
+<ul>
+<li><a href="#primeros-pasos">Inicio rápido e instalación</a></li>
+<li><a href="#evidencias-y-reportes">Capturas, casos, defectos y documentos</a></li>
+<li><a href="#contrato-de-datos">Sesiones, archivos de evidencia y reportes</a></li>
+<li><a href="#configuracion">Configuración y voz</a></li>
+<li><a href="#solucion-de-problemas-y-preguntas-frecuentes">Solución de problemas y preguntas frecuentes</a></li>
+<li><a href="#construccion-desde-el-codigo">Desarrollo, arquitectura y diagramas</a></li>
+<li><a href="https://github.com/jessi0540/CaptoTest/blob/main/CONTRIBUTING.md">Cómo contribuir</a></li>
+</ul>
 <h2 id="primeros-pasos">Primeros pasos</h2>
 <ol>
 <li>Descomprime <code>TestTrace-Windows.zip</code> y abre <code>TestTrace.exe</code> con doble clic.
@@ -175,6 +200,8 @@ Para comparar dos imágenes de igual tamaño, selecciónalas con Ctrl y pulsa
 <strong>Comparar dos capturas</strong>. El resultado resalta en rojo los píxeles distintos
 e indica su porcentaje; puedes guardarlo sin modificar los originales.
 En la vista previa puedes elegir <strong>Editar manual</strong> o <strong>Editar con voz</strong>.
+La edición por voz es experimental y no se garantiza que funcione en la
+release; usa la edición manual.
 El editor permite círculos, rectángulos, flechas, texto, recorte, desenfoque y
 deshacer. Para usar voz, di por ejemplo «editor círculo» y marca la zona con
 el ratón; para texto, di «editor texto», señala la posición y dicta la nota.
@@ -348,6 +375,21 @@ Conserva una copia válida en <code>config.last-good.json</code> y, si el JSON a
 inválido, guarda el archivo dañado como <code>config.invalid-*.json</code>. Cada ejecución
 guarda también una copia del perfil utilizado. El UUID sigue siendo el
 identificador estable en los manifiestos y el índice local.</p>
+<h2 id="solucion-de-problemas-y-preguntas-frecuentes">Solución de problemas y preguntas frecuentes</h2>
+<p><strong>¿Necesito Python o Word?</strong> No para usar el ZIP ni generar reportes. Necesitas
+una aplicación compatible para abrir o editar archivos Word.</p>
+<p><strong>¿No funciona el micrófono?</strong> Comprueba permisos de Windows y dispositivo de
+entrada; puedes seguir usando los botones. Los modelos incluidos no requieren
+descarga adicional en el ZIP.</p>
+<p><strong>¿No aparece una captura en el panel?</strong> El panel muestra los PNG de la carpeta
+configurada en <strong>Evidencias</strong>; revisa dónde guardaste el archivo.</p>
+<p><strong>¿La configuración es inválida?</strong> Conserva las copias <code>config.invalid-*</code> y
+<code>config.last-good.json</code>; no compartas esos archivos sin retirar datos privados.
+La release anterior puede requerir reparación manual si ambas copias fallan.
+La corrección para configuraciones con claves duplicadas compatibles está en
+desarrollo y todavía no forma parte del ZIP publicado.</p>
+<p><strong>¿Dónde informo un error?</strong> Usa el <a href="https://github.com/jessi0540/CaptoTest/issues/new/choose">formulario de bug</a>.
+Quita datos sensibles de capturas y registros antes de adjuntarlos.</p>
 <h2 id="cli-de-powershell">CLI de PowerShell</h2>
 <p>En la carpeta descomprimida usa <code>.\TestTrace-CLI.exe --help</code>. Desde el código usa
 <code>poetry run testtrace</code>:</p>
@@ -383,6 +425,11 @@ Compress-Archive -Path dist\TestTrace-Windows\* -DestinationPath dist\TestTrace-
 Quien usa el paquete recibe los SVG ya generados y no necesita Java. En
 desarrollo basta <code>poetry install</code> y <code>poetry run testtrace</code>, sin activar un
 entorno virtual.</p>
+<h2 id="arquitectura">Arquitectura</h2>
+<p>La interfaz Tkinter y la CLI comparten <code>testtrace/storage.py</code> para sesiones y
+configuración. <code>testtrace/reports.py</code> genera Word, PDF y HTML; <code>voice.py</code> usa
+Vosk para reconocimiento local. Los recursos y modelos se empaquetan mediante
+<code>TestTrace.spec</code>. Consulta los diagramas y sus fuentes editables abajo.</p>
 <h2 id="diagramas">Diagramas</h2>
 <p>El manual incluye los diagramas en español; la versión en inglés usa sus propias
 versiones traducidas.</p>

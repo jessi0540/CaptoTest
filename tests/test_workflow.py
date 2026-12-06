@@ -19,6 +19,11 @@ from testtrace import voice
 from testtrace.voice import action_for
 
 
+@pytest.fixture(autouse=True)
+def isolate_user_data(tmp_path, monkeypatch):
+    monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "localappdata"))
+
+
 @pytest.fixture
 def profile(tmp_path):
     value = read_json(resources() / "config.example.json")

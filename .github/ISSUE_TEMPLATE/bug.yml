@@ -1,0 +1,57 @@
+name: "Bug / Error"
+description: "Report a reproducible problem / Reporta un problema reproducible"
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: "No incluyas datos sensibles. Elimina o sustituye información privada en capturas y logs; el desenfoque no garantiza anonimización. / Do not include sensitive data. Remove or replace private information in screenshots and logs; blurring does not guarantee anonymization."
+  - type: input
+    id: version
+    attributes:
+      label: "Versión / Version"
+      description: "Release o commit / Release or commit"
+    validations:
+      required: true
+  - type: input
+    id: windows
+    attributes:
+      label: "Windows"
+      placeholder: "Windows 11 64-bit"
+    validations:
+      required: true
+  - type: dropdown
+    id: language
+    attributes:
+      label: "Idioma / Language"
+      options: ["Español", "English"]
+    validations:
+      required: true
+  - type: input
+    id: module
+    attributes:
+      label: "Módulo / Module"
+      placeholder: "Capturas, reportes, voz... / Screenshots, reports, voice..."
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: "Pasos para reproducir / Steps to reproduce"
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: "Resultado esperado / Expected result"
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: "Resultado actual / Actual result"
+    validations:
+      required: true
+  - type: textarea
+    id: evidence
+    attributes:
+      label: "Evidencia opcional, sin datos sensibles / Optional evidence, without sensitive data"

@@ -1,6 +1,9 @@
-# TestTrace
+# CaptoTest
 
 **by JEB**
+
+La release actual conserva el nombre TestTrace dentro de la aplicación.
+The current release still uses the TestTrace name inside the application.
 
 <div class="tt-lang">
 <a class="tt-lang-btn" href="es/index.html" id="tt-es">Español · Manual</a>
