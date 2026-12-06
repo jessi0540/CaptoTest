@@ -16,7 +16,8 @@ gui = Analysis(["scripts/gui_entry.py"], datas=data, binaries=binaries, hiddenim
 cli = Analysis(["scripts/cli_entry.py"], datas=data, binaries=binaries, hiddenimports=hiddenimports)
 gui_pyz = PYZ(gui.pure)
 cli_pyz = PYZ(cli.pure)
-gui_exe = EXE(gui_pyz, gui.scripts, [], exclude_binaries=True, name="TestTrace", console=False)
-cli_exe = EXE(cli_pyz, cli.scripts, [], exclude_binaries=True, name="TestTrace-CLI", console=True)
-coll = COLLECT(gui_exe, cli_exe, gui.binaries, gui.datas, cli.binaries, cli.datas,
-               strip=False, upx=False, name="TestTrace-Windows")
+gui_exe = EXE(gui_pyz, gui.scripts, [], exclude_binaries=True, name="CaptoTest", console=False)
+cli_exe = EXE(cli_pyz, cli.scripts, [], exclude_binaries=True, name="CaptoTest-CLI", console=True)
+legacy_cli_exe = EXE(cli_pyz, cli.scripts, [], exclude_binaries=True, name="TestTrace-CLI", console=True)
+coll = COLLECT(gui_exe, cli_exe, legacy_cli_exe, gui.binaries, gui.datas, cli.binaries, cli.datas,
+               strip=False, upx=False, name="CaptoTest-Windows")

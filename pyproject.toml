@@ -1,5 +1,5 @@
 [tool.poetry]
-name = "testtrace"
+name = "captotest"
 version = "1.0.0"
 description = "Herramienta local de QA para capturar evidencias y generar reportes."
 authors = ["Jessica Esquivel Betancourt"]
@@ -36,6 +36,7 @@ optional = true
 mkdocs = "^1.6"
 
 [tool.poetry.scripts]
+captotest = "testtrace.cli:main"
 testtrace = "testtrace.cli:main"
 
 [build-system]

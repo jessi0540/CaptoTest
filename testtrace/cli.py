@@ -7,7 +7,7 @@ from . import __version__
 
 
 def parser():
-    root = argparse.ArgumentParser(prog="testtrace", description="TestTrace: evidencias locales de QA")
+    root = argparse.ArgumentParser(prog="captotest", description="CaptoTest: evidencias locales de QA")
     root.add_argument("--version", action="version", version=__version__)
     commands = root.add_subparsers(dest="command")
     commands.add_parser("tray", help="Iniciar en la bandeja")

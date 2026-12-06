@@ -442,17 +442,20 @@ poetry run pytest
 $env:PLANTUML_JAR = 'C:\path\plantuml-1.2024.8.jar'
 poetry run python scripts\build_docs.py
 poetry run python scripts\download_voice_model.py
-poetry run pyinstaller --noconfirm TestTrace.spec
-Compress-Archive -Path dist\TestTrace-Windows\* -DestinationPath dist\TestTrace-Windows.zip
+poetry run pyinstaller --noconfirm CaptoTest.spec
+Compress-Archive -Path dist\CaptoTest-Windows\* -DestinationPath dist\CaptoTest-Windows.zip
 </code></pre>
 <p>Rendering the diagrams requires Java and the local PlantUML 1.2024.8 JAR. People
 using the package receive the pre-rendered SVGs and do not need Java. For
-development, <code>poetry install</code> and <code>poetry run testtrace</code> are enough, with no
-virtual environment to activate.</p>
+development, <code>poetry install</code> and <code>poetry run captotest</code> are enough, with no
+virtual environment to activate. <code>poetry run testtrace</code> remains available for
+existing scripts. The development ZIP includes <code>CaptoTest.exe</code>,
+<code>CaptoTest-CLI.exe</code>, and the compatibility alias <code>TestTrace-CLI.exe</code>; release
+v1.0.0 retains its original names.</p>
 <h2 id="architecture">Architecture</h2>
 <p>The Tkinter interface and CLI share <code>testtrace/storage.py</code> for sessions and
 settings. <code>testtrace/reports.py</code> generates Word, PDF, and HTML; <code>voice.py</code> uses
-Vosk for local recognition. <code>TestTrace.spec</code> packages resources and models.
+Vosk for local recognition. <code>CaptoTest.spec</code> packages resources and models.
 See the diagrams and editable sources below.</p>
 <h2 id="diagrams">Diagrams</h2>
 <p><img src="../uml/en/01-use-cases.svg" alt="Use cases"> <a href="../uml/en/01-use-cases.puml">View PlantUML source</a></p>

@@ -289,21 +289,24 @@ poetry run pytest
 $env:PLANTUML_JAR = 'C:\ruta\plantuml-1.2024.8.jar'
 poetry run python scripts\build_docs.py
 poetry run python scripts\download_voice_model.py
-poetry run pyinstaller --noconfirm TestTrace.spec
-Compress-Archive -Path dist\TestTrace-Windows\* -DestinationPath dist\TestTrace-Windows.zip
+poetry run pyinstaller --noconfirm CaptoTest.spec
+Compress-Archive -Path dist\CaptoTest-Windows\* -DestinationPath dist\CaptoTest-Windows.zip
 ```
 
 El renderizado de diagramas requiere Java y el JAR local de PlantUML 1.2024.8.
 Quien usa el paquete recibe los SVG ya generados y no necesita Java. En
-desarrollo basta `poetry install` y `poetry run testtrace`, sin activar un
-entorno virtual.
+desarrollo basta `poetry install` y `poetry run captotest`, sin activar un
+entorno virtual. `poetry run testtrace` sigue disponible para scripts anteriores.
+El ZIP generado en desarrollo incluye `CaptoTest.exe`, `CaptoTest-CLI.exe` y
+`TestTrace-CLI.exe` como alias de compatibilidad; la release v1.0.0 conserva
+sus nombres originales.
 
 ## Arquitectura
 
 La interfaz Tkinter y la CLI comparten `testtrace/storage.py` para sesiones y
 configuración. `testtrace/reports.py` genera Word, PDF y HTML; `voice.py` usa
 Vosk para reconocimiento local. Los recursos y modelos se empaquetan mediante
-`TestTrace.spec`. Consulta los diagramas y sus fuentes editables abajo.
+`CaptoTest.spec`. Consulta los diagramas y sus fuentes editables abajo.
 
 ## Diagramas
 
