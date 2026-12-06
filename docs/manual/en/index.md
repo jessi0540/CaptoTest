@@ -314,9 +314,8 @@ Rendering the diagrams requires Java and the local PlantUML 1.2024.8 JAR. People
 using the package receive the pre-rendered SVGs and do not need Java. For
 development, `poetry install` and `poetry run captotest` are enough, with no
 virtual environment to activate. `poetry run testtrace` remains available for
-existing scripts. The development ZIP includes `CaptoTest.exe`,
-`CaptoTest-CLI.exe`, and the compatibility alias `TestTrace-CLI.exe`; release
-v1.0.0 retains its original names.
+existing scripts. The development ZIP includes `CaptoTest.exe` and
+`CaptoTest-CLI.exe`; release v1.0.0 retains its original names.
 
 ## Architecture
 
