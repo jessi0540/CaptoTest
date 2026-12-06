@@ -80,8 +80,8 @@ var root=document.documentElement,themeButton=document.getElementById("theme");
 var media=window.matchMedia("(prefers-color-scheme: dark)");
 function effectiveTheme(){var current=root.getAttribute("data-theme");return current==="auto"?(media.matches?"dark":"light"):current;}
 function updateThemeLabel(){themeButton.textContent=effectiveTheme()==="dark"?@@LIGHT_JSON@@:@@DARK_JSON@@;}
-try{var stored=localStorage.getItem("testtrace-report-theme");if(stored==="light"||stored==="dark")root.setAttribute("data-theme",stored);}catch(error){console.warn("Could not load the saved report theme.",error);}
-themeButton.onclick=function(){var next=effectiveTheme()==="dark"?"light":"dark";root.setAttribute("data-theme",next);try{localStorage.setItem("testtrace-report-theme",next);}catch(error){console.warn("Could not save the report theme.",error);}updateThemeLabel();};
+try{var stored=localStorage.getItem("captotest-report-theme")||localStorage.getItem("testtrace-report-theme");if(stored==="light"||stored==="dark")root.setAttribute("data-theme",stored);}catch(error){console.warn("Could not load the saved report theme.",error);}
+themeButton.onclick=function(){var next=effectiveTheme()==="dark"?"light":"dark";root.setAttribute("data-theme",next);try{localStorage.setItem("captotest-report-theme",next);}catch(error){console.warn("Could not save the report theme.",error);}updateThemeLabel();};
 if(media.addEventListener)media.addEventListener("change",updateThemeLabel);
 updateThemeLabel();
 var figs=[].slice.call(document.querySelectorAll("#gallery figure")),at=0,axis="h";

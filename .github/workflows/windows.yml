@@ -44,13 +44,13 @@ jobs:
           if (!(Test-Path "$env:RUNNER_TEMP\captotest\_internal\docs\html\index.html")) { throw "Falta la ayuda" }
           if (!(Test-Path "$env:RUNNER_TEMP\captotest\_internal\models\vosk-model-small-es-0.42\am\final.mdl")) { throw "Falta el modelo de voz incluido" }
           if (!(Test-Path "$env:RUNNER_TEMP\captotest\_internal\models\vosk-model-small-en-us-0.15\am\final.mdl")) { throw "Falta el modelo de voz en inglés" }
-          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\testtrace-state"
-          $evidenceRoot = "$env:RUNNER_TEMP\testtrace-evidence"
-          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\TestTrace" | Out-Null
+          $env:LOCALAPPDATA = "$env:RUNNER_TEMP\captotest-state"
+          $evidenceRoot = "$env:RUNNER_TEMP\captotest-evidence"
+          New-Item -ItemType Directory -Force "$env:LOCALAPPDATA\CaptoTest" | Out-Null
           $config = Get-Content config.example.json -Raw | ConvertFrom-Json
           $config.evidence_dir = $evidenceRoot
           $utf8NoBom = [System.Text.UTF8Encoding]::new($false)
-          [System.IO.File]::WriteAllText("$env:LOCALAPPDATA\TestTrace\config.json", ($config | ConvertTo-Json -Depth 20), $utf8NoBom)
+          [System.IO.File]::WriteAllText("$env:LOCALAPPDATA\CaptoTest\config.json", ($config | ConvertTo-Json -Depth 20), $utf8NoBom)
           & "$env:RUNNER_TEMP\captotest\CaptoTest-CLI.exe" start --type case --name "Caso de CI"
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & "$env:RUNNER_TEMP\captotest\CaptoTest-CLI.exe" finish --result Pasado --report both

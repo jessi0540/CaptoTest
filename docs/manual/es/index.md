@@ -195,8 +195,18 @@ CaptoTest.
 
 ## Configuración
 
-El perfil real está en `%LOCALAPPDATA%\TestTrace\config.json`; el archivo
-`config.example.json` contiene los valores iniciales. La ventana de
+En una instalación nueva desde el código el perfil está en
+`%LOCALAPPDATA%\CaptoTest\config.json`, las evidencias en
+`Documentos\CaptoTest\Evidencias` y las capturas en `Documentos\CaptoTest\Capturas`.
+Si existen carpetas de la versión anterior, se siguen usando sin mover ni duplicar
+archivos; las rutas configuradas por la persona también se conservan. Si existen
+ambas carpetas de configuración, la aplicación avisa y se detiene para evitar
+escoger o sobrescribir datos sin autorización. La release v1.0.0 anterior usa
+`%LOCALAPPDATA%\TestTrace\config.json`.
+Si las carpetas anteriores ya se han renombrado a `CaptoTest`, la aplicación
+reconoce las rutas antiguas de sesiones y de las opciones de carpetas e imagen
+del pie, sin modificar las notas ni otras rutas personalizadas.
+El archivo `config.example.json` contiene los valores iniciales. La ventana de
 configuración tiene las pestañas Perfil, Evidencias, Reportes y Voz, con ayudas
 emergentes y un editor JSON que valida antes de guardar.
 
@@ -302,8 +312,8 @@ sus nombres originales.
 
 ## Arquitectura
 
-La interfaz Tkinter y la CLI comparten `testtrace/storage.py` para sesiones y
-configuración. `testtrace/reports.py` genera Word, PDF y HTML; `voice.py` usa
+La interfaz Tkinter y la CLI comparten `captotest/storage.py` para sesiones y
+configuración. `captotest/reports.py` genera Word, PDF y HTML; `voice.py` usa
 Vosk para reconocimiento local. Los recursos y modelos se empaquetan mediante
 `CaptoTest.spec`. Consulta los diagramas y sus fuentes editables abajo.
 

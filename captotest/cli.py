@@ -34,9 +34,9 @@ def main(argv=None):
         launch(tray=args.command == "tray")
         return 0
 
-    from .storage import Store, config, read_json
-    store = Store()
+    from .storage import Store, config, read_json, resolve_legacy_path
     try:
+        store = Store()
         if args.command == "start":
             session = store.start(args.type, args.name, config())
             print(f"Ejecución iniciada: {session['name']}")
@@ -55,7 +55,7 @@ def main(argv=None):
                     print(path)
         elif args.command == "report":
             from .reports import export
-            manifest = Path(args.session).expanduser()
+            manifest = resolve_legacy_path(Path(args.session).expanduser())
             if manifest.is_file():
                 folder, session = manifest.parent, read_json(manifest)
             else:

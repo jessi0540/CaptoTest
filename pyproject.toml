@@ -4,7 +4,7 @@ version = "1.0.0"
 description = "Herramienta local de QA para capturar evidencias y generar reportes."
 authors = ["Jessica Esquivel Betancourt"]
 readme = "README.md"
-packages = [{ include = "testtrace" }]
+packages = [{ include = "captotest" }]
 
 [tool.poetry.dependencies]
 python = ">=3.10,<3.13"
@@ -36,8 +36,8 @@ optional = true
 mkdocs = "^1.6"
 
 [tool.poetry.scripts]
-captotest = "testtrace.cli:main"
-testtrace = "testtrace.cli:main"
+captotest = "captotest.cli:main"
+testtrace = "captotest.cli:main"
 
 [build-system]
 requires = ["poetry-core>=1.9.0"]

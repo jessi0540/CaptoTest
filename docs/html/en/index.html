@@ -312,7 +312,17 @@ separate phrases with commas. The groups are <code>start</code>, <code>case</cod
 without restarting the microphone. Changing aliases does not change the model
 language: select it in the profile and restart CaptoTest.</p>
 <h2 id="configuration">Configuration</h2>
-<p>The real profile is stored in <code>%LOCALAPPDATA%\TestTrace\config.json</code>;
+<p>For a fresh installation from source, the profile is stored in
+<code>%LOCALAPPDATA%\CaptoTest\config.json</code>, evidence in
+<code>Documents\CaptoTest\Evidencias</code>, and screenshots in <code>Documents\CaptoTest\Capturas</code>.
+Existing folders from the previous version are still used without moving or copying
+files; user-configured paths are also preserved. If both configuration folders
+exist, the app reports the conflict and stops instead of choosing or overwriting
+data without permission. The old v1.0.0 release uses
+<code>%LOCALAPPDATA%\TestTrace\config.json</code>.
+If the old folders have already been renamed to <code>CaptoTest</code>, the app recognizes
+old session paths and folder and footer-image settings without changing notes or
+other custom paths.
 <code>config.example.json</code> holds the initial values. The settings window has Profile,
 Evidence, Reports, and Voice tabs, with tooltips and a JSON editor that validates
 before saving.</p>
@@ -453,8 +463,8 @@ existing scripts. The development ZIP includes <code>CaptoTest.exe</code>,
 <code>CaptoTest-CLI.exe</code>, and the compatibility alias <code>TestTrace-CLI.exe</code>; release
 v1.0.0 retains its original names.</p>
 <h2 id="architecture">Architecture</h2>
-<p>The Tkinter interface and CLI share <code>testtrace/storage.py</code> for sessions and
-settings. <code>testtrace/reports.py</code> generates Word, PDF, and HTML; <code>voice.py</code> uses
+<p>The Tkinter interface and CLI share <code>captotest/storage.py</code> for sessions and
+settings. <code>captotest/reports.py</code> generates Word, PDF, and HTML; <code>voice.py</code> uses
 Vosk for local recognition. <code>CaptoTest.spec</code> packages resources and models.
 See the diagrams and editable sources below.</p>
 <h2 id="diagrams">Diagrams</h2>

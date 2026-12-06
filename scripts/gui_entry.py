@@ -1,7 +1,7 @@
 import tkinter as tk
 from tkinter import messagebox
 
-from testtrace.gui import launch
+from captotest.gui import launch
 
 try:
     launch()
