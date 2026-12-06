@@ -176,9 +176,15 @@ The interface and CLI still contain Spanish text.</p>
 <h3 id="choose-a-task">Choose a task</h3>
 <ul>
 <li><strong>Ejecución de pruebas</strong>. Record test cases, defects, and evidence, and export reports.</li>
-<li><strong>Modo captura</strong>. Choose a monitor, preview the image, then save it as a PNG or discard it.</li>
-<li><strong>Crear documento</strong>. Save a blank Word document (.docx) and open it for editing.</li>
+<li><strong>Modo captura</strong>. Preview the configured monitor, then save the image as a PNG or discard it.</li>
+<li><strong>Crear documento</strong>. Open the panel to select captures and create a report.</li>
 </ul>
+<p><strong>Print Screen</strong> captures into the active run. Without an active run, choose
+whether to start one and capture or take a standalone capture. Resume a paused
+run before capturing and close open dialogs before using the shortcut. If
+Windows or another application uses the key, TestTrace warns you and the
+buttons remain available. The monitor chosen for the sample capture is saved
+for future captures; change it under <strong>Configuración → Evidencias</strong>.</p>
 <h3 id="main-window">Main window</h3>
 <ul>
 <li><strong>Estado actual</strong> (current status) and the colored indicator: waiting, active,
@@ -200,20 +206,24 @@ create a capture, preview it, and open the image or its folder without creating
 a document. By default, captures are saved in <code>Documents\TestTrace\Capturas</code>;
 change the folder in <strong>Configuración → Evidencias</strong> (Settings → Evidence).
 The panel shows PNG files in that folder; images saved elsewhere will not appear.
+Select one or more images and click <strong>Crear documento</strong> to create a test case,
+defect, or general document in Word, PDF, HTML, or all formats. The original
+captures and any active run remain unchanged. After export, open a report or its
+folder using the offered buttons. <strong>Actualizar</strong> (refresh) reloads the folder,
+shows the image count, and keeps images selected if they are still there.
 To compare two images of the same size, select them with Ctrl and click
 <strong>Comparar dos capturas</strong> (compare two captures). The result highlights
 different pixels in red and shows their percentage. You can save the result
 without changing the original files.
-In the preview, choose <strong>Editar manual</strong> (manual editing) or <strong>Editar con voz</strong>
-(voice editing). Voice editing is experimental and may not work in the release;
-use manual editing. The editor supports circles, rectangles, arrows, text,
-cropping, blurring, and undo. With English selected, say "editor circle", then mark the
-area with the mouse. For text, say "editor text", click its position, and
-dictate the note. You can also say "editor undo", "save editing", or "cancel
-editing". Commands are configurable in <strong>Configuración → Voz</strong>.</p>
-<p>To edit captures in a run, select <code>manual</code> or <code>voice</code> under <strong>Configuración →
+In the development version, choose <strong>Editar manual</strong> in the preview, or select an image in the panel and
+click <strong>Editar captura</strong>. Save the edit under a new name to preserve the original.
+The editor supports circles, rectangles, arrows, text, cropping, blurring, and
+undo. Voice editing has been removed from the development version; the v1.0.0
+release still displays it as experimental.</p>
+<p>To edit captures in a run, select <code>manual</code> under <strong>Configuración →
 Evidencias → Edición de capturas</strong> (Settings → Evidence → Capture editing).
-<code>none</code> does not open the editor. Saving keeps the original in the run folder
+<code>none</code> does not open the editor; the legacy <code>voice</code> value opens the manual editor.
+Saving keeps the original in the run folder
 and uses the edited version in the report. Blurring does not guarantee
 anonymization: review images and do not share originals containing sensitive data.</p>
 <p>In <strong>Configuración → Evidencias</strong> (Settings → Evidence), enable the cursor and
@@ -236,16 +246,19 @@ two runs start in the same second.</p>
 <ul>
 <li>Edit each capture's description and choose the result or status.</li>
 <li><strong>Crear defecto de hallazgo</strong> ("Create defect from finding"): copies the
-  selected captures into a related defect.</li>
+  selected captures into a related defect; enter detailed results and select
+  severity and criticality separately from priority.</li>
 <li>Create <strong>Word, PDF and HTML viewer</strong>, <strong>HTML report only</strong>, or <strong>keep only
   captures and notes</strong>.</li>
 </ul>
 <p>To export later, use <strong>Abrir evidencia</strong> ("Open evidence") and choose its
-<code>session.json</code>.</p>
+<code>session.json</code>. Saving or exporting shows the location without automatically
+opening File Explorer.</p>
 <h3 id="html-viewer-and-dark-mode">HTML viewer and dark mode</h3>
 <p>The HTML report is a single file with the screenshots embedded, and it works
 offline. Click a capture to enlarge it; move with ← →, zoom with <code>+</code>, and close
-with Esc.</p>
+with Esc. Choose <strong>Horizontal</strong> or <strong>Vertical</strong> for the slide direction; all
+arrow keys navigate between captures.</p>
 <p>Internal identifiers are not displayed in reports. Captures without a note
 retain their number and time without an automatically generated description.</p>
 <p>The <strong>Dark mode</strong> button in the top corner switches between light and dark and
@@ -295,7 +308,7 @@ entered is saved.</p>
 <p>Click <strong>Editar comandos de voz (alias)</strong> or open <strong>Configuración → Voz</strong> and
 separate phrases with commas. The groups are <code>start</code>, <code>case</code>, <code>defect</code>,
 <code>save_name</code>, <code>capture</code>, <code>finding</code>, <code>pause</code>, <code>resume</code>, <code>finish</code>,
-<code>save_description</code>, <code>skip_description</code>, and the <code>edit_*</code> actions. Changes apply
+<code>save_description</code>, and <code>skip_description</code>. Changes apply
 without restarting the microphone. Changing aliases does not change the model
 language: select it in the profile and restart TestTrace.</p>
 <h2 id="configuration">Configuration</h2>
@@ -357,7 +370,7 @@ before saving.</p>
 </tr>
 <tr>
 <td><code>capture_edit_mode</code></td>
-<td><code>none</code>, <code>manual</code>, or <code>voice</code> for run captures</td>
+<td><code>none</code> or <code>manual</code>; the legacy <code>voice</code> value opens the manual editor</td>
 </tr>
 <tr>
 <td><code>include_cursor</code></td>
@@ -381,7 +394,11 @@ before saving.</p>
 valid copy in <code>config.last-good.json</code> and, if the current JSON is invalid, keeps
 the damaged file as <code>config.invalid-*.json</code>. Each run also stores a copy of the
 profile it used. The UUID remains the stable identifier in the manifests and the
-local index.</p>
+local index.
+If an older version mixes Spanish and English keys, TestTrace reconciles
+compatible settings and saves the original as <code>config.mixed-*.json</code>.
+Conflicting settings are reported rather than silently discarded. Avoid
+reopening older executables.</p>
 <h2 id="troubleshooting-and-faq">Troubleshooting and FAQ</h2>
 <p><strong>Do I need Python or Word?</strong> Not to use the ZIP or generate reports. Use a
 compatible application to open or edit Word files.</p>

@@ -18,7 +18,7 @@ from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import getSampleStyleSheet
 from reportlab.lib.units import mm
 from reportlab.lib.utils import ImageReader
-from reportlab.platypus import Image as PDFImage, KeepTogether, Paragraph, SimpleDocTemplate, Spacer
+from reportlab.platypus import Image as PDFImage, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from .html_viewer import HTML_TEMPLATE
 from .storage import config, safe_filename
@@ -32,26 +32,28 @@ REPORT_TEXT = {
         "name": "Nombre", "project": "Proyecto", "system": "Sistema", "environment": "Ambiente",
         "build": "Build", "executor": "Ejecutor", "result": "Resultado o estado",
         "start": "Inicio", "end": "Fin", "expected": "Resultado esperado", "actual": "Resultado real",
-        "severity": "Severidad", "priority": "Prioridad", "pending": "Pendiente",
+        "severity": "Severidad", "priority": "Prioridad", "criticality": "Criticidad", "pending": "Pendiente",
         "evidence": "Evidencias", "page": "Página", "finding": "Hallazgo", "capture": "Captura",
         "captures": "capturas", "enlarge": "Ampliar captura", "data": "Datos de la ejecución",
         "empty": "No hay capturas en esta ejecución.", "result_label": "Resultado",
         "dark": "Modo oscuro", "light": "Modo claro", "previous": "Anterior", "next": "Siguiente",
         "zoom": "Acercar / ajustar", "close": "Cerrar", "of": "de",
-        "instructions": "Haz clic en una captura para verla ampliada. Usa ← → para navegar, + para acercar y Esc para cerrar.",
+        "horizontal": "Horizontal", "vertical": "Vertical",
+        "instructions": "Haz clic en una captura para verla ampliada. Usa las flechas para navegar, + para acercar y Esc para cerrar.",
     },
     "en": {
         "case": "Test case", "defect": "Defect", "document": "Document",
         "name": "Name", "project": "Project", "system": "System", "environment": "Environment",
         "build": "Build", "executor": "Tester", "result": "Result or status",
         "start": "Start", "end": "End", "expected": "Expected result", "actual": "Actual result",
-        "severity": "Severity", "priority": "Priority", "pending": "Pending",
+        "severity": "Severity", "priority": "Priority", "criticality": "Criticality", "pending": "Pending",
         "evidence": "Evidence", "page": "Page", "finding": "Finding", "capture": "Capture",
         "captures": "captures", "enlarge": "Enlarge capture", "data": "Run details",
         "empty": "There are no captures in this run.", "result_label": "Result",
         "dark": "Dark mode", "light": "Light mode", "previous": "Previous", "next": "Next",
         "zoom": "Zoom / fit", "close": "Close", "of": "of",
-        "instructions": "Click a capture to enlarge it. Use ← → to navigate, + to zoom and Esc to close.",
+        "horizontal": "Horizontal", "vertical": "Vertical",
+        "instructions": "Click a capture to enlarge it. Use the arrow keys to navigate, + to zoom and Esc to close.",
     },
 }
 RESULT_LABELS = {
@@ -123,6 +125,8 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
         fields.extend([(labels["expected"], session.get("expected")),
                        (labels["actual"], session.get("actual")),
                        (labels["severity"], session.get("severity")), (labels["priority"], session.get("priority"))])
+        if session.get("criticality"):
+            fields.append((labels["criticality"], session["criticality"]))
     if format_ in ("docx", "both", "all"):
         doc = Document()
         section = doc.sections[0]
@@ -147,9 +151,13 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
         doc.add_heading(title, 0)
         table = doc.add_table(rows=0, cols=2)
         table.style = "Table Grid"
-        for key, value in fields:
+        for index, (key, value) in enumerate(fields):
             cells = table.add_row().cells
             cells[0].text, cells[1].text = key, str(value or labels["pending"])
+            for cell, fill in zip(cells, ("D6E8FA", "F2F7FC" if index % 2 == 0 else "FFFFFF")):
+                shading = OxmlElement("w:shd")
+                shading.set(qn("w:fill"), fill)
+                cell._tc.get_or_add_tcPr().append(shading)
         doc.add_heading(labels["evidence"], level=1)
         for index, capture in enumerate(session["captures"], 1):
             doc.add_picture(str(folder / capture["file"]), width=Inches(6))
@@ -164,8 +172,17 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
         path = folder / f"{filename}.pdf"
         styles = getSampleStyleSheet()
         body = [Paragraph(escape(title), styles["Title"])]
-        for key, value in fields:
-            body.append(Paragraph(f"<b>{escape(key)}:</b> {escape(str(value or labels['pending']))}", styles["Normal"]))
+        rows = [[Paragraph(f"<b>{escape(key)}</b>", styles["Normal"]),
+                 Paragraph(escape(str(value or labels["pending"])).replace("\n", "<br/>"), styles["Normal"])]
+                for key, value in fields]
+        table = Table(rows, colWidths=[45 * mm, 110 * mm], hAlign="LEFT", splitByRow=1, splitInRow=1)
+        table.setStyle(TableStyle([
+            ("BACKGROUND", (0, 0), (0, -1), colors.HexColor("#d6e8fa")),
+            ("ROWBACKGROUNDS", (1, 0), (1, -1), [colors.HexColor("#f2f7fc"), colors.white]),
+            ("GRID", (0, 0), (-1, -1), 0.4, colors.HexColor("#b7cde2")),
+            ("VALIGN", (0, 0), (-1, -1), "TOP"),
+        ]))
+        body.append(table)
         body.extend([Spacer(1, 8 * mm), Paragraph(labels["evidence"], styles["Heading1"])])
         for index, capture in enumerate(session["captures"], 1):
             image_path = folder / capture["file"]
@@ -242,6 +259,8 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
             "@@PREVIOUS@@": html_escape(labels["previous"]),
             "@@NEXT@@": html_escape(labels["next"]),
             "@@ZOOM@@": html_escape(labels["zoom"]),
+            "@@HORIZONTAL@@": html_escape(labels["horizontal"]),
+            "@@VERTICAL@@": html_escape(labels["vertical"]),
             "@@CLOSE@@": html_escape(labels["close"]),
             "@@CAPTURE_JSON@@": json.dumps(labels["capture"], ensure_ascii=True),
             "@@OF_JSON@@": json.dumps(labels["of"], ensure_ascii=True),

@@ -146,7 +146,7 @@ class Voice:
                 model_path = ensure_voice_model(self.on_status, language=self.language)
             self.on_status("Loading voice model..." if self.language == "en" else "Cargando modelo de voz...")
             model = Model(str(model_path))
-            samples = queue.Queue(maxsize=8)
+            samples = queue.Queue(maxsize=20)
             self.on_status("Listening" if self.language == "en" else "Escuchando")
 
             def callback(indata, frames, time_info, status):
@@ -162,7 +162,7 @@ class Voice:
                     samples.put_nowait(bytes(indata))
 
             recognizer = KaldiRecognizer(model, 16000)
-            with sd.RawInputStream(samplerate=16000, blocksize=4000, dtype="int16",
+            with sd.RawInputStream(samplerate=16000, blocksize=1600, dtype="int16",
                                    channels=1, callback=callback):
                 while not self.stop_event.is_set():
                     try:

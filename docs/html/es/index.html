@@ -174,9 +174,16 @@ La traducción de la interfaz y de la CLI al inglés todavía no está completa.
 <h3 id="elige-que-quieres-hacer">Elige qué quieres hacer</h3>
 <ul>
 <li><strong>Ejecución de pruebas</strong>. Registra casos, defectos y evidencias, y exporta reportes.</li>
-<li><strong>Modo captura</strong>. Elige un monitor, revisa la imagen y guárdala como PNG donde prefieras o descártala.</li>
-<li><strong>Crear documento</strong>. Guarda un Word (.docx) en blanco y ábrelo para editarlo.</li>
+<li><strong>Modo captura</strong>. Usa el monitor configurado, revisa la imagen y guárdala como PNG o descártala.</li>
+<li><strong>Crear documento</strong>. Abre el panel para seleccionar capturas y crear un reporte.</li>
 </ul>
+<p>La tecla <strong>Impr Pant</strong> captura en la ejecución activa. Si no hay una, permite
+iniciar una ejecución y capturar, o hacer una captura independiente. Si la
+ejecución está pausada, reanúdala antes de capturar. Cierra los diálogos
+abiertos antes de usar el atajo. Si Windows u otra aplicación ocupa la tecla,
+TestTrace lo advierte y puedes seguir usando los botones. El monitor elegido en
+la captura de prueba se guarda para futuras capturas; puedes cambiarlo en
+<strong>Configuración → Evidencias</strong>.</p>
 <h3 id="ventana-principal">Ventana principal</h3>
 <ul>
 <li><strong>Estado actual</strong> y el indicador de color (En espera, Activa o Pausada).</li>
@@ -196,19 +203,22 @@ captura, ver una vista previa y abrir la imagen o su carpeta sin crear un
 documento. Por defecto se guardan en <code>Documentos\TestTrace\Capturas</code>; cambia
 la carpeta en <strong>Configuración → Evidencias</strong>. El panel muestra los PNG de esa
 carpeta; si eliges guardar una imagen en otra ubicación, no aparecerá allí.
+Selecciona una o varias imágenes y pulsa <strong>Crear documento</strong> para generar un
+caso de prueba, un defecto o un documento general en Word, PDF, HTML o todos
+esos formatos. Al terminar puedes abrir el reporte o su carpeta. Las capturas
+originales y cualquier ejecución activa se conservan. <strong>Actualizar</strong> vuelve a
+leer la carpeta, muestra el número de imágenes y mantiene la selección existente.
 Para comparar dos imágenes de igual tamaño, selecciónalas con Ctrl y pulsa
 <strong>Comparar dos capturas</strong>. El resultado resalta en rojo los píxeles distintos
 e indica su porcentaje; puedes guardarlo sin modificar los originales.
-En la vista previa puedes elegir <strong>Editar manual</strong> o <strong>Editar con voz</strong>.
-La edición por voz es experimental y no se garantiza que funcione en la
-release; usa la edición manual.
-El editor permite círculos, rectángulos, flechas, texto, recorte, desenfoque y
-deshacer. Para usar voz, di por ejemplo «editor círculo» y marca la zona con
-el ratón; para texto, di «editor texto», señala la posición y dicta la nota.
-También puedes decir «editor deshacer», «guardar edición» o «cancelar edición».
-Los comandos se personalizan en <strong>Configuración → Voz</strong>.</p>
-<p>Para editar capturas de una ejecución, selecciona <code>manual</code> o <code>voice</code> en
+En la versión en desarrollo, en la vista previa elige <strong>Editar manual</strong>; en el panel selecciona una imagen y
+pulsa <strong>Editar captura</strong>. Guarda la edición con un nombre nuevo: no se sobrescribe
+la imagen original. El editor permite círculos, rectángulos, flechas, texto,
+recorte, desenfoque y deshacer. La edición por voz se retiró de la versión en
+desarrollo; la release v1.0.0 aún la muestra como experimental.</p>
+<p>Para editar capturas de una ejecución, selecciona <code>manual</code> en
 <strong>Configuración → Evidencias → Edición de capturas</strong>. <code>none</code> no abre el editor.
+El valor anterior <code>voice</code> abre el editor manual por compatibilidad.
 Al guardar se conserva el original en la carpeta de la ejecución y el reporte
 usa la versión editada. El desenfoque no garantiza anonimizar datos sensibles:
 revisa siempre las imágenes y no compartas los originales con datos sensibles.</p>
@@ -232,11 +242,15 @@ mismo segundo se añade un consecutivo a la carpeta.</p>
 <ul>
 <li>Editar la descripción de cada captura y elegir el resultado o estado.</li>
 <li><strong>Crear defecto de hallazgo</strong>: copia las capturas seleccionadas a un defecto
-  relacionado.</li>
+  relacionado; permite escribir resultados amplios y elegir severidad y criticidad,
+  por separado de la prioridad.</li>
 <li><strong>Crear Word, PDF y visor HTML</strong>, <strong>Solo reporte HTML</strong> o <strong>Conservar solo
   capturas y notas</strong>.</li>
 </ul>
-<p>Para exportar más tarde usa <strong>Abrir evidencia</strong> y elige su <code>session.json</code>.</p>
+<p>Para exportar más tarde usa <strong>Abrir evidencia</strong> y elige su <code>session.json</code>.
+En el reporte HTML, abre una captura y elige <strong>Horizontal</strong> o <strong>Vertical</strong>
+para cambiar la dirección del carrusel; usa las flechas para avanzar o volver.
+Guardar o exportar muestra la ubicación, sin abrir el Explorador automáticamente.</p>
 <h3 id="visor-html-y-modo-oscuro">Visor HTML y modo oscuro</h3>
 <p>El reporte HTML es un único archivo con las capturas incrustadas y funciona sin
 conexión. Haz clic en una captura para ampliarla; navega con ← →, acerca con <code>+</code>
@@ -287,8 +301,8 @@ solo durante la ejecución actual o para la actual y las futuras. El texto ya
 escrito se conserva.</p>
 <h3 id="cambiar-los-comandos">Cambiar los comandos</h3>
 <p>Pulsa <strong>Editar comandos de voz (alias)</strong> o abre <strong>Configuración → Voz</strong> y separa
-las frases con coma. Incluyen inicio, captura, pausa, descripción y herramientas
-del editor. Los cambios se aplican sin reiniciar el micrófono. Cambiar las
+las frases con coma. Incluyen inicio, captura, pausa y descripción.
+Los cambios se aplican sin reiniciar el micrófono. Cambiar las
 frases no cambia el idioma acústico del modelo: elígelo en el perfil y reinicia
 TestTrace.</p>
 <h2 id="configuracion">Configuración</h2>
@@ -350,7 +364,7 @@ emergentes y un editor JSON que valida antes de guardar.</p>
 </tr>
 <tr>
 <td><code>modo_edicion_captura</code></td>
-<td><code>ninguno</code>, <code>manual</code> o <code>voz</code> para las capturas de ejecución</td>
+<td><code>ninguno</code> o <code>manual</code>; el valor antiguo <code>voz</code> abre el editor manual</td>
 </tr>
 <tr>
 <td><code>incluir_cursor</code></td>
@@ -374,7 +388,11 @@ emergentes y un editor JSON que valida antes de guardar.</p>
 Conserva una copia válida en <code>config.last-good.json</code> y, si el JSON actual es
 inválido, guarda el archivo dañado como <code>config.invalid-*.json</code>. Cada ejecución
 guarda también una copia del perfil utilizado. El UUID sigue siendo el
-identificador estable en los manifiestos y el índice local.</p>
+identificador estable en los manifiestos y el índice local.
+Si una versión antigua mezcla claves en español e inglés, TestTrace reconcilia
+las opciones compatibles y conserva el original como <code>config.mixed-*.json</code>.
+Si las opciones se contradicen, no decide por ti: conserva los archivos e
+informa del conflicto. Evita volver a abrir ejecutables antiguos.</p>
 <h2 id="solucion-de-problemas-y-preguntas-frecuentes">Solución de problemas y preguntas frecuentes</h2>
 <p><strong>¿Necesito Python o Word?</strong> No para usar el ZIP ni generar reportes. Necesitas
 una aplicación compatible para abrir o editar archivos Word.</p>

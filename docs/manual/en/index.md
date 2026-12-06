@@ -46,8 +46,15 @@ The interface and CLI still contain Spanish text.
 ### Choose a task
 
 - **Ejecución de pruebas**. Record test cases, defects, and evidence, and export reports.
-- **Modo captura**. Choose a monitor, preview the image, then save it as a PNG or discard it.
-- **Crear documento**. Save a blank Word document (.docx) and open it for editing.
+- **Modo captura**. Preview the configured monitor, then save the image as a PNG or discard it.
+- **Crear documento**. Open the panel to select captures and create a report.
+
+**Print Screen** captures into the active run. Without an active run, choose
+whether to start one and capture or take a standalone capture. Resume a paused
+run before capturing and close open dialogs before using the shortcut. If
+Windows or another application uses the key, TestTrace warns you and the
+buttons remain available. The monitor chosen for the sample capture is saved
+for future captures; change it under **Configuración → Evidencias**.
 
 ### Main window
 
@@ -71,21 +78,25 @@ create a capture, preview it, and open the image or its folder without creating
 a document. By default, captures are saved in `Documents\TestTrace\Capturas`;
 change the folder in **Configuración → Evidencias** (Settings → Evidence).
 The panel shows PNG files in that folder; images saved elsewhere will not appear.
+Select one or more images and click **Crear documento** to create a test case,
+defect, or general document in Word, PDF, HTML, or all formats. The original
+captures and any active run remain unchanged. After export, open a report or its
+folder using the offered buttons. **Actualizar** (refresh) reloads the folder,
+shows the image count, and keeps images selected if they are still there.
 To compare two images of the same size, select them with Ctrl and click
 **Comparar dos capturas** (compare two captures). The result highlights
 different pixels in red and shows their percentage. You can save the result
 without changing the original files.
-In the preview, choose **Editar manual** (manual editing) or **Editar con voz**
-(voice editing). Voice editing is experimental and may not work in the release;
-use manual editing. The editor supports circles, rectangles, arrows, text,
-cropping, blurring, and undo. With English selected, say "editor circle", then mark the
-area with the mouse. For text, say "editor text", click its position, and
-dictate the note. You can also say "editor undo", "save editing", or "cancel
-editing". Commands are configurable in **Configuración → Voz**.
+In the development version, choose **Editar manual** in the preview, or select an image in the panel and
+click **Editar captura**. Save the edit under a new name to preserve the original.
+The editor supports circles, rectangles, arrows, text, cropping, blurring, and
+undo. Voice editing has been removed from the development version; the v1.0.0
+release still displays it as experimental.
 
-To edit captures in a run, select `manual` or `voice` under **Configuración →
+To edit captures in a run, select `manual` under **Configuración →
 Evidencias → Edición de capturas** (Settings → Evidence → Capture editing).
-`none` does not open the editor. Saving keeps the original in the run folder
+`none` does not open the editor; the legacy `voice` value opens the manual editor.
+Saving keeps the original in the run folder
 and uses the edited version in the report. Blurring does not guarantee
 anonymization: review images and do not share originals containing sensitive data.
 
@@ -111,18 +122,21 @@ In the final review you can:
 
 - Edit each capture's description and choose the result or status.
 - **Crear defecto de hallazgo** ("Create defect from finding"): copies the
-  selected captures into a related defect.
+  selected captures into a related defect; enter detailed results and select
+  severity and criticality separately from priority.
 - Create **Word, PDF and HTML viewer**, **HTML report only**, or **keep only
   captures and notes**.
 
 To export later, use **Abrir evidencia** ("Open evidence") and choose its
-`session.json`.
+`session.json`. Saving or exporting shows the location without automatically
+opening File Explorer.
 
 ### HTML viewer and dark mode
 
 The HTML report is a single file with the screenshots embedded, and it works
 offline. Click a capture to enlarge it; move with ← →, zoom with `+`, and close
-with Esc.
+with Esc. Choose **Horizontal** or **Vertical** for the slide direction; all
+arrow keys navigate between captures.
 
 Internal identifiers are not displayed in reports. Captures without a note
 retain their number and time without an automatically generated description.
@@ -183,7 +197,7 @@ entered is saved.
 Click **Editar comandos de voz (alias)** or open **Configuración → Voz** and
 separate phrases with commas. The groups are `start`, `case`, `defect`,
 `save_name`, `capture`, `finding`, `pause`, `resume`, `finish`,
-`save_description`, `skip_description`, and the `edit_*` actions. Changes apply
+`save_description`, and `skip_description`. Changes apply
 without restarting the microphone. Changing aliases does not change the model
 language: select it in the profile and restart TestTrace.
 
@@ -207,7 +221,7 @@ before saving.
 | `report_theme` | `auto`, `light`, or `dark` for the HTML report |
 | `language` | `es` or `en`; changes the JSON field names and voice model |
 | `capture_descriptions` | Prompts for descriptions in guided mode when `true` |
-| `capture_edit_mode` | `none`, `manual`, or `voice` for run captures |
+| `capture_edit_mode` | `none` or `manual`; the legacy `voice` value opens the manual editor |
 | `include_cursor` | Includes the visible Windows cursor |
 | `highlight_clicks` | Marks the last external click in the graphical interface |
 | `voice_model` | Optional and advanced; leave empty to use the bundled model |
@@ -218,6 +232,10 @@ valid copy in `config.last-good.json` and, if the current JSON is invalid, keeps
 the damaged file as `config.invalid-*.json`. Each run also stores a copy of the
 profile it used. The UUID remains the stable identifier in the manifests and the
 local index.
+If an older version mixes Spanish and English keys, TestTrace reconciles
+compatible settings and saves the original as `config.mixed-*.json`.
+Conflicting settings are reported rather than silently discarded. Avoid
+reopening older executables.
 
 ## Troubleshooting and FAQ
 

@@ -68,16 +68,14 @@ def apply_edit(image, tool, start, end, text="", language="es"):
 
 
 class ImageEditor:
-    def __init__(self, parent, image, voice_mode, on_save, on_close, language="es"):
+    def __init__(self, parent, image, on_save, on_close, language="es"):
         self.parent = parent
         self.image = image.copy()
         self.history = []
-        self.voice_mode = voice_mode
         self.language = language
         self.on_save = on_save
         self.on_close = on_close
         self.start = None
-        self.pending_text = None
         self.previous_grab = parent.grab_current()
         self.window = tk.Toplevel(parent)
         self.window.title(self.tr("Editor de capturas", "Capture editor"))
@@ -89,7 +87,7 @@ class ImageEditor:
         bar.pack(fill="x")
         for key, label in (ENGLISH_TOOLS if language == "en" else TOOLS).items():
             ttk.Radiobutton(bar, text=label, value=key, variable=self.tool,
-                            command=self.clear_pending_text).pack(side="left", padx=3)
+                            command=self.select_tool).pack(side="left", padx=3)
         ttk.Button(bar, text=self.tr("Deshacer", "Undo"), command=self.undo).pack(side="left", padx=4)
         self.canvas = tk.Canvas(self.window, highlightthickness=0, cursor="crosshair")
         self.canvas.pack(padx=10, pady=5)
@@ -108,8 +106,7 @@ class ImageEditor:
     def tr(self, spanish, english):
         return english if self.language == "en" else spanish
 
-    def clear_pending_text(self):
-        self.pending_text = None
+    def select_tool(self):
         self.status.set(self.tr("Selecciona una zona de la imagen.", "Select an area of the image."))
 
     def render(self):
@@ -141,10 +138,6 @@ class ImageEditor:
         self.canvas.delete("selection")
         tool = self.tool.get()
         if tool == "text":
-            if self.voice_mode:
-                self.pending_text = start
-                self.status.set(self.tr("Dicta el texto que deseas añadir.", "Dictate the text to add."))
-                return
             text = simpledialog.askstring(self.tr("Texto", "Text"), self.tr("Texto de la anotación:", "Annotation text:"),
                                           parent=self.window)
             if text is None:
@@ -172,27 +165,10 @@ class ImageEditor:
             self.render()
             self.status.set(self.tr("Última edición deshecha.", "Last edit undone."))
 
-    def handle_voice(self, action, text):
-        if not self.voice_mode:
-            return
-        if action and action.startswith("edit_"):
-            command = action[5:]
-            if command in TOOLS:
-                self.tool.set(command)
-                self.clear_pending_text()
-            elif command == "undo":
-                self.undo()
-            elif command == "save":
-                self.save()
-            elif command == "cancel":
-                self.cancel()
-        elif action is None and self.pending_text is not None:
-            position, self.pending_text = self.pending_text, None
-            self.edit("text", position, position, text)
-
     def save(self):
         try:
-            self.on_save(self.image)
+            if self.on_save(self.image) is False:
+                return
         except (ValueError, OSError) as exc:
             messagebox.showerror(self.tr("Editor de capturas", "Capture editor"), str(exc), parent=self.window)
             return
