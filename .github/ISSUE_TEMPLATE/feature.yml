@@ -1,0 +1,21 @@
+name: "Mejora / Feature request"
+description: "Propose an improvement / Propón una mejora"
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: "Problema o necesidad / Problem or need"
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: "Propuesta / Proposal"
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: "Alternativas y contexto opcional / Alternatives and optional context"
+      description: "No incluyas datos privados. / Do not include private data."

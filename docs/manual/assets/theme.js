@@ -1,8 +1,7 @@
 (function () {
   var KEY = "testtrace-docs-theme";
   var root = document.documentElement;
-  var es = (document.documentElement.lang || "").slice(0, 2) !== "en" &&
-           location.pathname.indexOf("/en/") === -1;
+  var es = location.pathname.indexOf("/en/") === -1;
   var labels = es ? { dark: "Modo oscuro", light: "Modo claro" } : { dark: "Dark mode", light: "Light mode" };
   function stored() { try { return localStorage.getItem(KEY); } catch (e) { return null; } }
   function initial() {
@@ -12,6 +11,7 @@
   }
   function apply(theme) {
     root.setAttribute("data-theme", theme);
+    root.setAttribute("data-bs-theme", theme);
     var b = document.getElementById("tt-toggle");
     if (b) { b.textContent = theme === "dark" ? labels.light : labels.dark; }
   }
@@ -25,7 +25,9 @@
       try { localStorage.setItem(KEY, next); } catch (e) {}
       apply(next);
     });
-    document.body.appendChild(b);
+    var navbar = document.querySelector(".navbar > .container");
+    if (navbar) { navbar.insertBefore(b, navbar.querySelector(".navbar-toggler")); }
+    else { document.body.prepend(b); }
     apply(root.getAttribute("data-theme"));
   });
 })();

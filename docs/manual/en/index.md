@@ -1,10 +1,22 @@
-# TestTrace Manual
+# CaptoTest Manual
 
-*Manual in English. [Versión en español](../es/index.md).* **by JEB**
+*[Español](../es/index.md) | English.* **By JEB**
 
-TestTrace is a local tool for documenting software tests with screenshots,
+CaptoTest is a local tool for documenting software tests with screenshots,
 voice-dictated notes, and reports that are ready to share. The app interface
 and CLI are not yet fully translated into English.
+The v1.0.0 release still uses the TestTrace name in its interface, files, and
+commands. This manual describes that release; unreleased changes may differ.
+
+## Contents
+
+- [Quick start and installation](#getting-started)
+- [Screenshots, cases, defects, and documents](#evidence-and-reports)
+- [Sessions, evidence files, and reports](#data-contract)
+- [Configuration and voice](#configuration)
+- [Troubleshooting and FAQ](#troubleshooting-and-faq)
+- [Development, architecture, and diagrams](#building-from-source)
+- [Contributing](https://github.com/jessi0540/CaptoTest/blob/main/CONTRIBUTING.md)
 
 ## Getting started
 
@@ -64,8 +76,9 @@ To compare two images of the same size, select them with Ctrl and click
 different pixels in red and shows their percentage. You can save the result
 without changing the original files.
 In the preview, choose **Editar manual** (manual editing) or **Editar con voz**
-(voice editing). The editor supports circles, rectangles, arrows, text, cropping,
-blurring, and undo. With English selected, say "editor circle", then mark the
+(voice editing). Voice editing is experimental and may not work in the release;
+use manual editing. The editor supports circles, rectangles, arrows, text,
+cropping, blurring, and undo. With English selected, say "editor circle", then mark the
 area with the mouse. For text, say "editor text", click its position, and
 dictate the note. You can also say "editor undo", "save editing", or "cancel
 editing". Commands are configurable in **Configuración → Voz**.
@@ -206,6 +219,26 @@ the damaged file as `config.invalid-*.json`. Each run also stores a copy of the
 profile it used. The UUID remains the stable identifier in the manifests and the
 local index.
 
+## Troubleshooting and FAQ
+
+**Do I need Python or Word?** Not to use the ZIP or generate reports. Use a
+compatible application to open or edit Word files.
+
+**Microphone not working?** Check Windows permissions and the input device; the
+buttons still work. The ZIP includes the models and needs no additional download.
+
+**Capture missing from the panel?** The panel lists PNG files in the folder
+configured under **Evidencias**; check where the image was saved.
+
+**Invalid configuration?** Keep the `config.invalid-*` and
+`config.last-good.json` backups; remove private information before sharing.
+The existing release may require manual recovery if both copies fail. A fix for
+compatible duplicate configuration keys is in development and not yet in the
+published ZIP.
+
+**Where do I report a bug?** Use the [bug form](https://github.com/jessi0540/CaptoTest/issues/new/choose).
+Remove sensitive information from screenshots and logs before attaching them.
+
 ## PowerShell CLI
 
 In the unzipped folder use `.\TestTrace-CLI.exe --help`. From source use
@@ -253,6 +286,13 @@ Rendering the diagrams requires Java and the local PlantUML 1.2024.8 JAR. People
 using the package receive the pre-rendered SVGs and do not need Java. For
 development, `poetry install` and `poetry run testtrace` are enough, with no
 virtual environment to activate.
+
+## Architecture
+
+The Tkinter interface and CLI share `testtrace/storage.py` for sessions and
+settings. `testtrace/reports.py` generates Word, PDF, and HTML; `voice.py` uses
+Vosk for local recognition. `TestTrace.spec` packages resources and models.
+See the diagrams and editable sources below.
 
 ## Diagrams
 
