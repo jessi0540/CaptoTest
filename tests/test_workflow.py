@@ -22,6 +22,7 @@ from testtrace.voice import action_for
 @pytest.fixture(autouse=True)
 def isolate_user_data(tmp_path, monkeypatch):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "localappdata"))
+    monkeypatch.setattr(App, "start_print_screen_hotkey", lambda self: None)
 
 
 @pytest.fixture
@@ -179,6 +180,38 @@ def test_localized_config_rejects_duplicate_translated_keys(profile):
     profile["proyecto"] = "otro"
     with pytest.raises(ValueError, match="duplicada"):
         decode_config(profile)
+
+
+def test_old_executable_mixed_config_recovers_without_losing_aliases(tmp_path, monkeypatch, profile):
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    profile["aliases"]["edit_circle"] = ["mi círculo"]
+    localized = encode_config(profile)
+    legacy = {key: value for key, value in profile.items()
+              if key not in ("capture_descriptions", "capture_edit_mode", "highlight_clicks",
+                             "include_cursor", "report_footer_image", "screenshots_dir")}
+    legacy["voice_aliases_version"] = 2
+    legacy["report_footer"] = "by JEB | {project} | {id}"
+    legacy["aliases"] = {key: value for key, value in profile["aliases"].items()
+                         if not key.startswith("edit_")}
+    mixed = {**localized, **legacy}
+    path = tmp_path / "config.json"
+    path.write_text(json.dumps(mixed, ensure_ascii=False), encoding="utf-8")
+    with pytest.warns(RuntimeWarning, match="duplicadas"):
+        recovered = config()
+    assert recovered == profile
+    assert decode_config(read_json(path)) == profile
+    backups = list(tmp_path.glob("config.mixed-*.json"))
+    assert len(backups) == 1
+    assert read_json(backups[0]) == mixed
+    assert config() == profile
+    assert len(list(tmp_path.glob("config.mixed-*.json"))) == 1
+
+
+def test_mixed_config_with_conflicting_aliases_is_not_silently_discarded(profile):
+    mixed = encode_config(profile)
+    mixed["aliases"] = {"capture": ["different custom phrase"]}
+    with pytest.raises(ValueError, match="duplicada"):
+        decode_config(mixed)
 
 
 def test_pause_blocks_captures_until_resumed(tmp_path, profile):
@@ -417,7 +450,7 @@ def test_cli_reports_click_tracking_is_gui_only(tmp_path, profile):
     assert store.active()["captures"] == []
 
 
-def test_voice_editor_selects_tool_and_dictates_text(tmp_path, monkeypatch):
+def test_manual_editor_can_edit_and_save(tmp_path, monkeypatch):
     import tkinter as tk
     from testtrace.image_editor import ImageEditor
 
@@ -428,15 +461,11 @@ def test_voice_editor_selects_tool_and_dictates_text(tmp_path, monkeypatch):
     root.withdraw()
     saved = []
     try:
-        editor = ImageEditor(root, Image.new("RGB", (100, 100), "white"), True, saved.append, lambda: None)
-        editor.handle_voice("edit_rectangle", "editor rectángulo")
-        assert editor.tool.get() == "rectangle"
-        editor.handle_voice("edit_text", "editor texto")
-        editor.pending_text = (10, 10)
-        editor.handle_voice(None, "Texto dictado")
+        editor = ImageEditor(root, Image.new("RGB", (100, 100), "white"), saved.append, lambda: None)
+        editor.edit("rectangle", (10, 10), (40, 40))
         assert editor.image.tobytes() != Image.new("RGB", (100, 100), "white").tobytes()
         assert editor.history
-        editor.handle_voice("edit_save", "guardar edición")
+        editor.save()
         assert len(saved) == 1
         assert root.grab_current() is None
     finally:
@@ -591,6 +620,347 @@ def test_standalone_capture_panel_uses_configured_folder(tmp_path, monkeypatch):
         root.update()
         preview = next(w for w in content.winfo_children() if isinstance(w, ttk.Label))
         assert preview.cget("image")
+        image(captures / "segunda.png", 1)
+        actions = [w for w in panel.winfo_children() if isinstance(w, ttk.Frame)][-1]
+        next(w for w in actions.winfo_children()
+             if isinstance(w, ttk.Button) and w.cget("text") == "Actualizar").invoke()
+        assert listing.get(listing.curselection()[0]) == "primera.png"
+        assert set(listing.get(0, "end")) == {"primera.png", "segunda.png"}
+    finally:
+        root.destroy()
+
+
+@pytest.mark.parametrize("kind", ["case", "defect", "document"])
+def test_document_from_individual_images_preserves_active_run_and_originals(tmp_path, profile, kind):
+    source = tmp_path / "captura.png"
+    image(source, 1)
+    original = source.read_bytes()
+    store = Store(tmp_path / "state")
+    active = store.start("case", "Ejecución activa", profile)
+    folder, document = store.create_from_images(kind, "Documento", profile, [source])
+    assert store.active()["id"] == active["id"]
+    assert document["type"] == kind
+    assert (folder / document["captures"][0]["file"]).read_bytes() == original
+    assert source.read_bytes() == original
+    assert store.get(document["id"])[1] == document
+    assert all(path.is_file() for path in export(folder, document, "all"))
+
+
+def test_document_rejects_invalid_image_before_creating_a_folder(tmp_path, profile):
+    broken = tmp_path / "broken.png"
+    broken.write_bytes(b"not an image")
+    store = Store(tmp_path / "state")
+    with pytest.raises(OSError):
+        store.create_from_images("document", "Prueba", profile, [broken])
+    assert not Path(profile["evidence_dir"]).exists()
+
+
+def test_document_copy_failure_reports_partial_folder_and_preserves_original(tmp_path, profile, monkeypatch):
+    source = tmp_path / "captura.png"
+    image(source, 1)
+    original = source.read_bytes()
+    store = Store(tmp_path / "state")
+
+    def fail_copy(*args):
+        raise OSError("disco lleno")
+
+    monkeypatch.setattr("testtrace.storage.shutil.copyfile", fail_copy)
+    with pytest.raises(OSError, match="carpeta parcial.*disco lleno"):
+        store.create_from_images("document", "Prueba", profile, [source])
+    assert source.read_bytes() == original
+    assert store._state()["sessions"] == {}
+
+
+def test_print_screen_choices_and_capture_after_start(tmp_path, monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    calls = []
+    try:
+        app = App(root)
+        monkeypatch.setattr(app, "capture", lambda: calls.append("capture"))
+        monkeypatch.setattr(app, "screenshot_mode", lambda: calls.append("standalone"))
+        settings = config()
+        settings["evidence_dir"] = str(tmp_path / "evidence")
+        save_config(settings)
+
+        def choose(text):
+            dialog = next(w for w in root.winfo_children()
+                          if isinstance(w, tk.Toplevel) and w.title() == "Impr Pant")
+            body = dialog.winfo_children()[0]
+            next(w for w in body.winfo_children()
+                 if isinstance(w, ttk.Button) and w.cget("text") == text).invoke()
+
+        app.on_print_screen()
+        choose("Captura independiente")
+        assert calls == ["standalone"]
+        app.on_print_screen()
+        choose("Iniciar ejecución y capturar")
+        app._close_start_dialog(app.start_dialog)
+        assert not app.capture_after_start
+        app.on_print_screen()
+        choose("Iniciar ejecución y capturar")
+        app.start_name.set("Prueba")
+        app._save_start_dialog()
+        root.after(500, root.quit)
+        root.mainloop()
+        assert calls == ["standalone", "capture"]
+        app.on_print_screen()
+        assert calls == ["standalone", "capture", "capture"]
+    finally:
+        root.destroy()
+
+
+def test_panel_creates_html_document_from_selected_images(tmp_path, monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    opened = []
+    monkeypatch.setattr("testtrace.gui.os.startfile", lambda path: opened.append(path))
+    captures = tmp_path / "captures"
+    captures.mkdir()
+    image(captures / "primera.png", 1)
+    settings = config()
+    settings["screenshots_dir"] = str(captures)
+    settings["evidence_dir"] = str(tmp_path / "evidence")
+    save_config(settings)
+    try:
+        app = App(root)
+        active = app.store.start("case", "Activa", settings)
+        app.screenshot_panel()
+        panel = next(w for w in root.winfo_children()
+                     if isinstance(w, tk.Toplevel) and w.title() == "Panel de capturas")
+        frames = [w for w in panel.winfo_children() if isinstance(w, ttk.Frame)]
+        listing = next(w for w in frames[0].winfo_children() if isinstance(w, tk.Listbox))
+        listing.selection_set(0)
+        next(w for w in frames[-1].winfo_children()
+             if isinstance(w, ttk.Button) and w.cget("text") == "Crear documento").invoke()
+        dialog = next(w for w in panel.winfo_children() if isinstance(w, tk.Toplevel))
+        body = dialog.winfo_children()[0]
+        next(w for w in body.winfo_children() if isinstance(w, ttk.Entry)).insert(0, "Mi documento")
+        boxes = [w for w in body.winfo_children() if isinstance(w, ttk.Combobox)]
+        boxes[1].set("Solo HTML")
+        next(w for w in body.winfo_children()
+             if isinstance(w, ttk.Button) and w.cget("text") == "Crear documento").invoke()
+        result = next(w for w in panel.winfo_children()
+                      if isinstance(w, tk.Toplevel) and w.title() == "Documento creado")
+        result_buttons = [w for w in result.winfo_children()[0].winfo_children() if isinstance(w, ttk.Button)]
+        next(w for w in result_buttons if w.cget("text") == "Abrir HTML").invoke()
+        next(w for w in result_buttons if w.cget("text") == "Abrir carpeta").invoke()
+        assert opened[0].endswith("Mi documento.html")
+        assert Path(opened[1]).is_dir()
+        assert app.store.active()["id"] == active["id"]
+        assert len(list((tmp_path / "evidence").glob("**\\Mi documento.html"))) == 1
+        assert (captures / "primera.png").exists()
+    finally:
+        root.destroy()
+
+
+def test_panel_refreshes_and_edits_a_copy(tmp_path, monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    captures = tmp_path / "captures"
+    captures.mkdir()
+    source = captures / "primera.png"
+    image(source, 1)
+    original = source.read_bytes()
+    target = captures / "editada.png"
+    monkeypatch.setattr("testtrace.gui.filedialog.asksaveasfilename", lambda **kwargs: str(target))
+    settings = config()
+    settings["screenshots_dir"] = str(captures)
+    save_config(settings)
+    try:
+        app = App(root)
+        app.screenshot_panel()
+        panel = next(w for w in root.winfo_children()
+                     if isinstance(w, tk.Toplevel) and w.title() == "Panel de capturas")
+        frames = [w for w in panel.winfo_children() if isinstance(w, ttk.Frame)]
+        listing = next(w for w in frames[0].winfo_children() if isinstance(w, tk.Listbox))
+        actions = frames[-1]
+        listing.selection_set(0)
+        image(captures / "segunda.png", 1)
+        next(w for w in actions.winfo_children()
+             if isinstance(w, ttk.Button) and w.cget("text") == "Actualizar").invoke()
+        assert listing.get(listing.curselection()[0]) == source.name
+        assert "2 captura" in next(w.cget("text") for w in panel.winfo_children()
+                                    if isinstance(w, ttk.Label) and "Actualizado:" in w.cget("text"))
+        next(w for w in actions.winfo_children()
+             if isinstance(w, ttk.Button) and w.cget("text") == "Editar captura").invoke()
+        app.image_editor.edit("rectangle", (10, 10), (40, 40))
+        app.image_editor.save()
+        assert target.exists() and target.read_bytes() != original
+        assert source.read_bytes() == original
+        assert target.name in listing.get(0, "end")
+    finally:
+        root.destroy()
+
+
+def test_open_evidence_starts_in_configured_folder(tmp_path, monkeypatch):
+    calls = []
+    monkeypatch.setattr("testtrace.gui.config", lambda: {"evidence_dir": str(tmp_path)})
+    monkeypatch.setattr("testtrace.gui.filedialog.askopenfilename", lambda **kwargs: calls.append(kwargs) or "")
+    App.open_session(object())
+    assert calls[0]["initialdir"] == str(tmp_path)
+
+
+def test_menu_buttons_have_postable_menus(tmp_path, monkeypatch):
+    import tkinter as tk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    try:
+        App(root)
+        menubar = root.winfo_children()[0]
+        buttons = [w for w in menubar.winfo_children() if isinstance(w, tk.Menubutton)]
+        assert len(buttons) == 4
+        for button in buttons:
+            assert not button.cget("indicatoron")
+            assert str(button.cget("menu")).startswith(str(button) + ".")
+    finally:
+        root.destroy()
+
+
+def test_defect_form_saves_separate_criticality_and_colored_reports(tmp_path, monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+    from docx import Document
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    monkeypatch.setattr("testtrace.gui.messagebox.showinfo", lambda *args, **kwargs: None)
+    settings = config()
+    settings["evidence_dir"] = str(tmp_path / "evidence")
+    try:
+        app = App(root)
+        app.store.start("case", "Caso", settings)
+        app.store.capture(finding=True, grabber=image)
+        app.finish()
+        review = next(w for w in root.winfo_children()
+                      if isinstance(w, tk.Toplevel) and w.title() == "Revisión de la ejecución")
+        buttons = [w for frame in review.winfo_children() for w in frame.winfo_children()
+                   if isinstance(w, ttk.Button)]
+        next(w for w in buttons if w.cget("text") == "Crear defecto de hallazgo").invoke()
+        dialog = next(w for w in review.winfo_children() if isinstance(w, tk.Toplevel))
+        body = dialog.winfo_children()[0]
+        entries = [w for w in body.winfo_children() if type(w) is ttk.Entry]
+        entries[1].insert(0, "Fallo")
+        entries[2].insert(0, "P1")
+        texts = [w for w in body.winfo_children() if isinstance(w, tk.Text)]
+        texts[0].insert("1.0", "Primera línea\nSegunda línea")
+        texts[1].insert("1.0", "Resultado real")
+        boxes = [w for w in body.winfo_children() if isinstance(w, ttk.Combobox)]
+        boxes[1].set("Alta")
+        boxes[2].set("Crítica")
+        button_frame = next(w for w in body.winfo_children() if isinstance(w, ttk.Frame))
+        next(w for w in button_frame.winfo_children() if w.cget("text") == "Guardar defecto").invoke()
+        state = app.store._state()
+        defect_id = next(key for key in state["sessions"] if key != state["active"])
+        folder, defect = app.store.get(defect_id)
+        assert (defect["severity"], defect["criticality"], defect["priority"]) == ("Alta", "Crítica", "P1")
+        assert defect["expected"] == "Primera línea\nSegunda línea"
+        docx, pdf, html = export(folder, defect, "all")
+        table = Document(str(docx)).tables[0]
+        assert "D6E8FA" in table._tbl.xml
+        assert "Criticidad" in html.read_text(encoding="utf-8")
+        assert pdf.stat().st_size > 0
+    finally:
+        root.destroy()
+
+
+def test_first_capture_remembers_monitor_only_after_success(tmp_path, monkeypatch):
+    import tkinter as tk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    monkeypatch.setattr("testtrace.gui.simpledialog.askinteger", lambda *args, **kwargs: 2)
+    monkeypatch.setattr("testtrace.gui.messagebox.showinfo", lambda *args, **kwargs: None)
+    settings = config()
+    settings["evidence_dir"] = str(tmp_path / "evidence")
+    save_config(settings)
+    try:
+        app = App(root)
+        monkeypatch.setattr(app, "_capture_saved", lambda: None)
+
+        def fail_capture(*args):
+            raise ValueError("Monitor no disponible")
+
+        monkeypatch.setattr(app, "grab_screen", fail_capture)
+        with pytest.raises(ValueError, match="Monitor no disponible"):
+            app.first_capture()
+        assert config()["monitor"] == 1
+        monkeypatch.setattr(app, "grab_screen", image)
+        app.first_capture()
+        assert config()["monitor"] == 2
+        assert len(list((tmp_path / "evidence").glob("**\\*.png"))) == 1
+    finally:
+        root.destroy()
+
+
+def test_review_reserves_space_for_all_buttons(tmp_path, monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    settings = config()
+    settings["evidence_dir"] = str(tmp_path / "evidence")
+    try:
+        app = App(root)
+        app.store.start("case", "Prueba", settings)
+        for _ in range(20):
+            app.store.capture(grabber=image)
+        app.finish()
+        root.update()
+        review = next(w for w in root.winfo_children()
+                      if isinstance(w, tk.Toplevel) and w.title() == "Revisión de la ejecución")
+        buttons = [w for frame in review.winfo_children() for w in frame.winfo_children()
+                   if isinstance(w, ttk.Button)]
+        assert len(buttons) == 5
+        assert all(w.winfo_height() > 1 and
+                   w.winfo_rooty() + w.winfo_height() <= review.winfo_rooty() + review.winfo_height()
+                   for w in buttons)
     finally:
         root.destroy()
 
@@ -738,6 +1108,104 @@ def test_main_screen_opens_and_saves_voice_aliases(tmp_path, monkeypatch):
         assert app.chip.state() == "withdrawn"
     finally:
         root.destroy()
+
+
+@pytest.mark.parametrize("language", ["es", "en"])
+def test_first_launch_persists_language_and_does_not_prompt_again(monkeypatch, language):
+    import testtrace.gui as gui
+
+    calls = []
+
+    class Root:
+        def withdraw(self):
+            pass
+
+        def deiconify(self):
+            pass
+
+        def mainloop(self):
+            pass
+
+    monkeypatch.setattr(gui.tk, "Tk", Root)
+    monkeypatch.setattr(gui, "App", lambda root: calls.append("app"))
+    monkeypatch.setattr(gui, "choose_initial_language", lambda root: calls.append("choose") or language)
+    gui.launch()
+    gui.launch()
+
+    assert calls == ["choose", "app", "app"]
+    assert config()["language"] == language
+    expected = ["capture", "take screenshot"] if language == "en" else ["captura", "captura pantalla"]
+    assert config()["aliases"]["capture"] == expected
+
+
+@pytest.mark.parametrize(("label", "language"), [("Español", "es"), ("English", "en")])
+def test_initial_language_dialog_is_visible_and_selectable(label, language):
+    import tkinter as tk
+    from tkinter import ttk
+    from testtrace.gui import choose_initial_language
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    observed = {}
+
+    def select():
+        dialog = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel))
+        observed["visible"] = bool(dialog.winfo_viewable())
+        frame = dialog.winfo_children()[0]
+        button = next(w for w in frame.winfo_children() if isinstance(w, ttk.Button) and w.cget("text") == label)
+        button.invoke()
+
+    root.after(100, select)
+    try:
+        assert choose_initial_language(root) == language
+        assert observed["visible"]
+    finally:
+        root.destroy()
+
+
+def test_cancel_first_language_selection_does_not_create_config(monkeypatch):
+    import testtrace.gui as gui
+
+    class Root:
+        def withdraw(self):
+            pass
+
+        def destroy(self):
+            pass
+
+    monkeypatch.setattr(gui.tk, "Tk", Root)
+    monkeypatch.setattr(gui, "choose_initial_language", lambda root: "")
+    monkeypatch.setattr(gui, "App", lambda root: pytest.fail("App opened after cancellation"))
+    gui.launch()
+    assert not (gui.user_dir() / "config.json").exists()
+
+
+def test_first_launch_preserves_existing_backup(monkeypatch, tmp_path):
+    import testtrace.gui as gui
+
+    backup = gui.user_dir() / "config.last-good.json"
+    backup.parent.mkdir(parents=True)
+    backup.write_text('{"saved": "data"}', encoding="utf-8")
+
+    class Root:
+        def withdraw(self):
+            pass
+
+        def deiconify(self):
+            pass
+
+        def mainloop(self):
+            pass
+
+    monkeypatch.setattr(gui.tk, "Tk", Root)
+    monkeypatch.setattr(gui, "choose_initial_language", lambda root: pytest.fail("Existing backup was ignored"))
+    monkeypatch.setattr(gui, "App", lambda root: None)
+    gui.launch()
+    assert backup.read_text(encoding="utf-8") == '{"saved": "data"}'
+    assert not (gui.user_dir() / "config.json").exists()
 
 
 def test_language_selector_keeps_aliases_for_each_language(tmp_path, monkeypatch):

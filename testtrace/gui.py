@@ -1,5 +1,6 @@
-"""Interfaz de escritorio de TestTrace."""
+"""Interfaz de escritorio de CaptoTest."""
 import os
+import queue
 import subprocess
 from datetime import datetime
 import time
@@ -13,7 +14,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 from .config_translation import decode_config, switch_language
 from .reports import export
 from .storage import (
-    VOICE_ACTIONS, Store, capture_screen, config, default_evidence_dir, default_screenshots_dir,
+    Store, capture_screen, config, default_evidence_dir, default_screenshots_dir,
     resources, save_config, user_dir, validate_config,
 )
 from .voice import Voice, action_for
@@ -76,6 +77,9 @@ class App:
         self.pending_voice_action = None
         self.image_editor = None
         self.mouse_tracker = None
+        self.print_screen_hotkey = None
+        self.hotkey_events = queue.SimpleQueue()
+        self.capture_after_start = False
         self.start_dialog = None
         self.start_name = None
         self.start_type = None
@@ -86,7 +90,7 @@ class App:
         self.capture_audio_count = 0
         self.capture_audio_until = 0.0
         self.suppress_chip = False
-        root.title("TestTrace — by JEB")
+        root.title("CaptoTest")
         root.geometry("1000x780")
         root.minsize(780, 620)
         apply_theme(root)
@@ -101,7 +105,7 @@ class App:
         header.pack(fill="x")
         title_box = tk.Frame(header, background=PALETTE["navy"])
         title_box.pack(side="left", padx=26, pady=18)
-        tk.Label(title_box, text="TestTrace", background=PALETTE["navy"], foreground="#ffffff",
+        tk.Label(title_box, text="CaptoTest", background=PALETTE["navy"], foreground="#ffffff",
                  font=("Segoe UI Semibold", 26)).pack(anchor="w")
         tk.Label(title_box, text="Pruebas, capturas y documentos  ·  by JEB",
                  background=PALETTE["navy"], foreground="#a9c4e4", font=("Segoe UI", 10)).pack(anchor="w")
@@ -162,7 +166,7 @@ class App:
         ):
             ttk.Button(utilities, text=label, style="Ghost.TButton",
                        command=lambda cb=callback: self.safe(cb)).pack(side="left", expand=True, fill="x", padx=3)
-        ttk.Label(page, text="TestTrace by JEB", style="Footer.TLabel").grid(
+        ttk.Label(page, text="CaptoTest · Por JEB / By JEB", style="Footer.TLabel").grid(
             row=3, column=0, columnspan=2, pady=(12, 0))
         root.bind("<Unmap>", self._on_unmap, add="+")
         root.bind("<Map>", self._on_map, add="+")
@@ -171,6 +175,7 @@ class App:
         self.refresh()
         root.after(250, self.toggle_voice)
         root.after(300, lambda: self.safe(self.configure_mouse_tracking))
+        root.after(300, self.start_print_screen_hotkey)
 
     def _card(self, parent, title, **grid):
         outer = tk.Frame(parent, background=PALETTE["card"], highlightthickness=1,
@@ -185,8 +190,9 @@ class App:
         return body
 
     def _build_menu(self):
-        menubar = tk.Menu(self.root)
-        file_menu = tk.Menu(menubar, tearoff=False)
+        menubar = ttk.Frame(self.root, padding=(12, 4))
+        menubar.pack(fill="x")
+        file_menu = self._menu_button(menubar, "Archivo")
         file_menu.add_command(label="Panel de capturas…", command=lambda: self.safe(self.screenshot_panel))
         file_menu.add_command(label="Modo captura…", command=lambda: self.safe(self.screenshot_mode))
         file_menu.add_command(label="Crear documento…", command=lambda: self.safe(self.create_document))
@@ -194,21 +200,26 @@ class App:
         file_menu.add_command(label="Abrir evidencia…", command=lambda: self.safe(self.open_session))
         file_menu.add_separator()
         file_menu.add_command(label="Salir", command=self.exit)
-        menubar.add_cascade(label="Archivo", menu=file_menu)
-        voice_menu = tk.Menu(menubar, tearoff=False)
+        voice_menu = self._menu_button(menubar, "Voz")
         voice_menu.add_command(label="Editar comandos de voz (alias)…",
                                command=lambda: self.safe(lambda: self.settings("voice")))
         voice_menu.add_command(label="Activar / detener micrófono", command=lambda: self.safe(self.toggle_voice))
-        menubar.add_cascade(label="Voz", menu=voice_menu)
-        config_menu = tk.Menu(menubar, tearoff=False)
+        config_menu = self._menu_button(menubar, "Configuración")
         config_menu.add_command(label="Configuración general…", command=lambda: self.safe(self.settings))
         config_menu.add_command(label="Encabezado y pie de reportes…",
                                 command=lambda: self.safe(lambda: self.settings("reports")))
-        menubar.add_cascade(label="Configuración", menu=config_menu)
-        help_menu = tk.Menu(menubar, tearoff=False)
+        help_menu = self._menu_button(menubar, "Ayuda")
         help_menu.add_command(label="Ayuda", command=lambda: self.safe(self.help))
-        menubar.add_cascade(label="Ayuda", menu=help_menu)
-        self.root.configure(menu=menubar)
+
+    def _menu_button(self, parent, text):
+        button = tk.Menubutton(parent, text=text, indicatoron=False, relief="flat",
+                               background=PALETTE["bg"], foreground=PALETTE["ink"],
+                               activebackground=PALETTE["soft"], activeforeground=PALETTE["brand_dark"],
+                               padx=12, pady=6)
+        menu = tk.Menu(button, tearoff=False)
+        button.configure(menu=menu)
+        button.pack(side="left")
+        return menu
 
     def _on_unmap(self, event):
         if event.widget is self.root:
@@ -228,7 +239,7 @@ class App:
             chip.configure(background=PALETTE["navy"])
             tk.Label(chip, textvariable=self.pill_text, background=PALETTE["navy"], foreground="#ffffff",
                      font=("Segoe UI Semibold", 10), padx=12).pack(side="left")
-            tk.Button(chip, text="▢ Maximizar TestTrace", command=self.restore, background=PALETTE["brand"],
+            tk.Button(chip, text="▢ Maximizar CaptoTest", command=self.restore, background=PALETTE["brand"],
                       foreground="#ffffff", relief="flat", font=("Segoe UI Semibold", 10), padx=12,
                       pady=6, cursor="hand2").pack(side="left", padx=6, pady=6)
             self.chip = chip
@@ -263,6 +274,65 @@ class App:
         elif self.mouse_tracker:
             self.mouse_tracker.stop()
             self.mouse_tracker = None
+
+    def start_print_screen_hotkey(self):
+        from .windows_capture import PrintScreenHotkey
+
+        self.print_screen_hotkey = PrintScreenHotkey(lambda: self.hotkey_events.put(True))
+        try:
+            self.print_screen_hotkey.start()
+        except (OSError, RuntimeError) as exc:
+            messagebox.showwarning(
+                "Impr Pant", f"No se pudo activar la tecla Impr Pant. Puede estar en uso por otra aplicación. "
+                f"Puedes seguir usando los botones.\n\n{exc}", parent=self.root
+            )
+            return
+        self.root.after(100, self.poll_print_screen_hotkey)
+
+    def poll_print_screen_hotkey(self):
+        if self.print_screen_hotkey and self.print_screen_hotkey.error:
+            messagebox.showerror("Impr Pant", str(self.print_screen_hotkey.error), parent=self.root)
+            return
+        pressed = False
+        while True:
+            try:
+                self.hotkey_events.get_nowait()
+                pressed = True
+            except queue.Empty:
+                break
+        if pressed:
+            self.safe(self.on_print_screen)
+        self.root.after(100, self.poll_print_screen_hotkey)
+
+    def on_print_screen(self):
+        if self.root.grab_current():
+            self.mic_status.set("Cierra la ventana actual antes de usar Impr Pant.")
+            return
+        if self.store.active():
+            self.capture()
+            return
+        self.restore()
+        dialog = tk.Toplevel(self.root)
+        dialog.title("Impr Pant")
+        dialog.transient(self.root)
+        dialog.grab_set()
+        body = ttk.Frame(dialog, padding=18)
+        body.pack(fill="both", expand=True)
+        ttk.Label(body, text="¿Qué quieres hacer con la captura?").pack(pady=(0, 10))
+        ttk.Label(body, text="Una captura independiente no inicia una ejecución. "
+                  "Si necesitas una, tendrás que iniciarla manualmente.",
+                  wraplength=420).pack(pady=(0, 10))
+
+        def choose(start_run):
+            dialog.destroy()
+            if start_run:
+                self.start(capture_after_start=True)
+            else:
+                self.screenshot_mode()
+
+        ttk.Button(body, text="Iniciar ejecución y capturar", command=lambda: choose(True)).pack(fill="x", pady=3)
+        ttk.Button(body, text="Captura independiente", command=lambda: choose(False)).pack(fill="x", pady=3)
+        ttk.Button(body, text="Cancelar", command=dialog.destroy).pack(fill="x", pady=3)
 
     def grab_screen(self, target, monitor):
         settings = config()
@@ -339,14 +409,14 @@ class App:
             self.toggle_voice()
         messagebox.showinfo(
             "Probar micrófono",
-            "Di una frase, por ejemplo «captura». Lo que escuche TestTrace aparecerá en la tarjeta Voz.",
+            "Di una frase, por ejemplo «captura». Lo que escuche CaptoTest aparecerá en la tarjeta Voz.",
             parent=self.root)
 
     def safe(self, callback):
         try:
             callback()
         except (ValueError, OSError, RuntimeError) as exc:
-            messagebox.showerror("TestTrace", str(exc), parent=self.root)
+            messagebox.showerror("CaptoTest", str(exc), parent=self.root)
 
     def refresh(self):
         try:
@@ -403,23 +473,33 @@ class App:
         window.title("Panel de capturas")
         window.geometry("850x600")
         ttk.Label(window, text=f"Carpeta: {folder}", wraplength=800).pack(anchor="w", padx=12, pady=8)
+        ttk.Label(window, text="Selecciona capturas con Ctrl o Mayús para crear un documento o compararlas.").pack(
+            anchor="w", padx=12)
         content = ttk.Frame(window, padding=10)
-        content.pack(fill="both", expand=True)
         listing = tk.Listbox(content, exportselection=False, selectmode="extended", width=35)
         listing.pack(side="left", fill="y")
         preview = ttk.Label(content, text="Selecciona una captura")
         preview.pack(side="left", fill="both", expand=True, padx=10)
+        refresh_status = tk.StringVar()
+        ttk.Label(window, textvariable=refresh_status).pack(anchor="w", padx=12)
         files = []
 
         def refresh():
             if not window.winfo_exists():
                 return
+            selected = {files[index] for index in listing.curselection()}
             files[:] = sorted(folder.glob("*.png"), key=lambda item: item.stat().st_mtime, reverse=True)
             listing.delete(0, "end")
-            for path in files:
+            for index, path in enumerate(files):
                 listing.insert("end", path.name)
-            preview.configure(image="", text="Selecciona una captura")
-            preview.image = None
+                if path in selected:
+                    listing.selection_set(index)
+            if listing.curselection():
+                show()
+            else:
+                preview.configure(image="", text="Selecciona una captura")
+                preview.image = None
+            refresh_status.set(f"Actualizado: {len(files)} captura(s) en la carpeta.")
 
         def show(_event=None):
             selection = listing.curselection()
@@ -447,6 +527,85 @@ class App:
             selection = listing.curselection()
             if selection:
                 os.startfile(str(files[selection[0]]))
+
+        def edit_selected():
+            selection = listing.curselection()
+            if len(selection) != 1:
+                raise ValueError("Selecciona una sola captura para editarla.")
+            source_path = files[selection[0]]
+            with Image.open(source_path) as source:
+                image = source.copy()
+
+            def save_edit(edited):
+                target = filedialog.asksaveasfilename(
+                    parent=self.image_editor.window, title="Guardar copia editada", defaultextension=".png",
+                    initialdir=str(folder), initialfile=f"{source_path.stem}_editada.png",
+                    filetypes=[("Imagen PNG", "*.png")],
+                )
+                if not target:
+                    return False
+                target_path = Path(target)
+                try:
+                    stream = target_path.open("xb")
+                except FileExistsError as exc:
+                    raise ValueError("Elige un nombre nuevo para conservar las imágenes existentes.") from exc
+                try:
+                    with stream:
+                        edited.save(stream, format="PNG")
+                except (OSError, ValueError):
+                    target_path.unlink(missing_ok=True)
+                    raise
+                refresh()
+
+            self.open_image_editor(window, image, save_edit)
+
+        def create_selected_document():
+            selected = [files[index] for index in listing.curselection()]
+            if not selected:
+                raise ValueError("Selecciona al menos una captura para crear un documento.")
+            dialog = tk.Toplevel(window)
+            dialog.title("Documento de capturas")
+            dialog.transient(window)
+            dialog.grab_set()
+            body = ttk.Frame(dialog, padding=16)
+            body.pack(fill="both", expand=True)
+            ttk.Label(body, text=f"Capturas seleccionadas: {len(selected)}").pack(anchor="w")
+            ttk.Label(body, text="Nombre:").pack(anchor="w", pady=(10, 0))
+            name = ttk.Entry(body, width=55)
+            name.pack(fill="x")
+            name.focus_set()
+            kinds = {"Caso de prueba": "case", "Defecto": "defect", "Documento general": "document"}
+            ttk.Label(body, text="Tipo:").pack(anchor="w", pady=(10, 0))
+            kind = ttk.Combobox(body, values=tuple(kinds), state="readonly")
+            kind.set("Documento general")
+            kind.pack(fill="x")
+            formats = {"Word, PDF y HTML": "all", "Solo Word": "docx", "Solo PDF": "pdf",
+                       "Solo HTML": "html"}
+            ttk.Label(body, text="Formato:").pack(anchor="w", pady=(10, 0))
+            format_ = ttk.Combobox(body, values=tuple(formats), state="readonly")
+            format_.set("Word, PDF y HTML")
+            format_.pack(fill="x")
+
+            def create():
+                chosen_format = formats[format_.get()]
+                try:
+                    result_folder, session = self.store.create_from_images(
+                        kinds[kind.get()], name.get(), config(), selected
+                    )
+                except (ValueError, OSError, RuntimeError) as exc:
+                    messagebox.showerror("Documento de capturas", str(exc), parent=dialog)
+                    return
+                dialog.destroy()
+                try:
+                    reports = export(result_folder, session, chosen_format)
+                except (ValueError, OSError, RuntimeError) as exc:
+                    messagebox.showerror("Documento de capturas",
+                                         f"Las capturas se conservaron en {result_folder}, pero no se pudo "
+                                         f"crear el reporte: {exc}", parent=window)
+                    return
+                self.show_export_result(window, result_folder, reports)
+
+            ttk.Button(body, text="Crear documento", command=create).pack(pady=(14, 0))
 
         def compare_selected():
             from .image_comparison import compare_images
@@ -484,26 +643,41 @@ class App:
 
         listing.bind("<<ListboxSelect>>", show)
         actions = ttk.Frame(window, padding=10)
-        actions.pack(fill="x")
-        ttk.Button(actions, text="Nueva captura", command=lambda: self.safe(take_capture)).pack(side="left", padx=4)
-        ttk.Button(actions, text="Abrir imagen", command=lambda: self.safe(open_selected)).pack(side="left", padx=4)
-        ttk.Button(actions, text="Comparar dos capturas", command=lambda: self.safe(compare_selected)).pack(
-            side="left", padx=4)
+        actions.pack(side="bottom", fill="x")
+        ttk.Button(actions, text="Nueva captura", command=lambda: self.safe(take_capture)).grid(row=0, column=0, padx=4, pady=4)
+        ttk.Button(actions, text="Abrir imagen", command=lambda: self.safe(open_selected)).grid(row=0, column=1, padx=4, pady=4)
+        ttk.Button(actions, text="Comparar dos capturas", command=lambda: self.safe(compare_selected)).grid(
+            row=0, column=2, padx=4, pady=4)
+        ttk.Button(actions, text="Crear documento", command=lambda: self.safe(create_selected_document)).grid(
+            row=1, column=0, padx=4, pady=4)
         ttk.Button(actions, text="Abrir carpeta", command=lambda: self.safe(
-            lambda: os.startfile(str(folder)))).pack(side="left", padx=4)
-        ttk.Button(actions, text="Actualizar", command=lambda: self.safe(refresh)).pack(side="left", padx=4)
+            lambda: os.startfile(str(folder)))).grid(row=1, column=1, padx=4, pady=4)
+        ttk.Button(actions, text="Actualizar", command=lambda: self.safe(refresh)).grid(
+            row=1, column=2, padx=4, pady=4)
+        ttk.Button(actions, text="Editar captura", command=lambda: self.safe(edit_selected)).grid(
+            row=2, column=0, padx=4, pady=4)
+        content.pack(fill="both", expand=True)
         refresh()
+
+    def show_export_result(self, parent, folder, reports):
+        dialog = tk.Toplevel(parent)
+        dialog.title("Documento creado")
+        dialog.transient(parent)
+        body = ttk.Frame(dialog, padding=16)
+        body.pack(fill="both", expand=True)
+        ttk.Label(body, text=f"Guardado en:\n{folder}", wraplength=600).pack(anchor="w", pady=(0, 10))
+        for path in reports:
+            ttk.Button(body, text=f"Abrir {path.suffix.lstrip('.').upper()}",
+                       command=lambda p=path: self.safe(lambda: os.startfile(str(p)))).pack(fill="x", pady=2)
+        ttk.Button(body, text="Abrir carpeta",
+                   command=lambda: self.safe(lambda: os.startfile(str(folder)))).pack(fill="x", pady=2)
+        ttk.Button(body, text="Cerrar", command=dialog.destroy).pack(fill="x", pady=(8, 0))
 
     def screenshot_mode(self, on_saved=None):
         """Captura un monitor para previsualizarlo antes de guardar el PNG."""
         from PIL import Image, ImageTk
 
-        monitor = simpledialog.askinteger(
-            "Modo captura", "Número del monitor (1, 2, ...):",
-            initialvalue=config()["monitor"], minvalue=1, parent=self.root,
-        )
-        if monitor is None:
-            return
+        monitor = config()["monitor"]
         previous_suppression = self.suppress_chip
         self.suppress_chip = True
         self.root.withdraw()
@@ -537,13 +711,13 @@ class App:
             image_label.image = photo
             size.configure(text=f"{screenshot.width} × {screenshot.height} px")
 
-        def edit(voice_mode):
+        def edit():
             def save_edit(edited):
                 nonlocal screenshot
                 screenshot = edited
                 update_preview()
 
-            self.open_image_editor(preview, screenshot, voice_mode, save_edit)
+            self.open_image_editor(preview, screenshot, save_edit)
 
         update_preview()
 
@@ -567,54 +741,44 @@ class App:
         buttons.pack()
         ttk.Button(buttons, text="Guardar PNG", style="Primary.TButton",
                    command=lambda: self.safe(save)).pack(side="left", padx=4)
-        ttk.Button(buttons, text="Editar manual", command=lambda: self.safe(lambda: edit(False))).pack(
-            side="left", padx=4)
-        ttk.Button(buttons, text="Editar con voz", command=lambda: self.safe(lambda: edit(True))).pack(
-            side="left", padx=4)
+        manual_button = ttk.Button(buttons, text="Editar manual", command=lambda: self.safe(edit))
+        manual_button.pack(side="left", padx=4)
+        self._tooltip(manual_button, "Elige las herramientas y marca las zonas con el ratón.")
         ttk.Button(buttons, text="Descartar", command=preview.destroy).pack(side="left", padx=4)
 
-    def open_image_editor(self, parent, image, voice_mode, on_save):
+    def open_image_editor(self, parent, image, on_save):
         from .image_editor import ImageEditor
 
         if self.image_editor and self.image_editor.window.winfo_exists():
             self.image_editor.window.lift()
             return
-        if voice_mode and (not self.voice or not self.voice.thread or not self.voice.thread.is_alive()):
-            self.toggle_voice()
-        self.image_editor = ImageEditor(parent, image, voice_mode, on_save,
+        self.image_editor = ImageEditor(parent, image, on_save,
                                         lambda: setattr(self, "image_editor", None),
                                         language=config().get("language", "es"))
 
-    def edit_session_capture(self, item, mode):
+    def edit_session_capture(self, item):
         from PIL import Image
 
         folder, _ = self.store.get()
         with Image.open(folder / item["file"]) as source:
             image = source.copy()
-        self.open_image_editor(self.root, image, mode == "voice",
+        self.open_image_editor(self.root, image,
                                lambda edited: self.store.edit_capture(item["id"], edited))
         if self.image_editor:
             self.root.wait_window(self.image_editor.window)
 
     def create_document(self):
-        """Crea un Word en blanco, independiente de la ejecución activa."""
-        from docx import Document
-
-        target = filedialog.asksaveasfilename(
-            parent=self.root, title="Crear documento Word", defaultextension=".docx",
-            initialfile="Documento.docx", filetypes=[("Documento Word", "*.docx")],
-        )
-        if target:
-            Document().save(target)
-            if messagebox.askyesno("Documento creado", "¿Quieres abrir el documento ahora?", parent=self.root):
-                os.startfile(target)
+        self.screenshot_panel()
 
     def first_capture(self):
-        monitor = simpledialog.askinteger("Monitor", "Número del monitor (1, 2, ...):", initialvalue=config()["monitor"],
-                                          minvalue=1, parent=self.root)
+        settings = config()
+        monitor = simpledialog.askinteger(
+            "Captura de prueba", "Número del monitor (empieza en 1):",
+            initialvalue=settings["monitor"], minvalue=1, parent=self.root,
+        )
         if monitor is None:
             return
-        folder = Path(config().get("evidence_dir") or default_evidence_dir()).expanduser()
+        folder = Path(settings.get("evidence_dir") or default_evidence_dir()).expanduser()
         folder /= "Capturas de prueba"
         folder.mkdir(parents=True, exist_ok=True)
         stem = datetime.now().strftime("Captura_%Y%m%d_%H%M%S")
@@ -632,17 +796,19 @@ class App:
         finally:
             self.suppress_chip = False
             self.root.deiconify()
+        settings["monitor"] = monitor
+        save_config(settings)
         self._capture_saved()
-        if messagebox.askyesno("Captura de prueba", f"Guardada en:\n{path}\n\n¿Abrir la carpeta?", parent=self.root):
-            os.startfile(str(folder))
+        messagebox.showinfo("Captura de prueba", f"Guardada en:\n{path}", parent=self.root)
 
-    def start(self):
+    def start(self, capture_after_start=False):
         if self.store.active():
             raise ValueError("Ya hay una ejecución activa. Finalízala antes de iniciar otra.")
         if self.start_dialog and self.start_dialog.winfo_exists():
             self.start_dialog.lift()
             return
         dialog = tk.Toplevel(self.root)
+        self.capture_after_start = capture_after_start
         dialog.title("Nueva ejecución")
         dialog.geometry("700x460")
         dialog.protocol("WM_DELETE_WINDOW", lambda: self._close_start_dialog(dialog))
@@ -678,6 +844,7 @@ class App:
             self.start_dialog = None
             self.start_name = None
             self.start_type = None
+            self.capture_after_start = False
 
     def _save_start_dialog(self):
         if not self.start_dialog or not self.start_name or not self.start_type:
@@ -693,8 +860,12 @@ class App:
             messagebox.showerror("Nueva ejecución", str(exc), parent=self.start_dialog)
             return
         dialog = self.start_dialog
+        capture_after_start = self.capture_after_start
         self._close_start_dialog(dialog)
         self.status.set(f"Ejecución activa: {name} (0 capturas)")
+        if capture_after_start:
+            self.root.iconify()
+            self.root.after(350, lambda: self.safe(self.capture))
 
     def capture(self, event_id=None):
         session = self.store.active()
@@ -704,7 +875,7 @@ class App:
         self._capture_saved()
         edit_mode = session["profile"].get("capture_edit_mode", "none")
         if edit_mode != "none":
-            self.edit_session_capture(item, edit_mode)
+            self.edit_session_capture(item)
         if session["profile"]["mode"] == "guided" and session["profile"].get("capture_descriptions", True):
             self.describe(item["id"])
 
@@ -776,7 +947,7 @@ class App:
         self._capture_saved()
         edit_mode = session["profile"].get("capture_edit_mode", "none")
         if edit_mode != "none":
-            self.edit_session_capture(item, edit_mode)
+            self.edit_session_capture(item)
         if session["profile"]["mode"] == "guided" and session["profile"].get("capture_descriptions", True):
             self.describe(item["id"])
 
@@ -795,11 +966,15 @@ class App:
         folder, session = self.store.get()
         review = tk.Toplevel(self.root)
         review.title("Revisión de la ejecución")
-        review.geometry("650x500")
+        review.geometry(f"{min(980, review.winfo_screenwidth() - 80)}x"
+                        f"{min(700, review.winfo_screenheight() - 100)}")
+        review.minsize(min(760, review.winfo_screenwidth() - 80),
+                       min(520, review.winfo_screenheight() - 100))
         ttk.Label(review, text=f"{session['name']} — {len(session['captures'])} capturas").pack()
         entries = []
-        canvas = tk.Canvas(review)
-        scrollbar = ttk.Scrollbar(review, orient="vertical", command=canvas.yview)
+        content_area = ttk.Frame(review)
+        canvas = tk.Canvas(content_area)
+        scrollbar = ttk.Scrollbar(content_area, orient="vertical", command=canvas.yview)
         content = ttk.Frame(canvas)
         content.bind("<Configure>", lambda e: canvas.configure(scrollregion=canvas.bbox("all")))
         canvas.create_window((0, 0), window=content, anchor="nw")
@@ -828,62 +1003,108 @@ class App:
                 review.destroy()
                 if report:
                     export(out_folder, out_session, report)
-                if messagebox.askyesno("Ejecución finalizada", f"Guardada en:\n{out_folder}\n\n¿Abrir carpeta?",
-                                       parent=self.root):
-                    os.startfile(str(out_folder))
+                messagebox.showinfo("Ejecución finalizada", f"Guardada en:\n{out_folder}", parent=self.root)
             except (ValueError, OSError, RuntimeError) as exc:
-                messagebox.showerror("TestTrace", str(exc), parent=review if review.winfo_exists() else self.root)
+                messagebox.showerror("CaptoTest", str(exc), parent=review if review.winfo_exists() else self.root)
 
         def create_defect():
-            try:
-                if not session["findings"]:
-                    raise ValueError("Esta ejecución no tiene hallazgos.")
-                number = simpledialog.askinteger("Hallazgo", f"Número de hallazgo (1 a {len(session['findings'])}):",
-                                                 minvalue=1, maxvalue=len(session["findings"]), parent=review)
-                if number is None:
-                    return
-                finding = session["findings"][number - 1]
+            if not session["findings"]:
+                messagebox.showerror("Defecto", "Esta ejecución no tiene hallazgos.", parent=review)
+                return
+            dialog = tk.Toplevel(review)
+            dialog.title("Crear defecto")
+            dialog.transient(review)
+            dialog.geometry(f"{min(780, dialog.winfo_screenwidth() - 80)}x"
+                            f"{min(680, dialog.winfo_screenheight() - 80)}")
+            dialog.grab_set()
+            body = ttk.Frame(dialog, padding=16)
+            body.pack(fill="both", expand=True)
+            body.columnconfigure(1, weight=1)
+            body.rowconfigure(3, weight=1)
+            body.rowconfigure(4, weight=1)
+            ttk.Label(body, text="Hallazgo:").grid(row=0, column=0, sticky="w", pady=4)
+            finding_choice = ttk.Combobox(body, state="readonly",
+                                          values=[f"Hallazgo {i}" for i in range(1, len(session["findings"]) + 1)])
+            finding_choice.current(0)
+            finding_choice.grid(row=0, column=1, sticky="ew", pady=4)
+            ttk.Label(body, text="Capturas (números separados por coma):").grid(row=1, column=0, sticky="w", pady=4)
+            selection = ttk.Entry(body)
+            selection.grid(row=1, column=1, sticky="ew", pady=4)
+
+            def suggest(_event=None):
+                finding = session["findings"][finding_choice.current()]
                 suggested = [c["id"] for c in session["captures"]
                              if c["id"] in (finding["previous_capture_id"], finding["capture_id"])]
                 numbers = [str(i + 1) for i, c in enumerate(session["captures"]) if c["id"] in suggested]
-                selection = simpledialog.askstring("Evidencias", "Números de captura separados por coma:",
-                                                   initialvalue=",".join(numbers), parent=review)
-                if selection is None:
+                selection.delete(0, "end")
+                selection.insert(0, ",".join(numbers))
+
+            finding_choice.bind("<<ComboboxSelected>>", suggest)
+            suggest()
+            ttk.Label(body, text="Título:").grid(row=2, column=0, sticky="w", pady=4)
+            title = ttk.Entry(body)
+            title.grid(row=2, column=1, sticky="ew", pady=4)
+            ttk.Label(body, text="Resultado esperado:").grid(row=3, column=0, sticky="nw", pady=4)
+            expected = tk.Text(body, height=4, wrap="word")
+            expected.grid(row=3, column=1, sticky="nsew", pady=4)
+            ttk.Label(body, text="Resultado real:").grid(row=4, column=0, sticky="nw", pady=4)
+            actual = tk.Text(body, height=4, wrap="word")
+            actual.grid(row=4, column=1, sticky="nsew", pady=4)
+            levels = ("Baja", "Media", "Alta", "Crítica")
+            ttk.Label(body, text="Severidad:").grid(row=5, column=0, sticky="w", pady=4)
+            severity = ttk.Combobox(body, values=levels, state="readonly")
+            severity.current(1)
+            severity.grid(row=5, column=1, sticky="ew", pady=4)
+            ttk.Label(body, text="Criticidad:").grid(row=6, column=0, sticky="w", pady=4)
+            criticality = ttk.Combobox(body, values=levels, state="readonly")
+            criticality.current(1)
+            criticality.grid(row=6, column=1, sticky="ew", pady=4)
+            ttk.Label(body, text="Prioridad:").grid(row=7, column=0, sticky="w", pady=4)
+            priority = ttk.Entry(body)
+            priority.grid(row=7, column=1, sticky="ew", pady=4)
+
+            def save_defect():
+                try:
+                    indexes = [int(n.strip()) for n in selection.get().split(",")]
+                    if any(n < 1 or n > len(session["captures"]) for n in indexes):
+                        raise ValueError("Número de captura no válido.")
+                    finding = session["findings"][finding_choice.current()]
+                    self.store.create_defect(
+                        finding["id"], [session["captures"][n - 1]["id"] for n in indexes],
+                        title.get(), expected.get("1.0", "end-1c"), actual.get("1.0", "end-1c"),
+                        severity.get(), priority.get(), criticality.get(),
+                    )
+                except (ValueError, OSError) as exc:
+                    messagebox.showerror("Defecto", str(exc), parent=dialog)
                     return
-                indexes = [int(n.strip()) for n in selection.split(",")]
-                if any(n < 1 or n > len(session["captures"]) for n in indexes):
-                    raise ValueError("Número de captura no válido.")
-                title = simpledialog.askstring("Defecto", "Título:", parent=review)
-                if not title:
-                    return
-                expected = simpledialog.askstring("Defecto", "Resultado esperado:", parent=review)
-                if expected is None:
-                    return
-                actual = simpledialog.askstring("Defecto", "Resultado real:", parent=review)
-                if actual is None:
-                    return
-                severity = simpledialog.askstring("Defecto", "Severidad:", parent=review)
-                if severity is None:
-                    return
-                priority = simpledialog.askstring("Defecto", "Prioridad:", parent=review)
-                if priority is None:
-                    return
-                self.store.create_defect(finding["id"], [session["captures"][n - 1]["id"] for n in indexes],
-                                         title, expected, actual, severity, priority)
-                messagebox.showinfo("Defecto", f"Defecto guardado: {title}", parent=review)
-            except (ValueError, OSError) as exc:
-                messagebox.showerror("Defecto", str(exc), parent=review)
+                dialog.destroy()
+                messagebox.showinfo("Defecto", "Defecto guardado.", parent=review)
+
+            buttons = ttk.Frame(body)
+            buttons.grid(row=8, column=0, columnspan=2, sticky="e", pady=(12, 0))
+            ttk.Button(buttons, text="Cancelar", command=dialog.destroy).pack(side="left", padx=4)
+            ttk.Button(buttons, text="Guardar defecto", command=save_defect).pack(side="left", padx=4)
+            title.focus_set()
 
         buttons = ttk.Frame(review)
-        buttons.pack(fill="x")
-        ttk.Button(buttons, text="Crear defecto de hallazgo", command=create_defect).pack(side="left")
-        ttk.Button(buttons, text="Crear Word, PDF y visor HTML", command=lambda: complete("all")).pack(side="left")
-        ttk.Button(buttons, text="Solo reporte HTML", command=lambda: complete("html")).pack(side="left")
-        ttk.Button(buttons, text="Conservar solo capturas y notas", command=lambda: complete(False)).pack(side="left")
-        ttk.Button(buttons, text="Volver a la ejecución", command=review.destroy).pack(side="left")
+        buttons.pack(side="bottom", fill="x")
+        for column in range(2):
+            buttons.columnconfigure(column, weight=1)
+        for index, (text, command) in enumerate((
+            ("Crear defecto de hallazgo", create_defect),
+            ("Crear Word, PDF y visor HTML", lambda: complete("all")),
+            ("Solo reporte HTML", lambda: complete("html")),
+            ("Conservar solo capturas y notas", lambda: complete(False)),
+            ("Volver a la ejecución", review.destroy),
+        )):
+            ttk.Button(buttons, text=text, command=command).grid(
+                row=index // 2, column=index % 2, sticky="ew", padx=5, pady=4)
+        content_area.pack(side="top", fill="both", expand=True)
 
     def open_session(self):
-        path = filedialog.askopenfilename(title="Abrir evidencia", filetypes=[("Manifiesto", "session.json")])
+        folder = Path(config().get("evidence_dir") or default_evidence_dir()).expanduser()
+        path = filedialog.askopenfilename(title="Abrir evidencia", initialdir=str(folder),
+                                          filetypes=[("Manifiesto", "session.json")])
         if not path:
             return
         from .storage import read_json
@@ -891,7 +1112,7 @@ class App:
         session = read_json(Path(path))
         if messagebox.askyesno("Evidencia", f"{session['name']}\n¿Crear Word, PDF y visor HTML?", parent=self.root):
             export(folder, session, "all")
-            os.startfile(str(folder))
+            messagebox.showinfo("Evidencia", f"Reportes guardados en:\n{folder}", parent=self.root)
 
     def settings(self, selected_tab=None):
         value = config()
@@ -954,14 +1175,15 @@ class App:
         edit_row = ttk.Frame(evidence_tab)
         edit_row.pack(fill="x", pady=4)
         ttk.Label(edit_row, text="Edición de capturas", width=24).pack(side="left")
-        edit_mode = ttk.Combobox(edit_row, values=("none", "manual", "voice"), state="readonly")
-        edit_mode.set(value.get("capture_edit_mode", "none"))
+        edit_mode = ttk.Combobox(edit_row, values=("none", "manual"), state="readonly")
+        edit_mode.set("manual" if value.get("capture_edit_mode") == "voice" else value.get("capture_edit_mode", "none"))
         edit_mode.pack(side="left", fill="x", expand=True)
+        self._tooltip(edit_mode, "none: sin editor; manual: herramientas con ratón.")
         include_cursor = tk.BooleanVar(value=value.get("include_cursor", False))
         highlight_clicks = tk.BooleanVar(value=value.get("highlight_clicks", False))
         ttk.Checkbutton(evidence_tab, text="Mostrar el cursor en las capturas",
                         variable=include_cursor).pack(anchor="w", pady=4)
-        ttk.Checkbutton(evidence_tab, text="Resaltar el último clic fuera de TestTrace",
+        ttk.Checkbutton(evidence_tab, text="Resaltar el último clic fuera de CaptoTest",
                         variable=highlight_clicks).pack(anchor="w", pady=4)
         reports_tab = add_tab("Reportes", (
             ("report_header", "Encabezado", "Texto superior de Word, PDF y HTML. Tokens: {title}, {name}, "
@@ -999,7 +1221,7 @@ class App:
         voice_canvas.bind("<Configure>", lambda event: voice_canvas.itemconfigure(voice_window, width=event.width))
         ttk.Label(
             voice_tab,
-            text=("Escribe frases separadas por coma. TestTrace usa el modelo de voz "
+            text=("Escribe frases separadas por coma. CaptoTest usa el modelo de voz "
                   "correspondiente al idioma seleccionado."),
             wraplength=650,
         ).pack(anchor="w", pady=(0, 8))
@@ -1017,18 +1239,9 @@ class App:
             "finish": "Finalizar y revisar",
             "save_description": "Guardar descripción",
             "skip_description": "Omitir descripción",
-            "edit_circle": "Editor: círculo",
-            "edit_rectangle": "Editor: rectángulo",
-            "edit_arrow": "Editor: flecha",
-            "edit_text": "Editor: texto",
-            "edit_crop": "Editor: recortar",
-            "edit_blur": "Editor: desenfocar",
-            "edit_undo": "Editor: deshacer",
-            "edit_save": "Editor: guardar",
-            "edit_cancel": "Editor: cancelar",
         }
         alias_entries = {}
-        for action in VOICE_ACTIONS:
+        for action in alias_labels:
             row = ttk.Frame(voice_tab)
             row.pack(fill="x", pady=2)
             ttk.Label(row, text=alias_labels[action], width=26).pack(side="left")
@@ -1066,10 +1279,10 @@ class App:
                 if language_changed:
                     if self.voice:
                         self.voice.stop()
-                    self.mic_status.set("Micrófono detenido: reinicia TestTrace para aplicar el idioma.")
+                    self.mic_status.set("Micrófono detenido: reinicia CaptoTest para aplicar el idioma.")
                     messagebox.showinfo(
                         "Idioma / Language",
-                        "Idioma guardado. Reinicia TestTrace para aplicar el modelo y los comandos. "
+                        "Idioma guardado. Reinicia CaptoTest para aplicar el modelo y los comandos. "
                         "La traducción de la interfaz al inglés todavía está incompleta.",
                         parent=self.root,
                     )
@@ -1133,8 +1346,8 @@ class App:
                 if language_changed:
                     if self.voice:
                         self.voice.stop()
-                    self.mic_status.set("Micrófono detenido: reinicia TestTrace para aplicar el idioma.")
-                    messagebox.showinfo("Configuración", "Idioma guardado. Reinicia TestTrace para aplicarlo.",
+                    self.mic_status.set("Micrófono detenido: reinicia CaptoTest para aplicar el idioma.")
+                    messagebox.showinfo("Configuración", "Idioma guardado. Reinicia CaptoTest para aplicarlo.",
                                         parent=editor)
                 else:
                     messagebox.showinfo("Configuración", "JSON validado y guardado.", parent=editor)
@@ -1173,7 +1386,6 @@ class App:
 
         editor = getattr(self, "image_editor", None)
         if editor and editor.window.winfo_exists():
-            editor.handle_voice(action, text)
             return
 
         if self.start_dialog and self.start_dialog.winfo_exists():
@@ -1235,9 +1447,9 @@ class App:
         import pystray
         from PIL import Image, ImageDraw
         image = Image.new("RGB", (64, 64), "#16365b")
-        ImageDraw.Draw(image).text((12, 20), "TT", fill="white")
+        ImageDraw.Draw(image).text((12, 20), "CT", fill="white")
         self.root.withdraw()
-        self.icon = pystray.Icon("TestTrace", image, "TestTrace",
+        self.icon = pystray.Icon("CaptoTest", image, "CaptoTest",
                                  menu=pystray.Menu(pystray.MenuItem("Abrir", lambda: self.root.after(0, self.restore)),
                                                    pystray.MenuItem("Salir", lambda: self.root.after(0, self.exit))))
         self.icon.run_detached()
@@ -1252,11 +1464,17 @@ class App:
         self.root.lift()
 
     def exit(self):
+        if self.print_screen_hotkey:
+            try:
+                self.print_screen_hotkey.stop()
+            except (OSError, RuntimeError) as exc:
+                messagebox.showerror("CaptoTest", str(exc), parent=self.root)
+                return
         if self.mouse_tracker:
             try:
                 self.mouse_tracker.stop()
             except (OSError, RuntimeError) as exc:
-                messagebox.showerror("TestTrace", str(exc), parent=self.root)
+                messagebox.showerror("CaptoTest", str(exc), parent=self.root)
                 return
         if self.voice:
             self.voice.stop()
@@ -1265,9 +1483,41 @@ class App:
         self.root.destroy()
 
 
+def choose_initial_language(root):
+    dialog = tk.Toplevel(root)
+    dialog.title("CaptoTest — Idioma / Language")
+    dialog.resizable(False, False)
+    result = tk.StringVar(master=dialog, value="")
+    frame = ttk.Frame(dialog, padding=24)
+    frame.pack(fill="both", expand=True)
+    ttk.Label(frame, text="Elige tu idioma / Choose your language").pack(pady=(0, 16))
+
+    def choose(language):
+        result.set(language)
+        dialog.destroy()
+
+    for label, language in (("Español", "es"), ("English", "en")):
+        ttk.Button(frame, text=label, command=lambda lang=language: choose(lang)).pack(fill="x", pady=4)
+    dialog.protocol("WM_DELETE_WINDOW", dialog.destroy)
+    dialog.bind("<Escape>", lambda event: dialog.destroy())
+    dialog.grab_set()
+    root.wait_window(dialog)
+    return result.get()
+
+
 def launch(tray=False):
     root = tk.Tk()
+    root.withdraw()
+    if not any((user_dir() / name).exists() for name in ("config.json", "config.last-good.json")):
+        language = choose_initial_language(root)
+        if not language:
+            root.destroy()
+            return
+        defaults = config()
+        if not any((user_dir() / name).exists() for name in ("config.json", "config.last-good.json")):
+            save_config(switch_language(defaults, language, defaults["aliases"]))
     app = App(root)
+    root.deiconify()
     if tray:
         root.after(100, app.to_tray)
     root.mainloop()

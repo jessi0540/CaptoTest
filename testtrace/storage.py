@@ -14,7 +14,7 @@ from typing import Any
 
 from filelock import FileLock
 
-from .config_translation import decode_config, encode_config
+from .config_translation import SPANISH_KEYS, LEGACY_FOOTER, decode_config, encode_config
 
 VOICE_ACTIONS = (
     "start", "case", "defect", "save_name", "capture", "finding", "pause", "resume",
@@ -87,7 +87,16 @@ def config() -> dict:
     except ValueError as exc:
         return _recover_config(path, defaults, exc)
     if encode_config(migrated) != stored:
+        mixed = any(canonical != translated and canonical in stored and translated in stored
+                    for canonical, translated in SPANISH_KEYS.items())
+        backup = None
+        if mixed:
+            backup = _backup_path(path, "mixed")
+            shutil.copy2(path, backup)
         save_config(migrated)
+        if backup:
+            warnings.warn(f"Se reconciliaron claves duplicadas compatibles; copia original: {backup}.",
+                          RuntimeWarning, stacklevel=2)
     return migrated
 
 
@@ -98,7 +107,7 @@ def _merge_config(stored: dict, defaults: dict) -> dict:
     merged = {**defaults, **stored}
     if stored.get("folder_pattern") == OLD_FOLDER_PATTERN:
         merged["folder_pattern"] = DEFAULT_FOLDER_PATTERN
-    if stored.get("report_footer") == "by JEB | {project} | {id}":
+    if stored.get("report_footer") == LEGACY_FOOTER:
         merged["report_footer"] = defaults["report_footer"]
     stored_aliases = stored.get("aliases")
     if not isinstance(stored_aliases, dict):
@@ -421,7 +430,7 @@ class Store:
                 raise
 
     def create_defect(self, finding_id: str, capture_ids: list[str], title: str,
-                      expected: str, actual: str, severity: str, priority: str) -> dict:
+                      expected: str, actual: str, severity: str, priority: str, criticality: str = "") -> dict:
         if not title.strip() or not capture_ids:
             raise ValueError("Indica un título y selecciona al menos una captura.")
         with self.lock:
@@ -457,6 +466,7 @@ class Store:
                 "profile": source["profile"], "captures": copied, "findings": [], "linked_defects": [],
                 "exports": {}, "origin": {"session_id": source["id"], "finding_id": finding_id},
                 "expected": expected, "actual": actual, "severity": severity, "priority": priority,
+                "criticality": criticality,
             }
             write_json(folder / "session.json", defect)
             source.setdefault("linked_defects", []).append(defect_id)
@@ -464,6 +474,47 @@ class Store:
             state["sessions"][defect_id] = str(folder.resolve())
             write_json(self.state_path, state)
             return defect
+
+    def create_from_images(self, kind: str, name: str, profile: dict, paths: list[Path]) -> tuple[Path, dict]:
+        if kind not in ("case", "defect", "document") or not name.strip() or not paths:
+            raise ValueError("Indica el tipo, el nombre y al menos una captura.")
+        from PIL import Image
+
+        sources = [Path(path) for path in paths]
+        for path in sources:
+            with Image.open(path) as image:
+                if image.format != "PNG":
+                    raise ValueError(f"La captura no es un PNG válido: {path.name}")
+                image.verify()
+        with self.lock:
+            state = self._state()
+            root = Path(profile.get("evidence_dir") or default_evidence_dir()).expanduser()
+            folder = _create_session_folder(root, name.strip(), profile.get("folder_pattern", DEFAULT_FOLDER_PATTERN))
+            try:
+                captures_dir = folder / "captures"
+                captures_dir.mkdir()
+                captures = []
+                for path in sources:
+                    capture_id = str(uuid.uuid4())
+                    relative = f"captures/{capture_id}.png"
+                    shutil.copyfile(path, folder / relative)
+                    capture_time = datetime.fromtimestamp(path.stat().st_mtime).astimezone().isoformat(timespec="seconds")
+                    captures.append({"id": capture_id, "file": relative, "time": capture_time,
+                                     "description": "", "event_id": None})
+                timestamp = now()
+                session = {
+                    "schema_version": 1, "id": str(uuid.uuid4()), "type": kind, "name": name.strip(),
+                    "started_at": timestamp, "finished_at": timestamp,
+                    "result": {"case": "Pendiente", "defect": "Abierto", "document": "No aplica"}[kind],
+                    "profile": profile, "captures": captures, "findings": [], "linked_defects": [],
+                    "exports": {}, "paused": False,
+                }
+                write_json(folder / "session.json", session)
+                state["sessions"][session["id"]] = str(folder.resolve())
+                write_json(self.state_path, state)
+            except OSError as exc:
+                raise OSError(f"No se pudo crear el documento. La carpeta parcial quedó en {folder}: {exc}") from exc
+            return folder, session
 
     def finish(self, result: str) -> tuple[Path, dict]:
         if not result.strip():

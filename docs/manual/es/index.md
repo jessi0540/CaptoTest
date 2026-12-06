@@ -44,8 +44,16 @@ La traducción de la interfaz y de la CLI al inglés todavía no está completa.
 ### Elige qué quieres hacer
 
 - **Ejecución de pruebas**. Registra casos, defectos y evidencias, y exporta reportes.
-- **Modo captura**. Elige un monitor, revisa la imagen y guárdala como PNG donde prefieras o descártala.
-- **Crear documento**. Guarda un Word (.docx) en blanco y ábrelo para editarlo.
+- **Modo captura**. Usa el monitor configurado, revisa la imagen y guárdala como PNG o descártala.
+- **Crear documento**. Abre el panel para seleccionar capturas y crear un reporte.
+
+La tecla **Impr Pant** captura en la ejecución activa. Si no hay una, permite
+iniciar una ejecución y capturar, o hacer una captura independiente. Si la
+ejecución está pausada, reanúdala antes de capturar. Cierra los diálogos
+abiertos antes de usar el atajo. Si Windows u otra aplicación ocupa la tecla,
+TestTrace lo advierte y puedes seguir usando los botones. El monitor elegido en
+la captura de prueba se guarda para futuras capturas; puedes cambiarlo en
+**Configuración → Evidencias**.
 
 ### Ventana principal
 
@@ -67,20 +75,23 @@ captura, ver una vista previa y abrir la imagen o su carpeta sin crear un
 documento. Por defecto se guardan en `Documentos\TestTrace\Capturas`; cambia
 la carpeta en **Configuración → Evidencias**. El panel muestra los PNG de esa
 carpeta; si eliges guardar una imagen en otra ubicación, no aparecerá allí.
+Selecciona una o varias imágenes y pulsa **Crear documento** para generar un
+caso de prueba, un defecto o un documento general en Word, PDF, HTML o todos
+esos formatos. Al terminar puedes abrir el reporte o su carpeta. Las capturas
+originales y cualquier ejecución activa se conservan. **Actualizar** vuelve a
+leer la carpeta, muestra el número de imágenes y mantiene la selección existente.
 Para comparar dos imágenes de igual tamaño, selecciónalas con Ctrl y pulsa
 **Comparar dos capturas**. El resultado resalta en rojo los píxeles distintos
 e indica su porcentaje; puedes guardarlo sin modificar los originales.
-En la vista previa puedes elegir **Editar manual** o **Editar con voz**.
-La edición por voz es experimental y no se garantiza que funcione en la
-release; usa la edición manual.
-El editor permite círculos, rectángulos, flechas, texto, recorte, desenfoque y
-deshacer. Para usar voz, di por ejemplo «editor círculo» y marca la zona con
-el ratón; para texto, di «editor texto», señala la posición y dicta la nota.
-También puedes decir «editor deshacer», «guardar edición» o «cancelar edición».
-Los comandos se personalizan en **Configuración → Voz**.
+En la versión en desarrollo, en la vista previa elige **Editar manual**; en el panel selecciona una imagen y
+pulsa **Editar captura**. Guarda la edición con un nombre nuevo: no se sobrescribe
+la imagen original. El editor permite círculos, rectángulos, flechas, texto,
+recorte, desenfoque y deshacer. La edición por voz se retiró de la versión en
+desarrollo; la release v1.0.0 aún la muestra como experimental.
 
-Para editar capturas de una ejecución, selecciona `manual` o `voice` en
+Para editar capturas de una ejecución, selecciona `manual` en
 **Configuración → Evidencias → Edición de capturas**. `none` no abre el editor.
+El valor anterior `voice` abre el editor manual por compatibilidad.
 Al guardar se conserva el original en la carpeta de la ejecución y el reporte
 usa la versión editada. El desenfoque no garantiza anonimizar datos sensibles:
 revisa siempre las imágenes y no compartas los originales con datos sensibles.
@@ -107,11 +118,15 @@ En la revisión final puedes:
 
 - Editar la descripción de cada captura y elegir el resultado o estado.
 - **Crear defecto de hallazgo**: copia las capturas seleccionadas a un defecto
-  relacionado.
+  relacionado; permite escribir resultados amplios y elegir severidad y criticidad,
+  por separado de la prioridad.
 - **Crear Word, PDF y visor HTML**, **Solo reporte HTML** o **Conservar solo
   capturas y notas**.
 
 Para exportar más tarde usa **Abrir evidencia** y elige su `session.json`.
+En el reporte HTML, abre una captura y elige **Horizontal** o **Vertical**
+para cambiar la dirección del carrusel; usa las flechas para avanzar o volver.
+Guardar o exportar muestra la ubicación, sin abrir el Explorador automáticamente.
 
 ### Visor HTML y modo oscuro
 
@@ -174,8 +189,8 @@ escrito se conserva.
 ### Cambiar los comandos
 
 Pulsa **Editar comandos de voz (alias)** o abre **Configuración → Voz** y separa
-las frases con coma. Incluyen inicio, captura, pausa, descripción y herramientas
-del editor. Los cambios se aplican sin reiniciar el micrófono. Cambiar las
+las frases con coma. Incluyen inicio, captura, pausa y descripción.
+Los cambios se aplican sin reiniciar el micrófono. Cambiar las
 frases no cambia el idioma acústico del modelo: elígelo en el perfil y reinicia
 TestTrace.
 
@@ -199,7 +214,7 @@ emergentes y un editor JSON que valida antes de guardar.
 | `tema_reporte` | `automatico`, `claro` u `oscuro` para el reporte HTML |
 | `idioma` | `es` o `en`; cambia las claves JSON y el modelo de voz |
 | `descripciones_captura` | Solicita descripciones en modo guiado si es `true` |
-| `modo_edicion_captura` | `ninguno`, `manual` o `voz` para las capturas de ejecución |
+| `modo_edicion_captura` | `ninguno` o `manual`; el valor antiguo `voz` abre el editor manual |
 | `incluir_cursor` | Incluye el cursor visible de Windows |
 | `resaltar_clics` | Marca el último clic externo en la interfaz gráfica |
 | `modelo_voz` | Opcional y avanzado; déjalo vacío para usar el modelo incluido |
@@ -210,6 +225,10 @@ Conserva una copia válida en `config.last-good.json` y, si el JSON actual es
 inválido, guarda el archivo dañado como `config.invalid-*.json`. Cada ejecución
 guarda también una copia del perfil utilizado. El UUID sigue siendo el
 identificador estable en los manifiestos y el índice local.
+Si una versión antigua mezcla claves en español e inglés, TestTrace reconcilia
+las opciones compatibles y conserva el original como `config.mixed-*.json`.
+Si las opciones se contradicen, no decide por ti: conserva los archivos e
+informa del conflicto. Evita volver a abrir ejecutables antiguos.
 
 ## Solución de problemas y preguntas frecuentes
 
@@ -270,21 +289,24 @@ poetry run pytest
 $env:PLANTUML_JAR = 'C:\ruta\plantuml-1.2024.8.jar'
 poetry run python scripts\build_docs.py
 poetry run python scripts\download_voice_model.py
-poetry run pyinstaller --noconfirm TestTrace.spec
-Compress-Archive -Path dist\TestTrace-Windows\* -DestinationPath dist\TestTrace-Windows.zip
+poetry run pyinstaller --noconfirm CaptoTest.spec
+Compress-Archive -Path dist\CaptoTest-Windows\* -DestinationPath dist\CaptoTest-Windows.zip
 ```
 
 El renderizado de diagramas requiere Java y el JAR local de PlantUML 1.2024.8.
 Quien usa el paquete recibe los SVG ya generados y no necesita Java. En
-desarrollo basta `poetry install` y `poetry run testtrace`, sin activar un
-entorno virtual.
+desarrollo basta `poetry install` y `poetry run captotest`, sin activar un
+entorno virtual. `poetry run testtrace` sigue disponible para scripts anteriores.
+El ZIP generado en desarrollo incluye `CaptoTest.exe`, `CaptoTest-CLI.exe` y
+`TestTrace-CLI.exe` como alias de compatibilidad; la release v1.0.0 conserva
+sus nombres originales.
 
 ## Arquitectura
 
 La interfaz Tkinter y la CLI comparten `testtrace/storage.py` para sesiones y
 configuración. `testtrace/reports.py` genera Word, PDF y HTML; `voice.py` usa
 Vosk para reconocimiento local. Los recursos y modelos se empaquetan mediante
-`TestTrace.spec`. Consulta los diagramas y sus fuentes editables abajo.
+`CaptoTest.spec`. Consulta los diagramas y sus fuentes editables abajo.
 
 ## Diagramas
 

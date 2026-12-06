@@ -46,6 +46,9 @@ ENGLISH_ALIASES = {
     "edit_save": ["save editing"], "edit_cancel": ["cancel editing"],
 }
 
+LEGACY_FOOTER = "by JEB | {project} | {id}"
+DEFAULT_FOOTER = "by JEB | {project}"
+
 
 def _rename(mapping, names):
     if not isinstance(mapping, dict):
@@ -54,25 +57,45 @@ def _rename(mapping, names):
     for key, value in mapping.items():
         translated = names.get(key, key)
         if translated in result:
-            raise ValueError(f"Clave de configuración duplicada: {translated}")
+            if type(result[translated]) is not type(value) or result[translated] != value:
+                raise ValueError(f"Clave de configuración duplicada: {translated}")
+            continue
         result[translated] = value
     return result
 
 
 def decode_config(value):
     """Acepta claves canónicas y españolas, detectando entradas ambiguas."""
-    data = _rename(value, {value: key for key, value in SPANISH_KEYS.items()})
-    if not isinstance(data, dict):
-        return data
+    if not isinstance(value, dict):
+        return value
+    keys = {translated: canonical for canonical, translated in SPANISH_KEYS.items()}
     names = {value: key for key, value in SPANISH_ACTIONS.items()}
-    if "aliases" in data:
-        data["aliases"] = _rename(data["aliases"], names)
-    if isinstance(data.get("aliases_by_language"), dict):
-        data["aliases_by_language"] = {language: _rename(aliases, names)
-                                       for language, aliases in data["aliases_by_language"].items()}
-    for key, values in SPANISH_VALUES.items():
-        if key in data and isinstance(data[key], str):
-            data[key] = {translated: canonical for canonical, translated in values.items()}.get(data[key], data[key])
+    data = {}
+    for original, item in value.items():
+        key = keys.get(original, original)
+        if key == "aliases":
+            item = _rename(item, names)
+        elif key == "aliases_by_language" and isinstance(item, dict):
+            item = {language: _rename(aliases, names) for language, aliases in item.items()}
+        elif key in SPANISH_VALUES and isinstance(item, str):
+            item = {translated: canonical for canonical, translated in SPANISH_VALUES[key].items()}.get(item, item)
+        elif key == "report_footer" and item == LEGACY_FOOTER:
+            item = DEFAULT_FOOTER
+        if key in data:
+            previous = data[key]
+            if type(previous) is type(item) and previous == item:
+                continue
+            if key == "aliases" and isinstance(previous, dict) and isinstance(item, dict):
+                overlap = previous.keys() & item.keys()
+                if all(previous[action] == item[action] for action in overlap):
+                    data[key] = {**previous, **item}
+                    continue
+            if key == "voice_aliases_version" and type(previous) is int and type(item) is int:
+                if {previous, item} == {2, 3}:
+                    data[key] = 2
+                    continue
+            raise ValueError(f"Clave de configuración duplicada: {key}")
+        data[key] = item
     return data
 
 

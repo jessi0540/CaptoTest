@@ -67,15 +67,16 @@ git clone https://github.com/jessi0540/CaptoTest.git
 cd CaptoTest
 py -3.10 -m pip install --user poetry==1.8.5
 poetry install
-poetry run testtrace
-poetry run testtrace --help
+poetry run captotest
+poetry run captotest --help
 poetry install --with test,docs,build
 poetry run pytest
 ```
 
 Building the help and distribution also needs Java 17, Graphviz, and PlantUML
 1.2024.8; see the [complete commands](https://jessi0540.github.io/CaptoTest/en/index.html#building-from-source).
-`main` is the integration base; releases describe what is available to
+`poetry run testtrace` remains available for existing scripts. `main` is the
+integration base; releases describe what is available to
 download. Unreleased improvements are not in the current ZIP. See
 [contributing](CONTRIBUTING.md) and the [private security channel](SECURITY.md).
 

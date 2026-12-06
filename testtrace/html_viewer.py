@@ -23,6 +23,7 @@ section{background:var(--card);border:1px solid var(--line);border-radius:12px;p
 h2{margin:.1rem 0 1rem;font-size:1.15rem;color:var(--brand)}
 table{border-collapse:collapse;width:100%}
 th,td{padding:.5rem .6rem;text-align:left;vertical-align:top;border-bottom:1px solid var(--line)}
+td{white-space:pre-wrap}
 th{width:28%;color:var(--muted);font-weight:600}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
 figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);cursor:zoom-in;transition:.15s}
@@ -38,11 +39,22 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:1rem 1rem 2
 #bar .grow{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #bar button{background:#1d5fa8;color:#fff;border:0;border-radius:8px;padding:.45rem .9rem;font:inherit;cursor:pointer}
 #bar button:hover{background:#2a77cc}
-#stage{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:1rem}
+#bar button[aria-pressed="true"]{outline:2px solid #fff;outline-offset:2px}
+#stage{flex:1;min-height:0;overflow:auto;display:flex;align-items:center;justify-content:center;padding:1rem}
 #stage img{max-width:100%;max-height:100%;border-radius:6px;background:#fff}
 #stage.zoom{align-items:flex-start;justify-content:flex-start}
 #stage.zoom img{max-width:none;max-height:none}
+#stage img.slide-h-next{animation:slide-h-next .25s ease-out}
+#stage img.slide-h-prev{animation:slide-h-prev .25s ease-out}
+#stage img.slide-v-next{animation:slide-v-next .25s ease-out}
+#stage img.slide-v-prev{animation:slide-v-prev .25s ease-out}
+@keyframes slide-h-next{from{transform:translateX(10%);opacity:.4}to{transform:translateX(0);opacity:1}}
+@keyframes slide-h-prev{from{transform:translateX(-10%);opacity:.4}to{transform:translateX(0);opacity:1}}
+@keyframes slide-v-next{from{transform:translateY(10%);opacity:.4}to{transform:translateY(0);opacity:1}}
+@keyframes slide-v-prev{from{transform:translateY(-10%);opacity:.4}to{transform:translateY(0);opacity:1}}
+@media(prefers-reduced-motion:reduce){#stage img{animation:none!important}}
 #note{color:#dbe7f5;text-align:center;padding:.6rem 1rem 1rem}
+@media(max-width:700px){#bar{flex-wrap:wrap}#bar .grow{min-width:100%;order:-1}}
 @media print{.top,#viewer{display:none!important}.gallery{display:block}figure{break-inside:avoid;margin-bottom:1rem}figure img{height:auto}body{background:#fff;color:#000}.theme{display:none}}
 </style></head><body>
 <div class="top">@@HEADER@@<button id="theme" type="button" class="theme">@@DARK_LABEL@@</button></div>
@@ -58,6 +70,8 @@ footer{text-align:center;color:var(--muted);font-size:.85rem;padding:1rem 1rem 2
 <div id="viewer" aria-modal="true" role="dialog">
 <div id="bar"><button id="prev" type="button">← @@PREVIOUS@@</button><button id="next" type="button">@@NEXT@@ →</button>
 <span class="grow" id="counter"></span><button id="zoom" type="button">@@ZOOM@@</button>
+<button id="horizontal" type="button" aria-pressed="true">@@HORIZONTAL@@</button>
+<button id="vertical" type="button" aria-pressed="false">@@VERTICAL@@</button>
 <button id="close" type="button">@@CLOSE@@ (Esc)</button></div>
 <div id="stage"><img id="big" alt=""></div><div id="note"></div></div>
 <script>
@@ -70,23 +84,29 @@ try{var stored=localStorage.getItem("testtrace-report-theme");if(stored==="light
 themeButton.onclick=function(){var next=effectiveTheme()==="dark"?"light":"dark";root.setAttribute("data-theme",next);try{localStorage.setItem("testtrace-report-theme",next);}catch(error){console.warn("Could not save the report theme.",error);}updateThemeLabel();};
 if(media.addEventListener)media.addEventListener("change",updateThemeLabel);
 updateThemeLabel();
-var figs=[].slice.call(document.querySelectorAll("#gallery figure")),at=0;
+var figs=[].slice.call(document.querySelectorAll("#gallery figure")),at=0,axis="h";
 var v=document.getElementById("viewer"),big=document.getElementById("big"),st=document.getElementById("stage");
-function show(i){if(!figs.length)return;at=(i+figs.length)%figs.length;var f=figs[at];
+function show(i,direction){if(!figs.length)return;at=(i+figs.length)%figs.length;var f=figs[at];
 big.src=f.querySelector("img").src;big.alt=f.querySelector("img").alt;st.classList.remove("zoom");
+big.className="";if(direction){void big.offsetWidth;big.className="slide-"+axis+"-"+(direction>0?"next":"prev");}
 document.getElementById("counter").textContent=@@CAPTURE_JSON@@+" "+(at+1)+" "+@@OF_JSON@@+" "+figs.length;
 document.getElementById("note").textContent=f.querySelector("figcaption").textContent;}
 function open(i){show(i);v.classList.add("open");}
 function close(){v.classList.remove("open");}
+function setAxis(value){axis=value;document.getElementById("horizontal").setAttribute("aria-pressed",value==="h");
+document.getElementById("vertical").setAttribute("aria-pressed",value==="v");}
 figs.forEach(function(f,i){f.addEventListener("click",function(){open(i);});
 f.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();open(i);}});});
-document.getElementById("prev").onclick=function(){show(at-1);};
-document.getElementById("next").onclick=function(){show(at+1);};
+document.getElementById("prev").onclick=function(){show(at-1,-1);};
+document.getElementById("next").onclick=function(){show(at+1,1);};
+document.getElementById("horizontal").onclick=function(){setAxis("h");};
+document.getElementById("vertical").onclick=function(){setAxis("v");};
 document.getElementById("close").onclick=close;
 document.getElementById("zoom").onclick=function(){st.classList.toggle("zoom");};
 v.addEventListener("click",function(e){if(e.target===v||e.target===st)close();});
 document.addEventListener("keydown",function(e){if(!v.classList.contains("open"))return;
-if(e.key==="Escape")close();else if(e.key==="ArrowLeft")show(at-1);else if(e.key==="ArrowRight")show(at+1);
+if(e.key==="Escape")close();else if(e.key==="ArrowLeft"||e.key==="ArrowUp"){e.preventDefault();show(at-1,-1);}
+else if(e.key==="ArrowRight"||e.key==="ArrowDown"){e.preventDefault();show(at+1,1);}
 else if(e.key==="+"||e.key==="=")st.classList.add("zoom");else if(e.key==="-")st.classList.remove("zoom");});
 })();
 </script></body></html>"""

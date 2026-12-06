@@ -206,3 +206,72 @@ class MouseTracker:
         finally:
             if hook:
                 user.UnhookWindowsHookEx(hook)
+
+
+class PrintScreenHotkey:
+    """Registra Impr Pant sin reemplazar otros atajos ya registrados."""
+    def __init__(self, on_press):
+        self.on_press = on_press
+        self.thread = None
+        self.thread_id = None
+        self.ready = threading.Event()
+        self.error = None
+
+    def start(self):
+        if self.thread and self.thread.is_alive():
+            return
+        self.ready.clear()
+        self.error = None
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+        if not self.ready.wait(5):
+            raise RuntimeError("No se pudo iniciar el atajo Impr Pant.")
+        if self.error:
+            raise RuntimeError(f"No se pudo registrar Impr Pant: {self.error}") from self.error
+
+    def stop(self):
+        if self.thread and self.thread.is_alive() and self.thread_id:
+            user, _ = _windows_dlls()
+            user.PostThreadMessageW.argtypes = [wintypes.DWORD, wintypes.UINT, wintypes.WPARAM, wintypes.LPARAM]
+            user.PostThreadMessageW.restype = wintypes.BOOL
+            if not user.PostThreadMessageW(self.thread_id, 0x0012, 0, 0):
+                raise ctypes.WinError(ctypes.get_last_error())
+            self.thread.join(timeout=5)
+            if self.thread.is_alive():
+                raise RuntimeError("No se pudo detener el atajo Impr Pant.")
+
+    def _run(self):
+        registered = False
+        try:
+            user, _ = _windows_dlls()
+            kernel = ctypes.WinDLL("kernel32", use_last_error=True)
+            kernel.GetCurrentThreadId.restype = wintypes.DWORD
+            user.RegisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int, wintypes.UINT, wintypes.UINT]
+            user.RegisterHotKey.restype = wintypes.BOOL
+            user.UnregisterHotKey.argtypes = [wintypes.HWND, ctypes.c_int]
+            user.UnregisterHotKey.restype = wintypes.BOOL
+            user.GetMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT, wintypes.UINT]
+            user.GetMessageW.restype = ctypes.c_int
+            user.PeekMessageW.argtypes = [ctypes.POINTER(wintypes.MSG), wintypes.HWND, wintypes.UINT,
+                                          wintypes.UINT, wintypes.UINT]
+            self.thread_id = kernel.GetCurrentThreadId()
+            message = wintypes.MSG()
+            user.PeekMessageW(ctypes.byref(message), None, 0, 0, 0)
+            if not user.RegisterHotKey(None, 1, 0x4000, 0x2C):
+                raise ctypes.WinError(ctypes.get_last_error())
+            registered = True
+            self.ready.set()
+            while True:
+                result = user.GetMessageW(ctypes.byref(message), None, 0, 0)
+                if result == 0:
+                    break
+                if result == -1:
+                    raise ctypes.WinError(ctypes.get_last_error())
+                if message.message == 0x0312 and message.wParam == 1:
+                    self.on_press()
+        except (OSError, RuntimeError) as exc:
+            self.error = exc
+            self.ready.set()
+        finally:
+            if registered:
+                user.UnregisterHotKey(None, 1)
