@@ -452,9 +452,8 @@ Compress-Archive -Path dist\CaptoTest-Windows\* -DestinationPath dist\CaptoTest-
 Quien usa el paquete recibe los SVG ya generados y no necesita Java. En
 desarrollo basta <code>poetry install</code> y <code>poetry run captotest</code>, sin activar un
 entorno virtual. <code>poetry run testtrace</code> sigue disponible para scripts anteriores.
-El ZIP generado en desarrollo incluye <code>CaptoTest.exe</code>, <code>CaptoTest-CLI.exe</code> y
-<code>TestTrace-CLI.exe</code> como alias de compatibilidad; la release v1.0.0 conserva
-sus nombres originales.</p>
+El ZIP generado en desarrollo incluye <code>CaptoTest.exe</code> y <code>CaptoTest-CLI.exe</code>.
+La release v1.0.0 conserva sus nombres originales.</p>
 <h2 id="arquitectura">Arquitectura</h2>
 <p>La interfaz Tkinter y la CLI comparten <code>captotest/storage.py</code> para sesiones y
 configuración. <code>captotest/reports.py</code> genera Word, PDF y HTML; <code>voice.py</code> usa

@@ -306,9 +306,8 @@ El renderizado de diagramas requiere Java y el JAR local de PlantUML 1.2024.8.
 Quien usa el paquete recibe los SVG ya generados y no necesita Java. En
 desarrollo basta `poetry install` y `poetry run captotest`, sin activar un
 entorno virtual. `poetry run testtrace` sigue disponible para scripts anteriores.
-El ZIP generado en desarrollo incluye `CaptoTest.exe`, `CaptoTest-CLI.exe` y
-`TestTrace-CLI.exe` como alias de compatibilidad; la release v1.0.0 conserva
-sus nombres originales.
+El ZIP generado en desarrollo incluye `CaptoTest.exe` y `CaptoTest-CLI.exe`.
+La release v1.0.0 conserva sus nombres originales.
 
 ## Arquitectura
 
