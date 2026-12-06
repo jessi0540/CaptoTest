@@ -2,7 +2,7 @@
 from PyInstaller.utils.hooks import collect_dynamic_libs, collect_data_files, collect_submodules
 from pathlib import Path
 
-data = [("config.example.json", "."), ("docs/html", "docs/html"),
+data = [("config.example.json", "."), ("docs/html", "docs/html"), ("assets/captotest.ico", "assets"),
         ("LICENSE", "."), ("THIRD_PARTY_NOTICES.md", "."), ("licenses/Apache-2.0.txt", "licenses")]
 for name in ("vosk-model-small-es-0.42", "vosk-model-small-en-us-0.15"):
     model_dir = Path(".tools/voice-model") / name
@@ -16,7 +16,8 @@ gui = Analysis(["scripts/gui_entry.py"], datas=data, binaries=binaries, hiddenim
 cli = Analysis(["scripts/cli_entry.py"], datas=data, binaries=binaries, hiddenimports=hiddenimports)
 gui_pyz = PYZ(gui.pure)
 cli_pyz = PYZ(cli.pure)
-gui_exe = EXE(gui_pyz, gui.scripts, [], exclude_binaries=True, name="CaptoTest", console=False)
+gui_exe = EXE(gui_pyz, gui.scripts, [], exclude_binaries=True, name="CaptoTest", console=False,
+              icon="assets/captotest.ico")
 cli_exe = EXE(cli_pyz, cli.scripts, [], exclude_binaries=True, name="CaptoTest-CLI", console=True)
 coll = COLLECT(gui_exe, cli_exe, gui.binaries, gui.datas, cli.binaries, cli.datas,
                strip=False, upx=False, name="CaptoTest-Windows")

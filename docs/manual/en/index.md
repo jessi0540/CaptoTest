@@ -1,6 +1,6 @@
 # CaptoTest Manual
 
-*[Español](../es/index.md) | English.* **By JEB**
+*[Español](../es/index.md) | English.*
 
 CaptoTest is a local tool for documenting software tests with screenshots,
 voice-dictated notes, and reports that are ready to share. The app interface
@@ -20,27 +20,34 @@ and CLI are not yet fully translated into English.
 
 1. Unzip `CaptoTest-Windows.zip` and double-click `CaptoTest.exe`. You do not
    need to install Python or Poetry.
-2. From the **Archivo** menu, choose **Probar mi primera captura** ("Try my first capture"), enter a monitor
+2. From the **File** menu, choose **Try my first screenshot**, enter a monitor
    number, and open the folder it shows. This is a sample capture that does not
    belong to a run. It is saved under
    `Documents\CaptoTest\Evidencias\Capturas de prueba` unless you configured
    another folder.
-3. Click **Iniciar ejecución** ("Start run"), choose test case, defect, or
+3. Click **Start run**, choose test case, defect, or
    general document, and type the name. A general document does not require a
    test result and also supports the configurable footer.
-4. Use **Capturar pantalla** ("Capture screen") or **Marcar hallazgo** ("Mark
-   finding") as many times as needed.
-5. Click **Finalizar y revisar** ("Finish and review"), edit the notes, choose the
+4. Use **Capture screen** or **Mark finding** as many times as needed.
+5. Click **Finish and review**, edit the notes, choose the
    result, and create the reports.
 
-The **Ayuda** ("Help") button opens this manual from the installed folder and
+The **Help** button opens this manual from the installed folder and
 keeps working if you move the unzipped folder somewhere else.
+In the manual, the **Theme** button cycles through system, light, and dark.
 
 Choose Spanish or English at first launch; change it under
-**Configuración → Perfil → Idioma / Language**.
+**Settings → Profile → Idioma / Language**.
 This changes voice commands, JSON keys, help, and reports. Save and restart
 the application; customized aliases are preserved separately for each language.
 The interface and CLI still contain Spanish text.
+In the current source, **Settings → Profile → Application theme** offers
+**System**, **Light**, and **Dark**. System follows the Windows app appearance
+and the choice persists across launches. This improvement may not be available
+in the published download.
+
+In the current source, **Help → About CaptoTest** contains credits and links
+to the repository, contributions, and support for development.
 
 ### Choose a task
 
@@ -153,6 +160,8 @@ reportes" button). They apply to Word, PDF, and HTML. Available tokens:
 You can also select a PNG to display alongside the footer text. The image is
 embedded in each report; keep the original PNG to create new reports. Export
 reports an error if the file is missing or is not a valid PNG.
+For new installations, the default footer is `CaptoTest | {project}`. Existing
+configured footers are preserved and can be changed here.
 
 ## Microphone and voice
 
@@ -226,6 +235,7 @@ before saving.
 | `report_header`, `report_footer` | Report header and footer |
 | `report_footer_image` | Optional PNG beside the footer text |
 | `report_theme` | `auto`, `light`, or `dark` for the HTML report |
+| `ui_theme` | `auto`, `light`, or `dark` for desktop windows |
 | `language` | `es` or `en`; changes the JSON field names and voice model |
 | `capture_descriptions` | Prompts for descriptions in guided mode when `true` |
 | `capture_edit_mode` | `none` or `manual`; the legacy `voice` value opens the manual editor |

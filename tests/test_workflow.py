@@ -1243,6 +1243,194 @@ def test_main_screen_opens_and_saves_voice_aliases(tmp_path, monkeypatch):
         root.destroy()
 
 
+def test_ui_theme_defaults_for_legacy_config_and_round_trips(profile):
+    profile.pop("ui_theme")
+    save_config(profile)
+    assert config()["ui_theme"] == "auto"
+    updated = config()
+    updated["ui_theme"] = "dark"
+    save_config(updated)
+    assert config()["ui_theme"] == "dark"
+    assert read_json(resources() / "config.example.json")["ui_theme"] == "auto"
+    with pytest.raises(ValueError, match="tema de la interfaz"):
+        validate_config({**updated, "ui_theme": "purple"})
+
+
+def test_main_catalog_has_translations_with_matching_placeholders():
+    from string import Formatter
+    from captotest.i18n import TEXTS
+
+    def fields(value):
+        return {name for _, name, _, _ in Formatter().parse(value) if name is not None}
+
+    for spanish, english in TEXTS.values():
+        assert spanish and english
+        assert fields(spanish) == fields(english)
+
+
+def test_design_text_and_action_colors_meet_contrast():
+    from captotest.design import DARK, LIGHT
+
+    def luminance(color):
+        rgb = [int(color[index:index + 2], 16) / 255 for index in (1, 3, 5)]
+        linear = [value / 12.92 if value <= 0.04045 else ((value + 0.055) / 1.055) ** 2.4 for value in rgb]
+        return sum(weight * value for weight, value in zip((0.2126, 0.7152, 0.0722), linear))
+
+    def contrast(foreground, background):
+        high, low = sorted((luminance(foreground), luminance(background)), reverse=True)
+        return (high + 0.05) / (low + 0.05)
+
+    for palette in (LIGHT, DARK):
+        for foreground, background in (("ink", "bg"), ("ink", "card"), ("muted", "card"),
+                                       ("accent", "card"), ("ink", "soft")):
+            assert contrast(palette[foreground], palette[background]) >= 4.5
+        for background in ("brand", "green", "amber", "navy"):
+            assert contrast("#ffffff", palette[background]) >= 4.5
+
+
+def test_theme_settings_persist_and_follow_system(tmp_path, monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+    from captotest.design import DARK, LIGHT
+
+    def descendants(widget):
+        for child in widget.winfo_children():
+            yield child
+            yield from descendants(child)
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    current = ["light"]
+    monkeypatch.setattr("captotest.design.system_theme", lambda: current[0])
+    try:
+        app = App(root)
+        assert root.cget("background") == LIGHT["bg"]
+        app.settings()
+        window = next(widget for widget in root.winfo_children()
+                      if isinstance(widget, tk.Toplevel) and widget.title() == "Configuración")
+        theme = next(widget for widget in descendants(window) if isinstance(widget, ttk.Combobox)
+                     and "Oscuro" in widget.cget("values"))
+        theme.set("Oscuro")
+        next(widget for widget in descendants(window)
+             if isinstance(widget, ttk.Button) and widget.cget("text") == "Guardar").invoke()
+        assert config()["ui_theme"] == "dark"
+        assert root.cget("background") == DARK["bg"]
+        app.ui_theme = "auto"
+        app.current_theme = "dark"
+        app.check_system_theme()
+        assert root.cget("background") == LIGHT["bg"]
+        current[0] = "dark"
+        app.check_system_theme()
+        assert root.cget("background") == DARK["bg"]
+    finally:
+        root.destroy()
+
+
+def test_main_screen_uses_selected_language(tmp_path, monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+
+    def descendants(widget):
+        for child in widget.winfo_children():
+            yield child
+            yield from descendants(child)
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    settings = config()
+    settings = switch_language(settings, "en", settings["aliases"])
+    save_config(settings)
+    try:
+        app = App(root)
+        labels = [widget.cget("text") for widget in descendants(root) if isinstance(widget, ttk.Button)]
+        assert "▶  Start run" in labels
+        assert "Waiting" in app.status.get()
+        assert "Guided mode" in app.mode_hint.get()
+        app.settings()
+        window = next(widget for widget in root.winfo_children()
+                      if isinstance(widget, tk.Toplevel) and widget.title() == "Settings")
+        notebook = next(widget for widget in descendants(window) if isinstance(widget, ttk.Notebook))
+        assert notebook.tab(notebook.select(), "text") == "Profile"
+        assert any(isinstance(widget, ttk.Button) and widget.cget("text") == "Save"
+                   for widget in descendants(window))
+    finally:
+        root.destroy()
+
+
+@pytest.mark.parametrize(("language", "title", "repository", "contribute", "donate", "tagline", "error"), [
+    ("es", "Acerca de CaptoTest", "Repositorio oficial", "Cómo colaborar", "Apoyar el desarrollo mediante PayPal",
+     "Creado por testers para testers.", "No se pudo abrir el enlace"),
+    ("en", "About CaptoTest", "Official repository", "How to contribute", "Support development via PayPal",
+     "Created by testers for testers.", "Could not open the link"),
+])
+def test_about_menu_displays_credits_and_opens_links(tmp_path, monkeypatch, language, title, repository, contribute,
+                                                    donate, tagline, error):
+    import tkinter as tk
+    from tkinter import ttk
+
+    def descendants(widget):
+        for child in widget.winfo_children():
+            yield child
+            yield from descendants(child)
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    settings = config()
+    save_config(switch_language(settings, language, settings["aliases"]))
+    opened = []
+    monkeypatch.setattr("captotest.gui.webbrowser.open", lambda url: opened.append(url) or True)
+    try:
+        App(root)
+        menu_button = [widget for widget in root.winfo_children()[0].winfo_children()
+                       if isinstance(widget, tk.Menubutton)][-1]
+        menu = menu_button.nametowidget(menu_button.cget("menu"))
+        menu.invoke(menu.index("end"))
+        window = next(widget for widget in root.winfo_children()
+                      if isinstance(widget, tk.Toplevel) and widget.title() == title)
+        labels = [widget.cget("text") for widget in descendants(window) if isinstance(widget, ttk.Label)]
+        assert "Jessica Esquivel Betancourt" in labels
+        assert tagline in labels
+        assert any("1.0.0" in label for label in labels)
+        for button in (repository, contribute, donate):
+            next(widget for widget in descendants(window)
+                 if isinstance(widget, ttk.Button) and widget.cget("text") == button).invoke()
+        assert opened == ["https://github.com/jessi0540/CaptoTest",
+                          "https://github.com/jessi0540/CaptoTest/blob/main/CONTRIBUTING.md",
+                          "https://paypal.me/jessi0540"]
+        errors = []
+        monkeypatch.setattr("captotest.gui.webbrowser.open", lambda url: False)
+        monkeypatch.setattr("captotest.gui.messagebox.showerror",
+                            lambda title, message, parent: errors.append(message))
+        next(widget for widget in descendants(window)
+             if isinstance(widget, ttk.Button) and widget.cget("text") == donate).invoke()
+        assert len(errors) == 1
+        assert error in errors[0] and "https://paypal.me/jessi0540" in errors[0]
+    finally:
+        root.destroy()
+
+
+def test_existing_custom_report_footer_is_preserved(profile):
+    profile["report_footer"] = "by JEB | {project}"
+    save_config(profile)
+    assert config()["report_footer"] == "by JEB | {project}"
+    assert read_json(resources() / "config.example.json")["report_footer"] == "CaptoTest | {project}"
+
+
 @pytest.mark.parametrize("language", ["es", "en"])
 def test_first_launch_persists_language_and_does_not_prompt_again(monkeypatch, language):
     import captotest.gui as gui
@@ -1609,7 +1797,7 @@ def test_example_reports_have_content_and_images(name):
                       if path.startswith("word/") and path.endswith(".xml"))
         assert "Renovacion" in xml
         assert "CaptoTest" in xml
-        assert "by JEB" in xml
+        assert "by JEB" not in xml
         assert "JEB TestTrace" not in xml
         assert len([n for n in document.namelist() if n.startswith("word/media/")]) == 2
     pdf = (examples / f"{name}.pdf").read_bytes()

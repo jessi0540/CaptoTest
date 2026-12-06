@@ -1,6 +1,6 @@
 # CaptoTest
 
-**by JEB**
+**Creado por testers para testers · Created by testers for testers**
 
 <div class="tt-lang">
 <a class="tt-lang-btn" href="es/index.html" id="tt-es">Español · Manual</a>

@@ -21,11 +21,10 @@ from reportlab.lib.utils import ImageReader
 from reportlab.platypus import Image as PDFImage, KeepTogether, Paragraph, SimpleDocTemplate, Spacer, Table, TableStyle
 
 from .html_viewer import HTML_TEMPLATE
+from .config_translation import DEFAULT_FOOTER
 from .storage import config, safe_filename
 
 DEFAULT_HEADER = "CaptoTest | {title} | {name}"
-DEFAULT_FOOTER = "by JEB | {project}"
-
 REPORT_TEXT = {
     "es": {
         "case": "Caso de prueba", "defect": "Defecto", "document": "Documento",

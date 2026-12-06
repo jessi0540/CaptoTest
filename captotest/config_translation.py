@@ -9,7 +9,7 @@ SPANISH_KEYS = {
     "evidence_dir": "carpeta_evidencias", "screenshots_dir": "carpeta_capturas",
     "folder_pattern": "patron_carpeta", "report_header": "encabezado_reporte",
     "report_footer": "pie_reporte", "report_footer_image": "imagen_pie_reporte",
-    "report_theme": "tema_reporte", "language": "idioma",
+    "report_theme": "tema_reporte", "ui_theme": "tema_interfaz", "language": "idioma",
     "capture_descriptions": "descripciones_captura", "capture_edit_mode": "modo_edicion_captura",
     "include_cursor": "incluir_cursor", "highlight_clicks": "resaltar_clics",
     "voice_aliases_version": "version_alias_voz", "voice_model": "modelo_voz",
@@ -31,6 +31,7 @@ SPANISH_ACTIONS = {
 SPANISH_VALUES = {
     "mode": {"guided": "guiado", "meeting": "reunion"},
     "report_theme": {"auto": "automatico", "light": "claro", "dark": "oscuro"},
+    "ui_theme": {"auto": "automatico", "light": "claro", "dark": "oscuro"},
     "capture_edit_mode": {"none": "ninguno", "manual": "manual", "voice": "voz"},
 }
 
@@ -47,7 +48,7 @@ ENGLISH_ALIASES = {
 }
 
 LEGACY_FOOTER = "by JEB | {project} | {id}"
-DEFAULT_FOOTER = "by JEB | {project}"
+DEFAULT_FOOTER = "CaptoTest | {project}"
 
 
 def _rename(mapping, names):

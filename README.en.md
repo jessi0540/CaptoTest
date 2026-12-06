@@ -1,11 +1,13 @@
 # CaptoTest
 
-[Español](README.md) | **English** · By JEB
+[Español](README.md) | **English**
 
 [![Windows CI](https://github.com/jessi0540/CaptoTest/actions/workflows/windows.yml/badge.svg?branch=main)](https://github.com/jessi0540/CaptoTest/actions/workflows/windows.yml)
 
 Screenshots and test evidence for QA teams. Record test cases, document bugs,
 and generate reports on Windows.
+
+**Created by testers for testers.**
 
 [Download for Windows](https://github.com/jessi0540/CaptoTest/releases/latest) ·
 [Documentation](https://jessi0540.github.io/CaptoTest/) ·
@@ -46,6 +48,9 @@ The application retains the previous data paths to preserve captures, runs,
 and settings. See the exact paths in the [documentation](https://jessi0540.github.io/CaptoTest/en/index.html#configuration)
 and change paths and options in **Configuración**. Voice processing is local and
 audio is not saved; the microphone starts with the app and can be stopped.
+In the current source, **Settings → Profile → Application theme** offers light,
+dark, or automatic Windows appearance. The published download may have an
+earlier interface; check the release notes.
 The UI and CLI are not fully translated into English. Image editing is manual;
 voice image editing has been removed. Physical desktop, microphone, and
 multi-monitor testing remains pending.
@@ -74,6 +79,12 @@ Building the help and distribution also needs Java 17, Graphviz, and PlantUML
 download. Unreleased improvements are not in the current ZIP. See
 [contributing](CONTRIBUTING.md) and the [private security channel](SECURITY.md).
 
+## About
+
+Designed and developed by Jessica Esquivel Betancourt. CaptoTest can be adapted
+to each organization's processes and needs. You can
+[contribute](CONTRIBUTING.md) or [support development](https://paypal.me/jessi0540).
+
 ## License
 
-[MIT](LICENSE). By JEB.
+[MIT](LICENSE).
