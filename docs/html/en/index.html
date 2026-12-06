@@ -402,8 +402,7 @@ reopening older executables.</p>
 <h2 id="troubleshooting-and-faq">Troubleshooting and FAQ</h2>
 <p><strong>Do I need Python or Word?</strong> Not to use the ZIP or generate reports. Use a
 compatible application to open or edit Word files.</p>
-<p><strong>Microphone not working?</strong> Check Windows permissions and the input device; the
-buttons still work. The ZIP includes the models and needs no additional download.</p>
+<p><strong>Microphone not working?</strong> See <a href="#windows-microphone-troubleshooting">Windows microphone troubleshooting</a>.</p>
 <p><strong>Capture missing from the panel?</strong> The panel lists PNG files in the folder
 configured under <strong>Evidencias</strong>; check where the image was saved.</p>
 <p><strong>Invalid configuration?</strong> Keep the <code>config.invalid-*</code> and
@@ -413,6 +412,33 @@ compatible duplicate configuration keys is in development and not yet in the
 published ZIP.</p>
 <p><strong>Where do I report a bug?</strong> Use the <a href="https://github.com/jessi0540/CaptoTest/issues/new/choose">bug form</a>.
 Remove sensitive information from screenshots and logs before attaching them.</p>
+<h3 id="windows-microphone-troubleshooting">Windows microphone troubleshooting</h3>
+<ol>
+<li>
+<p>Check microphone permissions for your version of Windows.</p>
+<ul>
+<li><strong>Windows 10:</strong> Go to <strong>Start → Settings → Privacy → Microphone</strong>. Use
+  <strong>Change</strong> to enable access for this device, allow apps to use the microphone,
+  and turn on <strong>Allow desktop apps to access your microphone</strong>.</li>
+<li><strong>Windows 11:</strong> Go to <strong>Start → Settings → Privacy &amp; security → Microphone</strong>.
+  Turn on <strong>Microphone access</strong>, let apps use the microphone, and turn on
+  <strong>Let desktop apps access your microphone</strong>.</li>
+</ul>
+<p>Windows uses a shared switch for desktop apps such as CaptoTest.</p>
+</li>
+<li>
+<p>In <strong>Settings → System → Sound → Input</strong>, check that the intended microphone
+   is selected. On Windows 10, use <strong>Choose your input device</strong>. On Windows 11,
+   use <strong>Choose a device for speaking or recording</strong>.</p>
+</li>
+<li>Close and reopen CaptoTest (<strong>TestTrace</strong> in v1.0.0) so it tries the input again.
+   In the <strong>Voz</strong> (Voice) card, click <strong>Probar micrófono</strong> (Test microphone).
+   Say a short phrase in the configured voice language and check whether the
+   recognized text appears in the card. You can still use the app's buttons if
+   voice is unavailable.</li>
+</ol>
+<p>See Microsoft Support for <a href="https://support.microsoft.com/en-us/windows/privacy/turn-on-app-permissions-for-your-microphone-in-windows">microphone permissions</a>
+and <a href="https://support.microsoft.com/en-us/windows/hardware/drivers/fix-microphone-problems">input device troubleshooting</a>.</p>
 <h2 id="powershell-cli">PowerShell CLI</h2>
 <p>In release v1.0.0 use <code>.\TestTrace-CLI.exe --help</code>. From source use
 <code>poetry run captotest</code>:</p>
