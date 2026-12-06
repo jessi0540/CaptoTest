@@ -5,8 +5,6 @@
 CaptoTest is a local tool for documenting software tests with screenshots,
 voice-dictated notes, and reports that are ready to share. The app interface
 and CLI are not yet fully translated into English.
-The v1.0.0 release retains its previous name in its interface and files.
-Features described as development features are not yet in that download.
 
 ## Contents
 
@@ -20,12 +18,12 @@ Features described as development features are not yet in that download.
 
 ## Getting started
 
-1. Unzip `TestTrace-Windows.zip` and double-click `TestTrace.exe`. You do not
+1. Unzip `CaptoTest-Windows.zip` and double-click `CaptoTest.exe`. You do not
    need to install Python or Poetry.
 2. From the **Archivo** menu, choose **Probar mi primera captura** ("Try my first capture"), enter a monitor
    number, and open the folder it shows. This is a sample capture that does not
    belong to a run. It is saved under
-   `Documents\TestTrace\Evidencias\Capturas de prueba` unless you configured
+   `Documents\CaptoTest\Evidencias\Capturas de prueba` unless you configured
    another folder.
 3. Click **Iniciar ejecución** ("Start run"), choose test case, defect, or
    general document, and type the name. A general document does not require a
@@ -38,7 +36,8 @@ Features described as development features are not yet in that download.
 The **Ayuda** ("Help") button opens this manual from the installed folder and
 keeps working if you move the unzipped folder somewhere else.
 
-Choose Spanish or English under **Configuración → Perfil → Idioma / Language**.
+Choose Spanish or English at first launch; change it under
+**Configuración → Perfil → Idioma / Language**.
 This changes voice commands, JSON keys, help, and reports. Save and restart
 the application; customized aliases are preserved separately for each language.
 The interface and CLI still contain Spanish text.
@@ -75,7 +74,7 @@ for future captures; change it under **Configuración → Evidencias**.
 
 For standalone captures, open **Panel de capturas** (capture panel). You can
 create a capture, preview it, and open the image or its folder without creating
-a document. By default, captures are saved in `Documents\TestTrace\Capturas`;
+a document. By default, captures are saved in `Documents\CaptoTest\Capturas`;
 change the folder in **Configuración → Evidencias** (Settings → Evidence).
 The panel shows PNG files in that folder; images saved elsewhere will not appear.
 Select one or more images and click **Crear documento** to create a test case,
@@ -87,11 +86,10 @@ To compare two images of the same size, select them with Ctrl and click
 **Comparar dos capturas** (compare two captures). The result highlights
 different pixels in red and shows their percentage. You can save the result
 without changing the original files.
-In the development version, choose **Editar manual** in the preview, or select an image in the panel and
+Choose **Editar manual** in the preview, or select an image in the panel and
 click **Editar captura**. Save the edit under a new name to preserve the original.
 The editor supports circles, rectangles, arrows, text, cropping, blurring, and
-undo. Voice editing has been removed from the development version; the v1.0.0
-release still displays it as experimental.
+undo. Voice image editing has been removed.
 
 To edit captures in a run, select `manual` under **Configuración →
 Evidencias → Edición de capturas** (Settings → Evidence → Capture editing).
@@ -112,7 +110,7 @@ Recognition is ignored during the announcement and for one second afterward
 to prevent the app's own voice from being entered as a description.
 
 Each run is saved in its own folder, by default under
-`Documents\TestTrace\Evidencias`, using the pattern `{name}_{date}_{time}`, for
+`Documents\CaptoTest\Evidencias`, using the pattern `{name}_{date}_{time}`, for
 example `Renewal_2026-12-03_17-35-47`. Reports are named after the case:
 `Renewal.docx`, `Renewal.pdf`, and `Renewal.html`. Characters that Windows does
 not allow are replaced with `_`, and a numeric suffix is added to the folder if
@@ -203,14 +201,13 @@ language: select it in the profile and restart CaptoTest.
 
 ## Configuration
 
-For a fresh installation from source, the profile is stored in
+For a fresh installation, the profile is stored in
 `%LOCALAPPDATA%\CaptoTest\config.json`, evidence in
 `Documents\CaptoTest\Evidencias`, and screenshots in `Documents\CaptoTest\Capturas`.
 Existing folders from the previous version are still used without moving or copying
 files; user-configured paths are also preserved. If both configuration folders
 exist, the app reports the conflict and stops instead of choosing or overwriting
-data without permission. The old v1.0.0 release uses
-`%LOCALAPPDATA%\TestTrace\config.json`.
+data without permission.
 If the old folders have already been renamed to `CaptoTest`, the app recognizes
 old session paths and folder and footer-image settings without changing notes or
 other custom paths.
@@ -260,16 +257,14 @@ configured under **Evidencias**; check where the image was saved.
 
 **Invalid configuration?** Keep the `config.invalid-*` and
 `config.last-good.json` backups; remove private information before sharing.
-The existing release may require manual recovery if both copies fail. A fix for
-compatible duplicate configuration keys is in development and not yet in the
-published ZIP.
+Manual recovery may be required if both copies fail.
 
 **Where do I report a bug?** Use the [bug form](https://github.com/jessi0540/CaptoTest/issues/new/choose).
 Remove sensitive information from screenshots and logs before attaching them.
 
 ## PowerShell CLI
 
-In release v1.0.0 use `.\TestTrace-CLI.exe --help`. From source use
+In release v1.0.0 use `.\CaptoTest-CLI.exe --help`. From source use
 `poetry run captotest`:
 
 ```powershell
@@ -314,8 +309,7 @@ Rendering the diagrams requires Java and the local PlantUML 1.2024.8 JAR. People
 using the package receive the pre-rendered SVGs and do not need Java. For
 development, `poetry install` and `poetry run captotest` are enough, with no
 virtual environment to activate. `poetry run testtrace` remains available for
-existing scripts. The development ZIP includes `CaptoTest.exe` and
-`CaptoTest-CLI.exe`; release v1.0.0 retains its original names.
+existing scripts. The ZIP includes `CaptoTest.exe` and `CaptoTest-CLI.exe`.
 
 ## Architecture
 

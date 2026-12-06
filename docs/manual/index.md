@@ -2,9 +2,6 @@
 
 **by JEB**
 
-La descarga estable todavía conserva la marca anterior.
-The stable download still uses the previous branding.
-
 <div class="tt-lang">
 <a class="tt-lang-btn" href="es/index.html" id="tt-es">Español · Manual</a>
 <a class="tt-lang-btn" href="en/index.html" id="tt-en">English · Manual</a>

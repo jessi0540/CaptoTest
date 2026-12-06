@@ -136,9 +136,7 @@
 <h1 id="manual-de-captotest">Manual de CaptoTest</h1>
 <p><em>Español | <a href="../en/index.html">English</a>.</em> <strong>Por JEB</strong></p>
 <p>CaptoTest es una herramienta local para documentar pruebas de software con
-capturas de pantalla, descripciones por voz y reportes listos para compartir.
-La release v1.0.0 conserva su nombre anterior en la interfaz y los archivos.
-Las funciones descritas como versión en desarrollo aún no están en esa descarga.</p>
+capturas de pantalla, descripciones por voz y reportes listos para compartir.</p>
 <h2 id="contenido">Contenido</h2>
 <ul>
 <li><a href="#primeros-pasos">Inicio rápido e instalación</a></li>
@@ -151,11 +149,11 @@ Las funciones descritas como versión en desarrollo aún no están en esa descar
 </ul>
 <h2 id="primeros-pasos">Primeros pasos</h2>
 <ol>
-<li>Descomprime <code>TestTrace-Windows.zip</code> y abre <code>TestTrace.exe</code> con doble clic.
+<li>Descomprime <code>CaptoTest-Windows.zip</code> y abre <code>CaptoTest.exe</code> con doble clic.
    No necesitas instalar Python ni Poetry.</li>
 <li>En el menú <strong>Archivo</strong>, pulsa <strong>Probar mi primera captura</strong>, escribe el número de monitor y abre la
    carpeta indicada. Esta captura es de prueba y no pertenece a una ejecución.
-   Se guarda en <code>Documentos\TestTrace\Evidencias\Capturas de prueba</code>, salvo que
+   Se guarda en <code>Documentos\CaptoTest\Evidencias\Capturas de prueba</code>, salvo que
    hayas configurado otra carpeta.</li>
 <li>Pulsa <strong>Iniciar ejecución</strong>, elige caso de prueba, defecto o documento
    general y escribe el nombre. El documento general no requiere un resultado
@@ -166,8 +164,9 @@ Las funciones descritas como versión en desarrollo aún no están en esa descar
 </ol>
 <p>El botón <strong>Ayuda</strong> abre este manual desde la carpeta instalada y sigue
 funcionando si mueves la carpeta descomprimida a otra ubicación.</p>
-<p>En <strong>Configuración → Perfil → Idioma / Language</strong> puedes elegir español o
-inglés para los comandos de voz, el JSON, la ayuda y los reportes. Guarda y
+<p>En el primer inicio puedes elegir español o inglés. En
+<strong>Configuración → Perfil → Idioma / Language</strong> puedes cambiarlo para
+los comandos de voz, el JSON, la ayuda y los reportes. Guarda y
 reinicia la aplicación; los alias personalizados se conservan por idioma.
 La traducción de la interfaz y de la CLI al inglés todavía no está completa.</p>
 <h3 id="elige-que-quieres-hacer">Elige qué quieres hacer</h3>
@@ -199,7 +198,7 @@ la captura de prueba se guarda para futuras capturas; puedes cambiarlo en
 <h2 id="evidencias-y-reportes">Evidencias y reportes</h2>
 <p>Para capturas independientes, abre <strong>Panel de capturas</strong>. Ahí puedes crear una
 captura, ver una vista previa y abrir la imagen o su carpeta sin crear un
-documento. Por defecto se guardan en <code>Documentos\TestTrace\Capturas</code>; cambia
+documento. Por defecto se guardan en <code>Documentos\CaptoTest\Capturas</code>; cambia
 la carpeta en <strong>Configuración → Evidencias</strong>. El panel muestra los PNG de esa
 carpeta; si eliges guardar una imagen en otra ubicación, no aparecerá allí.
 Selecciona una o varias imágenes y pulsa <strong>Crear documento</strong> para generar un
@@ -210,11 +209,10 @@ leer la carpeta, muestra el número de imágenes y mantiene la selección existe
 Para comparar dos imágenes de igual tamaño, selecciónalas con Ctrl y pulsa
 <strong>Comparar dos capturas</strong>. El resultado resalta en rojo los píxeles distintos
 e indica su porcentaje; puedes guardarlo sin modificar los originales.
-En la versión en desarrollo, en la vista previa elige <strong>Editar manual</strong>; en el panel selecciona una imagen y
+En la vista previa elige <strong>Editar manual</strong>; en el panel selecciona una imagen y
 pulsa <strong>Editar captura</strong>. Guarda la edición con un nombre nuevo: no se sobrescribe
 la imagen original. El editor permite círculos, rectángulos, flechas, texto,
-recorte, desenfoque y deshacer. La edición por voz se retiró de la versión en
-desarrollo; la release v1.0.0 aún la muestra como experimental.</p>
+recorte, desenfoque y deshacer. La edición por voz se retiró.</p>
 <p>Para editar capturas de una ejecución, selecciona <code>manual</code> en
 <strong>Configuración → Evidencias → Edición de capturas</strong>. <code>none</code> no abre el editor.
 El valor anterior <code>voice</code> abre el editor manual por compatibilidad.
@@ -232,7 +230,7 @@ visual sigue disponible y se informa el error en la tarjeta de micrófono.
 Durante el aviso y el segundo posterior se ignora el reconocimiento para
 evitar que la propia voz del programa se escriba como descripción.</p>
 <p>Cada ejecución se guarda en su propia carpeta, por defecto en
-<code>Documentos\TestTrace\Evidencias</code>, con el patrón <code>{name}_{date}_{time}</code>. Por
+<code>Documentos\CaptoTest\Evidencias</code>, con el patrón <code>{name}_{date}_{time}</code>. Por
 ejemplo: <code>Renovación_2026-12-03_17-35-47</code>. Los reportes llevan el nombre del
 caso: <code>Renovación.docx</code>, <code>Renovación.pdf</code> y <code>Renovación.html</code>. Los caracteres no
 permitidos en Windows se sustituyen por <code>_</code>, y si dos ejecuciones empiezan en el
@@ -305,14 +303,13 @@ Los cambios se aplican sin reiniciar el micrófono. Cambiar las
 frases no cambia el idioma acústico del modelo: elígelo en el perfil y reinicia
 CaptoTest.</p>
 <h2 id="configuracion">Configuración</h2>
-<p>En una instalación nueva desde el código el perfil está en
+<p>En una instalación nueva el perfil está en
 <code>%LOCALAPPDATA%\CaptoTest\config.json</code>, las evidencias en
 <code>Documentos\CaptoTest\Evidencias</code> y las capturas en <code>Documentos\CaptoTest\Capturas</code>.
 Si existen carpetas de la versión anterior, se siguen usando sin mover ni duplicar
 archivos; las rutas configuradas por la persona también se conservan. Si existen
 ambas carpetas de configuración, la aplicación avisa y se detiene para evitar
-escoger o sobrescribir datos sin autorización. La release v1.0.0 anterior usa
-<code>%LOCALAPPDATA%\TestTrace\config.json</code>.
+escoger o sobrescribir datos sin autorización.
 Si las carpetas anteriores ya se han renombrado a <code>CaptoTest</code>, la aplicación
 reconoce las rutas antiguas de sesiones y de las opciones de carpetas e imagen
 del pie, sin modificar las notas ni otras rutas personalizadas.
@@ -412,13 +409,11 @@ descarga adicional en el ZIP.</p>
 configurada en <strong>Evidencias</strong>; revisa dónde guardaste el archivo.</p>
 <p><strong>¿La configuración es inválida?</strong> Conserva las copias <code>config.invalid-*</code> y
 <code>config.last-good.json</code>; no compartas esos archivos sin retirar datos privados.
-La release anterior puede requerir reparación manual si ambas copias fallan.
-La corrección para configuraciones con claves duplicadas compatibles está en
-desarrollo y todavía no forma parte del ZIP publicado.</p>
+Puede requerirse reparación manual si ambas copias fallan.</p>
 <p><strong>¿Dónde informo un error?</strong> Usa el <a href="https://github.com/jessi0540/CaptoTest/issues/new/choose">formulario de bug</a>.
 Quita datos sensibles de capturas y registros antes de adjuntarlos.</p>
 <h2 id="cli-de-powershell">CLI de PowerShell</h2>
-<p>En la release v1.0.0 usa <code>.\TestTrace-CLI.exe --help</code>. Desde el código usa
+<p>En la release v1.0.0 usa <code>.\CaptoTest-CLI.exe --help</code>. Desde el código usa
 <code>poetry run captotest</code>:</p>
 <pre><code class="language-powershell">poetry run captotest start --type case --name &quot;Renovación de póliza&quot;
 poetry run captotest capture --description &quot;Datos de renovación&quot;
@@ -452,8 +447,7 @@ Compress-Archive -Path dist\CaptoTest-Windows\* -DestinationPath dist\CaptoTest-
 Quien usa el paquete recibe los SVG ya generados y no necesita Java. En
 desarrollo basta <code>poetry install</code> y <code>poetry run captotest</code>, sin activar un
 entorno virtual. <code>poetry run testtrace</code> sigue disponible para scripts anteriores.
-El ZIP generado en desarrollo incluye <code>CaptoTest.exe</code> y <code>CaptoTest-CLI.exe</code>.
-La release v1.0.0 conserva sus nombres originales.</p>
+El ZIP incluye <code>CaptoTest.exe</code> y <code>CaptoTest-CLI.exe</code>.</p>
 <h2 id="arquitectura">Arquitectura</h2>
 <p>La interfaz Tkinter y la CLI comparten <code>captotest/storage.py</code> para sesiones y
 configuración. <code>captotest/reports.py</code> genera Word, PDF y HTML; <code>voice.py</code> usa
