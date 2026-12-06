@@ -203,7 +203,14 @@ language: select it in the profile and restart CaptoTest.
 
 ## Configuration
 
-The real profile is stored in `%LOCALAPPDATA%\TestTrace\config.json`;
+For a fresh installation from source, the profile is stored in
+`%LOCALAPPDATA%\CaptoTest\config.json`, evidence in
+`Documents\CaptoTest\Evidencias`, and screenshots in `Documents\CaptoTest\Capturas`.
+Existing folders from the previous version are still used without moving or copying
+files; user-configured paths are also preserved. If both configuration folders
+exist, the app reports the conflict and stops instead of choosing or overwriting
+data without permission. The old v1.0.0 release uses
+`%LOCALAPPDATA%\TestTrace\config.json`.
 `config.example.json` holds the initial values. The settings window has Profile,
 Evidence, Reports, and Voice tabs, with tooltips and a JSON editor that validates
 before saving.
@@ -310,8 +317,8 @@ v1.0.0 retains its original names.
 
 ## Architecture
 
-The Tkinter interface and CLI share `testtrace/storage.py` for sessions and
-settings. `testtrace/reports.py` generates Word, PDF, and HTML; `voice.py` uses
+The Tkinter interface and CLI share `captotest/storage.py` for sessions and
+settings. `captotest/reports.py` generates Word, PDF, and HTML; `voice.py` uses
 Vosk for local recognition. `CaptoTest.spec` packages resources and models.
 See the diagrams and editable sources below.
 

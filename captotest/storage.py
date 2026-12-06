@@ -33,7 +33,17 @@ def resources() -> Path:
 
 
 def user_dir() -> Path:
-    return Path(os.environ.get("LOCALAPPDATA", str(Path.home()))) / "TestTrace"
+    root = Path(os.environ.get("LOCALAPPDATA", str(Path.home())))
+    current = root / "CaptoTest"
+    legacy = root / "TestTrace"
+    if legacy.exists() and not current.exists():
+        return legacy
+    if legacy.exists() and current.exists():
+        raise ValueError(
+            f"Existen dos carpetas de configuración: {current} y {legacy}. "
+            "Cierra las aplicaciones y resuelve el conflicto antes de continuar; no se ha sobrescrito ningún archivo."
+        )
+    return current
 
 
 def documents_dir() -> Path:
@@ -48,11 +58,13 @@ def documents_dir() -> Path:
 
 
 def default_evidence_dir() -> Path:
-    return documents_dir() / "TestTrace" / "Evidencias"
+    legacy = documents_dir() / "TestTrace" / "Evidencias"
+    return legacy if legacy.exists() else documents_dir() / "CaptoTest" / "Evidencias"
 
 
 def default_screenshots_dir() -> Path:
-    return documents_dir() / "TestTrace" / "Capturas"
+    legacy = documents_dir() / "TestTrace" / "Capturas"
+    return legacy if legacy.exists() else documents_dir() / "CaptoTest" / "Capturas"
 
 
 def now() -> str:

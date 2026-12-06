@@ -35,8 +35,8 @@ def main(argv=None):
         return 0
 
     from .storage import Store, config, read_json
-    store = Store()
     try:
+        store = Store()
         if args.command == "start":
             session = store.start(args.type, args.name, config())
             print(f"Ejecución iniciada: {session['name']}")

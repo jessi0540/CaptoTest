@@ -4,8 +4,8 @@ from tempfile import TemporaryDirectory
 
 from PIL import Image, ImageDraw
 
-from testtrace.reports import export
-from testtrace.storage import Store, read_json, resources
+from captotest.reports import export
+from captotest.storage import Store, read_json, resources
 
 output = Path(__file__).resolve().parent / "CaptoTest-reports"
 output.mkdir(parents=True, exist_ok=True)

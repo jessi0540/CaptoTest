@@ -1,3 +1,3 @@
-from testtrace.cli import main
+from captotest.cli import main
 
 raise SystemExit(main())

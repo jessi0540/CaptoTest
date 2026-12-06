@@ -9,14 +9,14 @@ from zipfile import ZipFile
 import pytest
 from PIL import Image
 
-from testtrace.reports import export
-from testtrace.config_translation import decode_config, encode_config, switch_language
-from testtrace.gui import App
-from testtrace.storage import (
+from captotest.reports import export
+from captotest.config_translation import decode_config, encode_config, switch_language
+from captotest.gui import App
+from captotest.storage import (
     Store, config, default_evidence_dir, read_json, resources, save_config, validate_config,
 )
-from testtrace import voice
-from testtrace.voice import action_for
+from captotest import voice
+from captotest.voice import action_for
 
 
 @pytest.fixture(autouse=True)
@@ -68,7 +68,7 @@ def test_evidence_folder_names_are_readable_and_unique(tmp_path, profile):
 
 def test_same_second_collision_uses_suffix_and_preserves_sessions(tmp_path, profile, monkeypatch):
     from datetime import datetime
-    import testtrace.storage as storage
+    import captotest.storage as storage
 
     class FixedClock(datetime):
         @classmethod
@@ -107,12 +107,68 @@ def test_report_filename_handles_windows_reserved_names(tmp_path, profile, name,
 
 
 def test_default_evidence_folder_uses_documents_location(monkeypatch, tmp_path):
-    monkeypatch.setattr("testtrace.storage.documents_dir", lambda: tmp_path / "Documents")
-    assert default_evidence_dir() == tmp_path / "Documents" / "TestTrace" / "Evidencias"
+    monkeypatch.setattr("captotest.storage.documents_dir", lambda: tmp_path / "Documents")
+    assert default_evidence_dir() == tmp_path / "Documents" / "CaptoTest" / "Evidencias"
+
+
+def test_legacy_locations_remain_available_without_copying(monkeypatch, tmp_path):
+    from captotest.storage import default_screenshots_dir, user_dir
+
+    documents = tmp_path / "Documents"
+    monkeypatch.setattr("captotest.storage.documents_dir", lambda: documents)
+    legacy_state = tmp_path / "localappdata" / "TestTrace"
+    legacy_state.mkdir(parents=True)
+    (legacy_state / "state.json").write_text('{"active": null, "sessions": {}}', encoding="utf-8")
+    evidence = documents / "TestTrace" / "Evidencias"
+    screenshots = documents / "TestTrace" / "Capturas"
+    evidence.mkdir(parents=True)
+    screenshots.mkdir(parents=True)
+    assert user_dir() == legacy_state
+    assert user_dir() == legacy_state
+    assert default_evidence_dir() == evidence
+    assert default_screenshots_dir() == screenshots
+    assert not (legacy_state.parent / "CaptoTest").exists()
+
+
+def test_conflicting_state_locations_are_not_silently_overwritten(tmp_path):
+    from captotest.storage import user_dir
+
+    root = tmp_path / "localappdata"
+    (root / "TestTrace").mkdir(parents=True)
+    (root / "CaptoTest").mkdir()
+    with pytest.raises(ValueError, match="dos carpetas de configuración"):
+        user_dir()
+
+
+def test_existing_session_and_settings_remain_accessible(tmp_path, profile):
+    root = tmp_path / "localappdata"
+    legacy = root / "TestTrace"
+    store = Store(legacy)
+    session = store.start("case", "Caso anterior", profile)
+    store.capture("Evidencia anterior", grabber=image)
+    folder, _ = store.finish("Pasado")
+    (legacy / "config.json").write_text(json.dumps(profile), encoding="utf-8")
+
+    assert config()["evidence_dir"] == profile["evidence_dir"]
+    reopened_folder, reopened = Store().get(session["id"])
+    assert reopened_folder == folder
+    assert reopened["captures"][0]["description"] == "Evidencia anterior"
+    assert (reopened_folder / reopened["captures"][0]["file"]).is_file()
+    assert not (root / "CaptoTest").exists()
+
+
+def test_cli_reports_conflicting_state_locations(tmp_path, capsys):
+    from captotest.cli import main
+
+    root = tmp_path / "localappdata"
+    (root / "TestTrace").mkdir(parents=True)
+    (root / "CaptoTest").mkdir()
+    assert main(["status"]) == 1
+    assert "dos carpetas de configuración" in capsys.readouterr().err
 
 
 def test_legacy_config_is_migrated_and_backed_up(tmp_path, monkeypatch, profile):
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
     legacy = {key: value for key, value in profile.items()
               if key not in ("folder_pattern", "language", "voice_aliases_version")}
     legacy["aliases"] = {key: profile["aliases"][key] for key in ("start", "capture", "finding", "finish")}
@@ -130,7 +186,7 @@ def test_legacy_config_is_migrated_and_backed_up(tmp_path, monkeypatch, profile)
 
 
 def test_migration_updates_old_default_but_keeps_custom_pattern(tmp_path, monkeypatch, profile):
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
     path = tmp_path / "config.json"
     profile["folder_pattern"] = "{date}_{name}_{number}"
     path.write_text(json.dumps(profile), encoding="utf-8")
@@ -141,7 +197,7 @@ def test_migration_updates_old_default_but_keeps_custom_pattern(tmp_path, monkey
 
 
 def test_header_brand_migration_preserves_custom_text(tmp_path, monkeypatch, profile):
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
     path = tmp_path / "config.json"
     profile["report_header"] = "TestTrace | {title} | {name}"
     path.write_text(json.dumps(profile), encoding="utf-8")
@@ -153,7 +209,7 @@ def test_header_brand_migration_preserves_custom_text(tmp_path, monkeypatch, pro
 
 
 def test_alias_migration_keeps_custom_phrases_and_adds_editor_commands(tmp_path, monkeypatch, profile):
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
     profile["voice_aliases_version"] = 2
     profile["aliases"]["capture"] = ["perico"]
     profile["aliases"] = {key: phrases for key, phrases in profile["aliases"].items()
@@ -165,7 +221,7 @@ def test_alias_migration_keeps_custom_phrases_and_adds_editor_commands(tmp_path,
 
 
 def test_localized_config_roundtrip_preserves_custom_phrases(tmp_path, monkeypatch, profile):
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
     profile["aliases"]["capture"] = ["mi captura"]
     profile["project"] = "Proyecto propio"
     spanish_defaults = read_json(resources() / "config.example.json")["aliases"]
@@ -195,7 +251,7 @@ def test_localized_config_rejects_duplicate_translated_keys(profile):
 
 
 def test_old_executable_mixed_config_recovers_without_losing_aliases(tmp_path, monkeypatch, profile):
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
     profile["aliases"]["edit_circle"] = ["mi círculo"]
     localized = encode_config(profile)
     legacy = {key: value for key, value in profile.items()
@@ -240,7 +296,7 @@ def test_pause_blocks_captures_until_resumed(tmp_path, profile):
 
 
 def test_invalid_config_restores_last_good_copy(tmp_path, monkeypatch, profile):
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
     save_config(profile)
     (tmp_path / "config.json").write_text("{invalid", encoding="utf-8")
     with pytest.warns(RuntimeWarning, match="Se restauró"):
@@ -277,7 +333,7 @@ def test_html_report_is_self_contained(tmp_path, profile):
 def test_english_reports_translate_labels_and_preserve_user_text(tmp_path, profile, monkeypatch):
     from docx import Document
 
-    monkeypatch.setattr("testtrace.reports.config", lambda: {"language": "en"})
+    monkeypatch.setattr("captotest.reports.config", lambda: {"language": "en"})
     store = Store(tmp_path / "state")
     store.start("case", "Caso @@EVIDENCE_LABEL@@", profile)
     store.capture("Descripción propia", grabber=image)
@@ -321,7 +377,7 @@ def test_footer_png_is_embedded_in_all_report_formats(tmp_path, profile, monkeyp
 
     logo = tmp_path / "logo.png"
     Image.new("RGBA", (100, 25), (30, 50, 90, 180)).save(logo)
-    monkeypatch.setattr("testtrace.reports.config", lambda: {
+    monkeypatch.setattr("captotest.reports.config", lambda: {
         "report_footer": "Pie personalizado", "report_footer_image": str(logo),
     })
     store = Store(tmp_path / "state")
@@ -343,7 +399,7 @@ def test_footer_png_is_embedded_in_all_report_formats(tmp_path, profile, monkeyp
 def test_footer_rejects_non_png_before_creating_reports(tmp_path, profile, monkeypatch):
     logo = tmp_path / "logo.jpg"
     Image.new("RGB", (4, 4)).save(logo)
-    monkeypatch.setattr("testtrace.reports.config", lambda: {"report_footer_image": str(logo)})
+    monkeypatch.setattr("captotest.reports.config", lambda: {"report_footer_image": str(logo)})
     store = Store(tmp_path / "state")
     store.start("document", "Guía", profile)
     folder, session = store.finish("No aplica")
@@ -353,7 +409,7 @@ def test_footer_rejects_non_png_before_creating_reports(tmp_path, profile, monke
 
 
 def test_compare_captures_highlights_exact_changes_without_modifying_originals(tmp_path):
-    from testtrace.image_comparison import compare_images
+    from captotest.image_comparison import compare_images
 
     before = tmp_path / "before.png"
     after = tmp_path / "after.png"
@@ -372,7 +428,7 @@ def test_compare_captures_highlights_exact_changes_without_modifying_originals(t
 
 
 def test_compare_captures_requires_matching_dimensions(tmp_path):
-    from testtrace.image_comparison import compare_images
+    from captotest.image_comparison import compare_images
 
     first, second = tmp_path / "first.png", tmp_path / "second.png"
     Image.new("RGB", (4, 3)).save(first)
@@ -383,7 +439,7 @@ def test_compare_captures_requires_matching_dimensions(tmp_path):
 
 @pytest.mark.parametrize("tool", ["circle", "rectangle", "arrow", "text", "blur"])
 def test_image_editor_does_not_change_original(tool):
-    from testtrace.image_editor import apply_edit
+    from captotest.image_editor import apply_edit
 
     original = Image.new("RGB", (100, 100), "white")
     original.putpixel((50, 50), (0, 0, 0))
@@ -393,7 +449,7 @@ def test_image_editor_does_not_change_original(tool):
 
 
 def test_image_editor_crop_and_horizontal_arrow():
-    from testtrace.image_editor import apply_edit
+    from captotest.image_editor import apply_edit
 
     original = Image.new("RGB", (100, 80), "white")
     assert apply_edit(original, "crop", (60, 50), (10, 20)).size == (50, 30)
@@ -421,8 +477,8 @@ def test_session_edited_capture_keeps_original(tmp_path, profile):
 
 def test_capture_draws_cursor_and_last_click_in_monitor_coordinates(tmp_path, monkeypatch):
     import mss
-    import testtrace.storage as storage
-    import testtrace.windows_capture as windows_capture
+    import captotest.storage as storage
+    import captotest.windows_capture as windows_capture
 
     class Shot:
         size = (100, 100)
@@ -465,7 +521,7 @@ def test_cli_reports_click_tracking_is_gui_only(tmp_path, profile):
 
 def test_manual_editor_can_edit_and_save(tmp_path, monkeypatch):
     import tkinter as tk
-    from testtrace.image_editor import ImageEditor
+    from captotest.image_editor import ImageEditor
 
     try:
         root = tk.Tk()
@@ -553,7 +609,7 @@ def test_description_dialog_can_disable_prompts(tmp_path, monkeypatch, button_te
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
     try:
         app = App(root)
@@ -582,8 +638,8 @@ def test_description_dialog_can_disable_prompts(tmp_path, monkeypatch, button_te
 
 
 def test_cli_hides_ids_and_reopens_a_manifest(tmp_path, monkeypatch, capsys):
-    from testtrace.cli import main
-    import testtrace.storage as storage
+    from captotest.cli import main
+    import captotest.storage as storage
 
     monkeypatch.setattr(storage, "user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(storage, "capture_screen", image)
@@ -611,7 +667,7 @@ def test_standalone_capture_panel_uses_configured_folder(tmp_path, monkeypatch):
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
     captures = tmp_path / "captures"
     captures.mkdir()
@@ -677,7 +733,7 @@ def test_document_copy_failure_reports_partial_folder_and_preserves_original(tmp
     def fail_copy(*args):
         raise OSError("disco lleno")
 
-    monkeypatch.setattr("testtrace.storage.shutil.copyfile", fail_copy)
+    monkeypatch.setattr("captotest.storage.shutil.copyfile", fail_copy)
     with pytest.raises(OSError, match="carpeta parcial.*disco lleno"):
         store.create_from_images("document", "Prueba", profile, [source])
     assert source.read_bytes() == original
@@ -693,7 +749,7 @@ def test_print_screen_choices_and_capture_after_start(tmp_path, monkeypatch):
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
     calls = []
     try:
@@ -740,10 +796,10 @@ def test_panel_creates_html_document_from_selected_images(tmp_path, monkeypatch)
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
     opened = []
-    monkeypatch.setattr("testtrace.gui.os.startfile", lambda path: opened.append(path))
+    monkeypatch.setattr("captotest.gui.os.startfile", lambda path: opened.append(path))
     captures = tmp_path / "captures"
     captures.mkdir()
     image(captures / "primera.png", 1)
@@ -792,7 +848,7 @@ def test_panel_refreshes_and_edits_a_copy(tmp_path, monkeypatch):
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
     captures = tmp_path / "captures"
     captures.mkdir()
@@ -800,7 +856,7 @@ def test_panel_refreshes_and_edits_a_copy(tmp_path, monkeypatch):
     image(source, 1)
     original = source.read_bytes()
     target = captures / "editada.png"
-    monkeypatch.setattr("testtrace.gui.filedialog.asksaveasfilename", lambda **kwargs: str(target))
+    monkeypatch.setattr("captotest.gui.filedialog.asksaveasfilename", lambda **kwargs: str(target))
     settings = config()
     settings["screenshots_dir"] = str(captures)
     save_config(settings)
@@ -832,8 +888,8 @@ def test_panel_refreshes_and_edits_a_copy(tmp_path, monkeypatch):
 
 def test_open_evidence_starts_in_configured_folder(tmp_path, monkeypatch):
     calls = []
-    monkeypatch.setattr("testtrace.gui.config", lambda: {"evidence_dir": str(tmp_path)})
-    monkeypatch.setattr("testtrace.gui.filedialog.askopenfilename", lambda **kwargs: calls.append(kwargs) or "")
+    monkeypatch.setattr("captotest.gui.config", lambda: {"evidence_dir": str(tmp_path)})
+    monkeypatch.setattr("captotest.gui.filedialog.askopenfilename", lambda **kwargs: calls.append(kwargs) or "")
     App.open_session(object())
     assert calls[0]["initialdir"] == str(tmp_path)
 
@@ -846,7 +902,7 @@ def test_menu_buttons_have_postable_menus(tmp_path, monkeypatch):
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
     try:
         App(root)
@@ -870,9 +926,9 @@ def test_defect_form_saves_separate_criticality_and_colored_reports(tmp_path, mo
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
-    monkeypatch.setattr("testtrace.gui.messagebox.showinfo", lambda *args, **kwargs: None)
+    monkeypatch.setattr("captotest.gui.messagebox.showinfo", lambda *args, **kwargs: None)
     settings = config()
     settings["evidence_dir"] = str(tmp_path / "evidence")
     try:
@@ -920,10 +976,10 @@ def test_first_capture_remembers_monitor_only_after_success(tmp_path, monkeypatc
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
-    monkeypatch.setattr("testtrace.gui.simpledialog.askinteger", lambda *args, **kwargs: 2)
-    monkeypatch.setattr("testtrace.gui.messagebox.showinfo", lambda *args, **kwargs: None)
+    monkeypatch.setattr("captotest.gui.simpledialog.askinteger", lambda *args, **kwargs: 2)
+    monkeypatch.setattr("captotest.gui.messagebox.showinfo", lambda *args, **kwargs: None)
     settings = config()
     settings["evidence_dir"] = str(tmp_path / "evidence")
     save_config(settings)
@@ -955,7 +1011,7 @@ def test_review_reserves_space_for_all_buttons(tmp_path, monkeypatch):
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
     settings = config()
     settings["evidence_dir"] = str(tmp_path / "evidence")
@@ -986,7 +1042,7 @@ def test_capture_confirmation_is_visual_and_requests_audio(tmp_path, monkeypatch
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
     calls = []
 
@@ -1003,7 +1059,7 @@ def test_capture_confirmation_is_visual_and_requests_audio(tmp_path, monkeypatch
         calls.append(command)
         return Process()
 
-    monkeypatch.setattr("testtrace.gui.subprocess.Popen", speak)
+    monkeypatch.setattr("captotest.gui.subprocess.Popen", speak)
     try:
         app = App(root)
         app._capture_saved()
@@ -1074,7 +1130,7 @@ def test_main_screen_opens_and_saves_voice_aliases(tmp_path, monkeypatch):
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
     try:
         App(root)
@@ -1125,7 +1181,7 @@ def test_main_screen_opens_and_saves_voice_aliases(tmp_path, monkeypatch):
 
 @pytest.mark.parametrize("language", ["es", "en"])
 def test_first_launch_persists_language_and_does_not_prompt_again(monkeypatch, language):
-    import testtrace.gui as gui
+    import captotest.gui as gui
 
     calls = []
 
@@ -1155,7 +1211,7 @@ def test_first_launch_persists_language_and_does_not_prompt_again(monkeypatch, l
 def test_initial_language_dialog_is_visible_and_selectable(label, language):
     import tkinter as tk
     from tkinter import ttk
-    from testtrace.gui import choose_initial_language
+    from captotest.gui import choose_initial_language
 
     try:
         root = tk.Tk()
@@ -1180,7 +1236,7 @@ def test_initial_language_dialog_is_visible_and_selectable(label, language):
 
 
 def test_cancel_first_language_selection_does_not_create_config(monkeypatch):
-    import testtrace.gui as gui
+    import captotest.gui as gui
 
     class Root:
         def withdraw(self):
@@ -1197,7 +1253,7 @@ def test_cancel_first_language_selection_does_not_create_config(monkeypatch):
 
 
 def test_first_launch_preserves_existing_backup(monkeypatch, tmp_path):
-    import testtrace.gui as gui
+    import captotest.gui as gui
 
     backup = gui.user_dir() / "config.last-good.json"
     backup.parent.mkdir(parents=True)
@@ -1235,9 +1291,9 @@ def test_language_selector_keeps_aliases_for_each_language(tmp_path, monkeypatch
     except tk.TclError as exc:
         pytest.skip(f"Interfaz gráfica no disponible: {exc}")
     root.withdraw()
-    monkeypatch.setattr("testtrace.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
-    monkeypatch.setattr("testtrace.gui.messagebox.showinfo", lambda *args, **kwargs: None)
+    monkeypatch.setattr("captotest.gui.messagebox.showinfo", lambda *args, **kwargs: None)
     try:
         initial = config()
         initial["aliases"]["capture"] = ["mi captura"]
@@ -1279,8 +1335,8 @@ def test_gui_passes_selected_language_to_voice(monkeypatch, profile):
         mic_status = Variable()
 
     profile["language"] = "en"
-    monkeypatch.setattr("testtrace.gui.config", lambda: profile)
-    monkeypatch.setattr("testtrace.gui.Voice", FakeVoice)
+    monkeypatch.setattr("captotest.gui.config", lambda: profile)
+    monkeypatch.setattr("captotest.gui.Voice", FakeVoice)
     app = FakeApp()
     App.toggle_voice(app)
     assert app.voice.language == "en"
@@ -1347,7 +1403,7 @@ def test_voice_description_does_not_dispatch_commands(monkeypatch, profile):
         start_dialog = None
         pending_description_close = None
 
-    monkeypatch.setattr("testtrace.gui.config", lambda: profile)
+    monkeypatch.setattr("captotest.gui.config", lambda: profile)
 
     app = FakeApp()
     App.on_voice(app, "el botón finalizar no responde")
@@ -1373,7 +1429,7 @@ def test_spoken_capture_confirmation_is_not_dictated(monkeypatch, profile):
         capture_audio_count = 1
         capture_audio_until = 0
 
-    monkeypatch.setattr("testtrace.gui.config", lambda: profile)
+    monkeypatch.setattr("captotest.gui.config", lambda: profile)
     app = FakeApp()
     App.on_voice(app, "captura guardada")
     assert app.pending_capture.get() == ""
@@ -1409,7 +1465,7 @@ def test_voice_can_start_run_by_dictating_name(monkeypatch, profile):
         def _save_start_dialog(self):
             self.saved = True
 
-    monkeypatch.setattr("testtrace.gui.config", lambda: profile)
+    monkeypatch.setattr("captotest.gui.config", lambda: profile)
     app = FakeApp()
     App.on_voice(app, "defecto")
     App.on_voice(app, "CPA Jess Esquivel")
@@ -1437,7 +1493,7 @@ def test_start_voice_command_opens_new_run_form(monkeypatch, profile):
         def start(self):
             self.started = True
 
-    monkeypatch.setattr("testtrace.gui.config", lambda: profile)
+    monkeypatch.setattr("captotest.gui.config", lambda: profile)
     app = FakeApp()
     App.on_voice(app, "iniciar ejecución")
     assert app.started is True
@@ -1468,7 +1524,7 @@ def test_voice_commands_close_description_and_finish(monkeypatch, profile, phras
             self.closed_with = save
             self.pending_capture = None
 
-    monkeypatch.setattr("testtrace.gui.config", lambda: profile)
+    monkeypatch.setattr("captotest.gui.config", lambda: profile)
     app = FakeApp()
     app.pending_description_close = app.close_description
     App.on_voice(app, phrase)
@@ -1528,7 +1584,7 @@ def test_manuals_are_not_mixed():
 
 
 def test_html_report_supports_dark_theme(tmp_path, profile, monkeypatch):
-    monkeypatch.setattr("testtrace.reports.config", lambda: {"report_theme": "dark"})
+    monkeypatch.setattr("captotest.reports.config", lambda: {"report_theme": "dark"})
     store = Store(tmp_path / "state")
     store.start("case", "Caso oscuro", profile)
     store.capture("Evidencia", grabber=image)
