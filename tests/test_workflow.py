@@ -157,6 +157,70 @@ def test_existing_session_and_settings_remain_accessible(tmp_path, profile):
     assert not (root / "CaptoTest").exists()
 
 
+def test_moved_legacy_folders_preserve_session_and_config_paths(tmp_path, monkeypatch, profile):
+    from captotest.cli import main
+    from captotest.storage import default_screenshots_dir
+
+    documents = tmp_path / "Documents"
+    monkeypatch.setattr("captotest.storage.documents_dir", lambda: documents)
+    local = tmp_path / "localappdata"
+    legacy_state = local / "TestTrace"
+    legacy_documents = documents / "TestTrace"
+    legacy_documents.mkdir(parents=True)
+    profile["evidence_dir"] = str(legacy_documents / "Evidencias")
+    profile["screenshots_dir"] = str(legacy_documents / "Capturas")
+    store = Store(legacy_state)
+    session = store.start("case", "Caso anterior", profile)
+    store.capture("Evidencia", grabber=image)
+    folder, _ = store.finish("Pasado")
+    (legacy_state / "config.json").write_text(json.dumps(profile), encoding="utf-8")
+    old_manifest = folder / "session.json"
+
+    legacy_documents.rename(documents / "CaptoTest")
+    legacy_state.rename(local / "CaptoTest")
+
+    settings = config()
+    assert settings["evidence_dir"] == str(documents / "CaptoTest" / "Evidencias")
+    assert settings["screenshots_dir"] == str(documents / "CaptoTest" / "Capturas")
+    assert config() == settings
+    assert default_screenshots_dir() == documents / "CaptoTest" / "Capturas"
+    reopened_folder, reopened = Store().get(session["id"])
+    assert reopened_folder == documents / "CaptoTest" / "Evidencias" / folder.name
+    assert (reopened_folder / reopened["captures"][0]["file"]).is_file()
+    assert main(["report", "--session", str(old_manifest), "--format", "html"]) == 0
+    assert (reopened_folder / "Caso anterior.html").is_file()
+
+
+def test_legacy_path_is_not_redirected_when_old_folder_exists(tmp_path, monkeypatch):
+    from captotest.storage import resolve_legacy_path
+
+    documents = tmp_path / "Documents"
+    monkeypatch.setattr("captotest.storage.documents_dir", lambda: documents)
+    legacy = documents / "TestTrace"
+    legacy.mkdir(parents=True)
+    (documents / "CaptoTest").mkdir()
+    path = legacy / "Evidencias" / "caso"
+    assert resolve_legacy_path(path) == path
+    assert resolve_legacy_path(tmp_path / "otra-carpeta") == tmp_path / "otra-carpeta"
+
+
+def test_moved_local_state_preserves_sessions_stored_inside_it(tmp_path, profile):
+    local = tmp_path / "localappdata"
+    legacy = local / "TestTrace"
+    profile["evidence_dir"] = str(legacy / "evidencias")
+    profile["report_footer_image"] = str(legacy / "logo.png")
+    store = Store(legacy)
+    session = store.start("case", "Caso local", profile)
+    folder, _ = store.finish("Pasado")
+    (legacy / "config.json").write_text(json.dumps(profile), encoding="utf-8")
+    legacy.rename(local / "CaptoTest")
+
+    settings = config()
+    assert settings["evidence_dir"] == str(local / "CaptoTest" / "evidencias")
+    assert settings["report_footer_image"] == str(local / "CaptoTest" / "logo.png")
+    assert Store().get(session["id"])[0] == local / "CaptoTest" / "evidencias" / folder.name
+
+
 def test_cli_reports_conflicting_state_locations(tmp_path, capsys):
     from captotest.cli import main
 

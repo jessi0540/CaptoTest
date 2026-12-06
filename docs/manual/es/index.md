@@ -203,6 +203,9 @@ archivos; las rutas configuradas por la persona también se conservan. Si existe
 ambas carpetas de configuración, la aplicación avisa y se detiene para evitar
 escoger o sobrescribir datos sin autorización. La release v1.0.0 anterior usa
 `%LOCALAPPDATA%\TestTrace\config.json`.
+Si las carpetas anteriores ya se han renombrado a `CaptoTest`, la aplicación
+reconoce las rutas antiguas de sesiones y de las opciones de carpetas e imagen
+del pie, sin modificar las notas ni otras rutas personalizadas.
 El archivo `config.example.json` contiene los valores iniciales. La ventana de
 configuración tiene las pestañas Perfil, Evidencias, Reportes y Voz, con ayudas
 emergentes y un editor JSON que valida antes de guardar.

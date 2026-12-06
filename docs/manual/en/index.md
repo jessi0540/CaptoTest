@@ -211,6 +211,9 @@ files; user-configured paths are also preserved. If both configuration folders
 exist, the app reports the conflict and stops instead of choosing or overwriting
 data without permission. The old v1.0.0 release uses
 `%LOCALAPPDATA%\TestTrace\config.json`.
+If the old folders have already been renamed to `CaptoTest`, the app recognizes
+old session paths and folder and footer-image settings without changing notes or
+other custom paths.
 `config.example.json` holds the initial values. The settings window has Profile,
 Evidence, Reports, and Voice tabs, with tooltips and a JSON editor that validates
 before saving.
