@@ -22,8 +22,8 @@ documenta defectos y genera reportes desde Windows.
 1. **Capturas:** toma, guarda, consulta y compara capturas independientes.
 2. **Pruebas:** inicia una ejecución, registra evidencias y hallazgos, y crea
    casos o defectos.
-3. **Documentos:** genera Word, PDF y HTML desde una ejecución o con capturas
-   seleccionadas en el panel.
+3. **Documentos:** crea un Word en blanco desde la pantalla principal o genera
+   Word, PDF y HTML desde una ejecución o con capturas seleccionadas en el panel.
 
 [Ver el reporte de ejemplo interactivo](https://jessi0540.github.io/CaptoTest/assets/demo-report.html) ·
 [Ejemplo Word](examples/CaptoTest-reports/caso-renovacion.docx) ·

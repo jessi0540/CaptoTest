@@ -53,7 +53,9 @@ to the repository, contributions, and support for development.
 
 - **Ejecución de pruebas**. Record test cases, defects, and evidence, and export reports.
 - **Modo captura**. Preview the configured monitor, then save the image as a PNG or discard it.
-- **Crear documento**. Open the panel to select captures and create a report.
+- **Create document**. Choose where to save a blank Word document, without
+  starting a run or adding screenshots or test data. Open it afterwards with a
+  Word-compatible application.
 
 **Print Screen** captures into the active run. Without an active run, choose
 whether to start one and capture or take a standalone capture. Resume a paused
@@ -84,10 +86,11 @@ create a capture, preview it, and open the image or its folder without creating
 a document. By default, captures are saved in `Documents\CaptoTest\Capturas`;
 change the folder in **Configuración → Evidencias** (Settings → Evidence).
 The panel shows PNG files in that folder; images saved elsewhere will not appear.
-Select one or more images and click **Crear documento** to create a test case,
+Select one or more images and click **Create document** to create a test case,
 defect, or general document in Word, PDF, HTML, or all formats. The original
-captures and any active run remain unchanged. After export, open a report or its
-folder using the offered buttons. **Actualizar** (refresh) reloads the folder,
+captures and any active run remain unchanged. This differs from **Create
+document** on the main screen, which creates a blank Word file. After export,
+open a report or its folder using the offered buttons. **Refresh** reloads the folder,
 shows the image count, and keeps images selected if they are still there.
 To compare two images of the same size, select them with Ctrl and click
 **Comparar dos capturas** (compare two captures). The result highlights

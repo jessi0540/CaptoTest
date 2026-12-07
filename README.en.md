@@ -22,8 +22,8 @@ and generate reports on Windows.
 1. **Screenshots:** take, save, browse, and compare standalone captures.
 2. **Testing:** start a run, record evidence and findings, and create cases or
    defects.
-3. **Documents:** generate Word, PDF, and HTML from a run or from screenshots
-   selected in the panel.
+3. **Documents:** create a blank Word file from the main screen, or generate
+   Word, PDF, and HTML from a run or screenshots selected in the panel.
 
 [View the interactive sample report](https://jessi0540.github.io/CaptoTest/assets/demo-report.html) ·
 [Sample Word](examples/CaptoTest-reports/caso-renovacion.docx) ·
