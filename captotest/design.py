@@ -94,6 +94,13 @@ def apply_theme(root, preference="light"):
     style.configure("Mic.TLabel", background=p["soft"], foreground=p["ink"], padding=10,
                     font=("Segoe UI Semibold", 10))
     style.configure("Footer.TLabel", background=p["bg"], foreground=p["muted"], font=("Segoe UI", 9))
+    style.configure("PanelTitle.TLabel", background=p["bg"], foreground=p["ink"],
+                    font=("Segoe UI Semibold", 18))
+    style.configure("PanelHeading.TLabel", background=p["bg"], foreground=p["ink"],
+                    font=("Segoe UI Semibold", 11))
+    style.configure("PanelHint.TLabel", background=p["bg"], foreground=p["muted"], font=("Segoe UI", 9))
+    style.configure("PanelPreview.TLabel", background=p["card"], foreground=p["muted"], anchor="center",
+                    padding=12)
     for name, base, hover in (("Primary", p["brand"], p["brand_dark"]), ("Success", p["green"], p["green_dark"]),
                               ("Warn", p["amber"], p["amber_dark"]), ("Dark", p["navy"], p["navy_light"])):
         style.configure(f"{name}.TButton", background=base, foreground="#ffffff", borderwidth=0,

@@ -51,7 +51,9 @@ enlaces al repositorio, contribuciones y apoyo al desarrollo.
 
 - **Ejecución de pruebas**. Registra casos, defectos y evidencias, y exporta reportes.
 - **Modo captura**. Usa el monitor configurado, revisa la imagen y guárdala como PNG o descártala.
-- **Crear documento**. Abre el panel para seleccionar capturas y crear un reporte.
+- **Crear documento**. Elige dónde guardar un Word en blanco, sin iniciar una
+  ejecución ni añadir capturas o datos de pruebas. Después puedes abrirlo con
+  una aplicación compatible con Word.
 
 La tecla **Impr Pant** captura en la ejecución activa. Si no hay una, permite
 iniciar una ejecución y capturar, o hacer una captura independiente. Si la
@@ -83,8 +85,9 @@ la carpeta en **Configuración → Evidencias**. El panel muestra los PNG de esa
 carpeta; si eliges guardar una imagen en otra ubicación, no aparecerá allí.
 Selecciona una o varias imágenes y pulsa **Crear documento** para generar un
 caso de prueba, un defecto o un documento general en Word, PDF, HTML o todos
-esos formatos. Al terminar puedes abrir el reporte o su carpeta. Las capturas
-originales y cualquier ejecución activa se conservan. **Actualizar** vuelve a
+esos formatos. Esta opción es distinta de **Crear documento** en la ventana
+principal, que crea un Word en blanco. Al terminar puedes abrir el reporte o
+su carpeta. Las capturas originales y cualquier ejecución activa se conservan. **Actualizar** vuelve a
 leer la carpeta, muestra el número de imágenes y mantiene la selección existente.
 Para comparar dos imágenes de igual tamaño, selecciónalas con Ctrl y pulsa
 **Comparar dos capturas**. El resultado resalta en rojo los píxeles distintos

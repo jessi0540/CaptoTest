@@ -12,6 +12,7 @@ from PIL import Image
 from captotest.reports import export
 from captotest.config_translation import decode_config, encode_config, switch_language
 from captotest.gui import App
+from captotest.i18n import text
 from captotest.storage import (
     Store, config, default_evidence_dir, read_json, resources, save_config, validate_config,
 )
@@ -751,14 +752,155 @@ def test_standalone_capture_panel_uses_configured_folder(tmp_path, monkeypatch):
         listing.selection_set(0)
         listing.event_generate("<<ListboxSelect>>")
         root.update()
-        preview = next(w for w in content.winfo_children() if isinstance(w, ttk.Label))
+        preview_frame = next(w for w in content.winfo_children() if isinstance(w, ttk.Frame))
+        preview = next(w for w in preview_frame.winfo_children() if isinstance(w, ttk.Label))
         assert preview.cget("image")
+        for geometry in ("720x500", "1000x700"):
+            panel.geometry(geometry)
+            root.update()
+            assert preview.image.width() <= preview_frame.winfo_width()
+            assert preview.image.height() <= preview_frame.winfo_height()
         image(captures / "segunda.png", 1)
         actions = [w for w in panel.winfo_children() if isinstance(w, ttk.Frame)][-1]
         next(w for w in actions.winfo_children()
              if isinstance(w, ttk.Button) and w.cget("text") == "Actualizar").invoke()
         assert listing.get(listing.curselection()[0]) == "primera.png"
         assert set(listing.get(0, "end")) == {"primera.png", "segunda.png"}
+    finally:
+        root.destroy()
+
+
+def test_english_run_review_saves_result_and_report(tmp_path, monkeypatch):
+    import tkinter as tk
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    monkeypatch.setattr("captotest.gui.messagebox.showinfo", lambda *args, **kwargs: None)
+    settings = config()
+    settings["evidence_dir"] = str(tmp_path / "evidence")
+    save_config(switch_language(settings, "en", settings["aliases"]))
+    try:
+        app = App(root)
+        run = app.store.start("case", "Example run", config())
+        app.finish()
+        review = next(w for w in root.winfo_children()
+                      if isinstance(w, tk.Toplevel) and w.title() == "Review run")
+        result = next(w for w in review.winfo_children() if isinstance(w, ttk.Combobox))
+        assert "Passed" in result.cget("values")
+        result.set("Passed")
+        buttons = next(w for w in review.winfo_children() if isinstance(w, ttk.Frame)
+                       and any(isinstance(c, ttk.Button) for c in w.winfo_children()))
+        next(w for w in buttons.winfo_children()
+             if isinstance(w, ttk.Button) and w.cget("text") == "HTML report only").invoke()
+        folder, saved = app.store.get(run["id"])
+        assert saved["result"] == "Passed"
+        report = (folder / "Example run.html").read_text(encoding="utf-8")
+        assert "Passed" in report and "Run details" in report
+        assert app.store.active() is None
+    finally:
+        root.destroy()
+
+
+@pytest.mark.parametrize(("language", "button_text", "dialog_title"), [
+    ("es", "Crear documento", "Documento creado"),
+    ("en", "Create document", "Document created"),
+])
+def test_main_action_creates_blank_word_without_touching_run(tmp_path, monkeypatch, language, button_text,
+                                                            dialog_title):
+    import tkinter as tk
+    from tkinter import ttk
+    from docx import Document
+
+    def descendants(widget):
+        for child in widget.winfo_children():
+            yield child
+            yield from descendants(child)
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    target = tmp_path / "blank.docx"
+    dialogs = []
+    monkeypatch.setattr("captotest.gui.filedialog.asksaveasfilename",
+                        lambda **kwargs: dialogs.append(kwargs) or str(target))
+    monkeypatch.setattr(App, "screenshot_panel", lambda self: pytest.fail("Opened the screenshot panel"))
+    settings = config()
+    settings["evidence_dir"] = str(tmp_path / "evidence")
+    save_config(switch_language(settings, language, settings["aliases"]))
+    try:
+        app = App(root)
+        active = app.store.start("case", "Existing run", config())
+        next(widget for widget in descendants(root)
+             if isinstance(widget, ttk.Button) and widget.cget("text") == button_text).invoke()
+        document = Document(target)
+        assert not any(paragraph.text for paragraph in document.paragraphs)
+        assert not document.tables and not document.inline_shapes
+        assert app.store.active()["id"] == active["id"]
+        assert dialogs[0]["defaultextension"] == ".docx"
+        assert any(isinstance(widget, tk.Toplevel) and widget.title() == dialog_title
+                   for widget in root.winfo_children())
+    finally:
+        root.destroy()
+
+
+def test_cancel_blank_document_does_not_create_file(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+    from captotest.i18n import text
+
+    monkeypatch.setattr("captotest.gui.filedialog.asksaveasfilename", lambda **kwargs: "")
+    app = SimpleNamespace(root=None, tr=lambda key, **values: text(key, "en", **values),
+                          show_export_result=lambda *args: pytest.fail("Unexpected result dialog"))
+    App.create_document(app)
+    assert not list(tmp_path.glob("*.docx"))
+
+
+@pytest.mark.parametrize(("language", "title", "hint", "refresh"), [
+    ("es", "Panel de capturas", "Selecciona una captura para verla aquí.", "Actualizar"),
+    ("en", "Screenshot panel", "Select a screenshot to preview it.", "Refresh"),
+])
+def test_capture_panel_is_localized_and_responsive(tmp_path, monkeypatch, language, title, hint, refresh):
+    import tkinter as tk
+    import tkinter.font as tkfont
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    settings = config()
+    settings["screenshots_dir"] = str(tmp_path / "captures")
+    save_config(switch_language(settings, language, settings["aliases"]))
+    try:
+        app = App(root)
+        app.screenshot_panel()
+        window = next(w for w in root.winfo_children() if isinstance(w, tk.Toplevel) and w.title() == title)
+        window.geometry("720x500")
+        root.update()
+        content = next(w for w in window.winfo_children() if isinstance(w, ttk.Frame))
+        preview_frame = next(w for w in content.winfo_children() if isinstance(w, ttk.Frame))
+        preview = next(w for w in preview_frame.winfo_children() if isinstance(w, ttk.Label))
+        assert preview.cget("text") == hint
+        actions = [w for w in window.winfo_children() if isinstance(w, ttk.Frame)][-1]
+        assert any(w.cget("text") == refresh for w in actions.winfo_children() if isinstance(w, ttk.Button))
+        assert all(w.winfo_x() >= 0 and w.winfo_x() + w.winfo_width() <= actions.winfo_width()
+                   for w in actions.winfo_children())
+        style = ttk.Style(root)
+        for button in actions.winfo_children():
+            font = tkfont.Font(root=root, font=style.lookup(button.cget("style"), "font"))
+            assert font.measure(button.cget("text")) + 24 <= button.winfo_width()
     finally:
         root.destroy()
 
@@ -851,7 +993,12 @@ def test_print_screen_choices_and_capture_after_start(tmp_path, monkeypatch):
         root.destroy()
 
 
-def test_panel_creates_html_document_from_selected_images(tmp_path, monkeypatch):
+@pytest.mark.parametrize(("language", "panel_title", "create", "html_only", "result_title", "open_html", "open_dir"), [
+    ("es", "Panel de capturas", "Crear documento", "Solo HTML", "Documento creado", "Abrir HTML", "Abrir carpeta"),
+    ("en", "Screenshot panel", "Create document", "HTML only", "Document created", "Open HTML", "Open folder"),
+])
+def test_panel_creates_html_document_from_selected_images(tmp_path, monkeypatch, language, panel_title, create,
+                                                          html_only, result_title, open_html, open_dir):
     import tkinter as tk
     from tkinter import ttk
 
@@ -863,37 +1010,43 @@ def test_panel_creates_html_document_from_selected_images(tmp_path, monkeypatch)
     monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
     opened = []
+    errors = []
     monkeypatch.setattr("captotest.gui.os.startfile", lambda path: opened.append(path))
+    monkeypatch.setattr("captotest.gui.messagebox.showerror",
+                        lambda title, message, parent: errors.append(message))
     captures = tmp_path / "captures"
     captures.mkdir()
     image(captures / "primera.png", 1)
     settings = config()
     settings["screenshots_dir"] = str(captures)
     settings["evidence_dir"] = str(tmp_path / "evidence")
-    save_config(settings)
+    save_config(switch_language(settings, language, settings["aliases"]))
     try:
         app = App(root)
         active = app.store.start("case", "Activa", settings)
         app.screenshot_panel()
         panel = next(w for w in root.winfo_children()
-                     if isinstance(w, tk.Toplevel) and w.title() == "Panel de capturas")
+                     if isinstance(w, tk.Toplevel) and w.title() == panel_title)
         frames = [w for w in panel.winfo_children() if isinstance(w, ttk.Frame)]
         listing = next(w for w in frames[0].winfo_children() if isinstance(w, tk.Listbox))
         listing.selection_set(0)
         next(w for w in frames[-1].winfo_children()
-             if isinstance(w, ttk.Button) and w.cget("text") == "Crear documento").invoke()
+             if isinstance(w, ttk.Button) and w.cget("text") == create).invoke()
         dialog = next(w for w in panel.winfo_children() if isinstance(w, tk.Toplevel))
         body = dialog.winfo_children()[0]
+        create_button = next(w for w in body.winfo_children()
+                             if isinstance(w, ttk.Button) and w.cget("text") == create)
+        create_button.invoke()
+        assert errors == [text("document_name_required", language)]
         next(w for w in body.winfo_children() if isinstance(w, ttk.Entry)).insert(0, "Mi documento")
         boxes = [w for w in body.winfo_children() if isinstance(w, ttk.Combobox)]
-        boxes[1].set("Solo HTML")
-        next(w for w in body.winfo_children()
-             if isinstance(w, ttk.Button) and w.cget("text") == "Crear documento").invoke()
+        boxes[1].set(html_only)
+        create_button.invoke()
         result = next(w for w in panel.winfo_children()
-                      if isinstance(w, tk.Toplevel) and w.title() == "Documento creado")
+                      if isinstance(w, tk.Toplevel) and w.title() == result_title)
         result_buttons = [w for w in result.winfo_children()[0].winfo_children() if isinstance(w, ttk.Button)]
-        next(w for w in result_buttons if w.cget("text") == "Abrir HTML").invoke()
-        next(w for w in result_buttons if w.cget("text") == "Abrir carpeta").invoke()
+        next(w for w in result_buttons if w.cget("text") == open_html).invoke()
+        next(w for w in result_buttons if w.cget("text") == open_dir).invoke()
         assert opened[0].endswith("Mi documento.html")
         assert Path(opened[1]).is_dir()
         assert app.store.active()["id"] == active["id"]
@@ -951,10 +1104,12 @@ def test_panel_refreshes_and_edits_a_copy(tmp_path, monkeypatch):
 
 
 def test_open_evidence_starts_in_configured_folder(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
     calls = []
     monkeypatch.setattr("captotest.gui.config", lambda: {"evidence_dir": str(tmp_path)})
     monkeypatch.setattr("captotest.gui.filedialog.askopenfilename", lambda **kwargs: calls.append(kwargs) or "")
-    App.open_session(object())
+    App.open_session(SimpleNamespace(tr=text))
     assert calls[0]["initialdir"] == str(tmp_path)
 
 
@@ -1567,6 +1722,49 @@ def test_language_selector_keeps_aliases_for_each_language(tmp_path, monkeypatch
         root.destroy()
 
 
+@pytest.mark.parametrize(("initial_language", "selection", "settings_title", "save_label", "notice"), [
+    ("es", "English", "Configuración", "Guardar",
+     "Language saved. Restart CaptoTest to apply the language."),
+    ("en", "Español", "Settings", "Save",
+     "Idioma guardado. Reinicia CaptoTest para aplicar el idioma."),
+])
+def test_language_selector_shows_restart_notice(tmp_path, monkeypatch, initial_language, selection,
+                                                settings_title, save_label, notice):
+    import tkinter as tk
+    from tkinter import ttk
+
+    def descendants(widget):
+        for child in widget.winfo_children():
+            yield child
+            yield from descendants(child)
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    messages = []
+    monkeypatch.setattr("captotest.gui.messagebox.showinfo",
+                        lambda title, message, **kwargs: messages.append(message))
+    settings = config()
+    save_config(switch_language(settings, initial_language, settings["aliases"]))
+    try:
+        app = App(root)
+        app.settings()
+        window = next(widget for widget in root.winfo_children()
+                      if isinstance(widget, tk.Toplevel) and widget.title() == settings_title)
+        selector = next(widget for widget in descendants(window)
+                        if isinstance(widget, ttk.Combobox) and "Español" in widget.cget("values"))
+        selector.set(selection)
+        next(widget for widget in descendants(window)
+             if isinstance(widget, ttk.Button) and widget.cget("text") == save_label).invoke()
+        assert messages == [notice]
+    finally:
+        root.destroy()
+
+
 def test_gui_passes_selected_language_to_voice(monkeypatch, profile):
     class Variable:
         def set(self, value):
@@ -1582,6 +1780,7 @@ def test_gui_passes_selected_language_to_voice(monkeypatch, profile):
             pass
 
     class FakeApp:
+        tr = staticmethod(text)
         voice = None
         root = None
         mic_status = Variable()
@@ -1650,6 +1849,7 @@ def test_voice_description_does_not_dispatch_commands(monkeypatch, profile):
             self.value = value
 
     class FakeApp:
+        tr = staticmethod(text)
         pending_capture = Variable()
         mic_status = Variable()
         start_dialog = None
@@ -1674,6 +1874,7 @@ def test_spoken_capture_confirmation_is_not_dictated(monkeypatch, profile):
             self.value = value
 
     class FakeApp:
+        tr = staticmethod(text)
         pending_capture = Variable()
         mic_status = Variable()
         start_dialog = None
@@ -1706,6 +1907,7 @@ def test_voice_can_start_run_by_dictating_name(monkeypatch, profile):
             return True
 
     class FakeApp:
+        tr = staticmethod(text)
         def __init__(self):
             self.mic_status = Variable()
             self.start_dialog = Dialog()
@@ -1733,6 +1935,7 @@ def test_start_voice_command_opens_new_run_form(monkeypatch, profile):
             self.value = value
 
     class FakeApp:
+        tr = staticmethod(text)
         def __init__(self):
             self.mic_status = Variable()
             self.start_dialog = None
@@ -1764,6 +1967,7 @@ def test_voice_commands_close_description_and_finish(monkeypatch, profile, phras
             self.value = value
 
     class FakeApp:
+        tr = staticmethod(text)
         start_dialog = None
 
         def __init__(self):
