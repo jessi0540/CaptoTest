@@ -15,6 +15,7 @@ from typing import Any
 from filelock import FileLock
 
 from .config_translation import SPANISH_KEYS, LEGACY_FOOTER, decode_config, encode_config
+from .i18n import LocalizedValueError
 
 VOICE_ACTIONS = (
     "start", "case", "defect", "save_name", "capture", "finding", "pause", "resume",
@@ -39,9 +40,11 @@ def user_dir() -> Path:
     if legacy.exists() and not current.exists():
         return legacy
     if legacy.exists() and current.exists():
-        raise ValueError(
+        raise LocalizedValueError(
             f"Existen dos carpetas de configuración: {current} y {legacy}. "
-            "Cierra las aplicaciones y resuelve el conflicto antes de continuar; no se ha sobrescrito ningún archivo."
+            "Cierra las aplicaciones y resuelve el conflicto antes de continuar; no se ha sobrescrito ningún archivo.",
+            f"Two configuration folders exist: {current} and {legacy}. "
+            "Close the applications and resolve the conflict before continuing; no files were overwritten.",
         )
     return current
 
@@ -235,6 +238,8 @@ def validate_config(value: dict) -> None:
     for key in ("include_cursor", "highlight_clicks"):
         if not isinstance(value.get(key, False), bool):
             raise ValueError(f"{key} debe ser verdadero o falso.")
+    if not isinstance(value.get("voice_tips", True), bool):
+        raise ValueError("voice_tips debe ser verdadero o falso.")
     pattern = value.get("folder_pattern", DEFAULT_FOLDER_PATTERN)
     if not pattern.strip():
         raise ValueError("El formato del nombre de carpeta no puede estar vacío.")
@@ -339,18 +344,18 @@ class Store:
     def _path(self, state: dict, session_id: str | None = None) -> Path:
         session_id = session_id or state["active"]
         if not session_id:
-            raise ValueError("No hay una ejecución activa.")
+            raise LocalizedValueError("No hay una ejecución activa.", "There is no active run.")
         if session_id not in state["sessions"]:
-            raise ValueError(f"No se encontró la ejecución {session_id}.")
+            raise LocalizedValueError(f"No se encontró la ejecución {session_id}.", f"Run not found: {session_id}.")
         return resolve_legacy_path(Path(state["sessions"][session_id]))
 
     def start(self, kind: str, name: str, profile: dict) -> dict:
         if kind not in ("case", "defect", "document") or not name.strip():
-            raise ValueError("Indica el tipo y el nombre de la ejecución.")
+            raise LocalizedValueError("Indica el tipo y el nombre de la ejecución.", "Enter a run type and name.")
         with self.lock:
             state = self._state()
             if state["active"]:
-                raise ValueError("Ya existe una ejecución activa.")
+                raise LocalizedValueError("Ya existe una ejecución activa.", "A run is already active.")
             session_id = str(uuid.uuid4())
             root = Path(profile.get("evidence_dir") or default_evidence_dir()).expanduser()
             folder = _create_session_folder(
@@ -402,7 +407,8 @@ class Store:
             folder = self._path(self._state())
             session = read_json(folder / "session.json")
             if session.get("paused"):
-                raise ValueError("La ejecución está pausada. Di «reanudar» para continuar.")
+                raise LocalizedValueError("La ejecución está pausada. Di «reanudar» para continuar.",
+                                          "The run is paused. Resume it to continue.")
             if event_id:
                 for existing in session["captures"]:
                     if existing.get("event_id") == event_id:
@@ -413,7 +419,8 @@ class Store:
             target.parent.mkdir(exist_ok=True)
             if grabber is None:
                 if session["profile"].get("highlight_clicks", False):
-                    raise ValueError("El resaltado del último clic requiere la interfaz gráfica.")
+                    raise LocalizedValueError("El resaltado del último clic requiere la interfaz gráfica.",
+                                              "Click highlighting requires the graphical interface.")
                 if session["profile"].get("include_cursor", False):
                     capture_screen(target, session["profile"]["monitor"], include_cursor=True)
                 else:
@@ -555,7 +562,7 @@ class Store:
 
     def finish(self, result: str) -> tuple[Path, dict]:
         if not result.strip():
-            raise ValueError("Selecciona un resultado o estado.")
+            raise LocalizedValueError("Selecciona un resultado o estado.", "Select a result or status.")
         with self.lock:
             state = self._state()
             folder = self._path(state)
@@ -577,7 +584,7 @@ def capture_screen(target: Path, monitor: int, *, include_cursor: bool = False,
     try:
         with mss.mss() as screen:
             if monitor < 1 or monitor >= len(screen.monitors):
-                raise ValueError(f"Monitor {monitor} no disponible.")
+                raise LocalizedValueError(f"Monitor {monitor} no disponible.", f"Monitor {monitor} is unavailable.")
             if not include_cursor and click_position is None:
                 screen.shot(mon=monitor, output=str(target))
                 return

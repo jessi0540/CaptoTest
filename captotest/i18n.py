@@ -1,5 +1,15 @@
 """Catálogo de textos de la pantalla principal."""
 
+
+class LocalizedValueError(ValueError):
+    def __init__(self, spanish, english):
+        super().__init__(spanish)
+        self.english = english
+
+    def localized(self, language):
+        return self.english if language == "en" else str(self)
+
+
 TEXTS = {
     "tagline": ("Pruebas, capturas y documentos", "Testing, screenshots and documents"),
     "for_testers": ("Creado por testers para testers.", "Created by testers for testers."),
@@ -38,6 +48,19 @@ TEXTS = {
     "microphone_toggle_menu": ("Activar / detener micrófono", "Start / stop microphone"),
     "microphone_test": ("🧪  Probar micrófono", "🧪  Test microphone"),
     "microphone_test_title": ("Probar micrófono", "Test microphone"),
+    "voice_tips_title": ("Recomendaciones para comandos de voz", "Voice command tips"),
+    "voice_tips_body": (
+        "Usa una diadema o audífonos con micrófono para mejorar el reconocimiento. "
+        "Busca un lugar tranquilo, habla con claridad y mantén el micrófono cerca de la boca. "
+        "Comprueba el dispositivo y los permisos de Windows. Si hay ruido, usa los botones o atajos.",
+        "Use a headset with a microphone to improve recognition. Choose a quiet place, "
+        "speak clearly, and keep the microphone near your mouth. Check the Windows input device "
+        "and permissions. If it is noisy, use the buttons or keyboard shortcuts.",
+    ),
+    "voice_tips_later": ("Recordar más tarde", "Remind me later"),
+    "voice_tips_dismiss": ("No volver a mostrar", "Don't show again"),
+    "voice_tips_setting": ("Mostrar recomendaciones de voz al iniciar",
+                           "Show voice tips at startup"),
     "capture_panel": ("Panel de capturas", "Screenshot panel"),
     "capture_mode": ("Modo captura", "Capture mode"),
     "document": ("Crear documento", "Create document"),

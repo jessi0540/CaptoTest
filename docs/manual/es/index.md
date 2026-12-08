@@ -38,13 +38,11 @@ En el primer inicio puedes elegir español o inglés. En
 **Configuración → Perfil → Idioma / Language** puedes cambiarlo para
 los comandos de voz, el JSON, la ayuda y los reportes. Guarda y
 reinicia la aplicación; los alias personalizados se conservan por idioma.
-La traducción de la interfaz y de la CLI al inglés todavía no está completa.
-En el código actual, **Configuración → Perfil → Tema de la aplicación** ofrece
+**Configuración → Perfil → Tema de la aplicación** ofrece
 **Automático**, **Claro** y **Oscuro**. Automático sigue la apariencia de
-aplicaciones de Windows y la opción se conserva entre sesiones. Esta mejora
-puede no estar disponible en la descarga publicada.
+aplicaciones de Windows y la opción se conserva entre sesiones.
 
-En el código actual, **Ayuda → Acerca de CaptoTest** reúne los créditos y
+**Ayuda → Acerca de CaptoTest** reúne los créditos y
 enlaces al repositorio, contribuciones y apoyo al desarrollo.
 
 ### Elige qué quieres hacer
@@ -168,6 +166,14 @@ Con **Activar / detener micrófono** puedes pararlos o reanudarlos. El audio se
 procesa localmente y no se guarda. Sin micrófono, los botones y la CLI siguen
 disponibles.
 
+Para mejorar el reconocimiento, usa audífonos o una diadema con micrófono,
+habla claramente cerca del micrófono y busca un lugar tranquilo. CaptoTest
+reduce el ruido de baja frecuencia, pero no elimina voces ni todo el ruido
+ambiental. El aviso inicial ofrece **Recordar más tarde** o **No volver a
+mostrar**. Puedes volver a activarlo en **Configuración → Voz → Mostrar
+recomendaciones de voz al iniciar**. Los botones y atajos siguen disponibles
+cuando el reconocimiento no es fiable.
+
 El ZIP incluye los modelos Vosk `vosk-model-small-es-0.42` y
 `vosk-model-small-en-us-0.15` (licencia Apache 2.0). Su reconocimiento no se ha
 verificado con todos los acentos. Al ejecutar desde el código, el primer uso
@@ -238,6 +244,7 @@ emergentes y un editor JSON que valida antes de guardar.
 | `incluir_cursor` | Incluye el cursor visible de Windows |
 | `resaltar_clics` | Marca el último clic externo en la interfaz gráfica |
 | `modelo_voz` | Opcional y avanzado; déjalo vacío para usar el modelo incluido |
+| `consejos_voz` | Muestra las recomendaciones de voz al iniciar si es `true` |
 | `comandos` | Frases de los comandos de voz |
 
 La aplicación valida conflictos de alias y el formato de nombres al guardar.
@@ -271,21 +278,27 @@ Quita datos sensibles de capturas y registros antes de adjuntarlos.
 
 ## CLI de PowerShell
 
-En la release v1.0.0 usa `.\CaptoTest-CLI.exe --help`. Desde el código usa
-`poetry run captotest`:
+En el ZIP usa `.\CaptoTest-CLI.exe --idioma es --ayuda`. Desde el código usa
+`poetry run captotest --idioma es --ayuda`. La CLI usa el idioma guardado por
+defecto; `--idioma es` o `--language en` antes del comando cambia los mensajes
+de esa ejecución. Los reportes usan el idioma guardado. Los nombres de comandos
+y opciones en español e inglés funcionan en ambos idiomas:
 
 ```powershell
-poetry run captotest start --type case --name "Renovación de póliza"
-poetry run captotest capture --description "Datos de renovación"
-poetry run captotest finding --description "Error al confirmar"
-poetry run captotest status
-poetry run captotest finish --result Fallado --report all
-poetry run captotest report --session "C:\ruta\a\session.json" --format html
+poetry run captotest iniciar --tipo caso --nombre "Renovación de póliza"
+poetry run captotest captura --descripcion "Datos de renovación"
+poetry run captotest hallazgo --descripcion "Error al confirmar"
+poetry run captotest estado
+poetry run captotest finalizar --resultado Fallado --reporte all
+poetry run captotest reporte --sesion "C:\ruta\a\session.json" --formato html
 ```
 
 `--report none` conserva solo los originales; `all` crea Word, PDF y HTML y
 `both` solo Word y PDF. Si falla la exportación, los originales permanecen y
-puedes reintentar con `report`. La CLI comparte el estado con la GUI.
+puedes reintentar con `reporte`. La CLI comparte el estado con la GUI.
+Por ejemplo, el primer comando también puede escribirse
+`poetry run captotest start --type case --name "Renovación de póliza"`.
+Usa `captotest <comando> --ayuda` para consultar sus opciones.
 
 ## Contrato de datos
 
@@ -316,6 +329,9 @@ Quien usa el paquete recibe los SVG ya generados y no necesita Java. En
 desarrollo basta `poetry install` y `poetry run captotest`, sin activar un
 entorno virtual. `poetry run testtrace` sigue disponible para scripts anteriores.
 El ZIP incluye `CaptoTest.exe` y `CaptoTest-CLI.exe`.
+El código de la aplicación se empaqueta como bytecode de Python en lugar de
+archivos fuente; esto no es cifrado ni impide la ingeniería inversa. El
+repositorio sigue siendo público bajo su licencia actual.
 
 ## Arquitectura
 
@@ -345,7 +361,8 @@ versiones traducidas.
 
 ## Limitaciones conocidas
 
-Esta versión no implementa campos personalizados, atajos globales, selección
+Esta versión no implementa campos personalizados, otros atajos globales aparte
+de Impr Pant, selección
 visual de capturas ni inicio automático de Windows. La revisión de pantalla, voz
 y múltiples monitores en hardware físico sigue siendo necesaria. El modo oscuro
 del reporte aplica al HTML; Word y PDF mantienen fondo claro. Los reportes usan

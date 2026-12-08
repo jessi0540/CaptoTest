@@ -98,6 +98,20 @@ def test_report_names_match_safe_case_name_for_all_formats(tmp_path, profile):
     assert (folder / "reporte.pdf").read_bytes() == b"reporte anterior"
 
 
+@pytest.mark.parametrize(("language", "expected"), [("es", "1 captura"), ("en", "1 capture")])
+def test_html_report_uses_singular_for_one_capture(tmp_path, monkeypatch, profile, language, expected):
+    import captotest.reports as reports
+
+    profile["language"] = language
+    store = Store(tmp_path / "state")
+    store.start("case", "Example", profile)
+    store.capture("Example", grabber=image)
+    folder, session = store.finish("Passed")
+    monkeypatch.setattr(reports, "config", lambda: profile)
+    path, = export(folder, session, "html")
+    assert f"<span>{expected}</span>" in path.read_text(encoding="utf-8")
+
+
 @pytest.mark.parametrize(("name", "expected"), [("CON", "_CON"), ("..", "ejecucion")])
 def test_report_filename_handles_windows_reserved_names(tmp_path, profile, name, expected):
     store = Store(tmp_path / "state")
@@ -721,6 +735,129 @@ def test_cli_hides_ids_and_reopens_a_manifest(tmp_path, monkeypatch, capsys):
     capsys.readouterr()
     assert main(["report", "--session", str(folder / "session.json"), "--format", "html"]) == 0
     assert (folder / "Caso.html").is_file()
+
+
+def test_cli_accepts_both_languages_and_uses_selected_language(tmp_path, monkeypatch, capsys):
+    from captotest.cli import main
+    import captotest.storage as storage
+
+    monkeypatch.setattr(storage, "user_dir", lambda: tmp_path / "state")
+    monkeypatch.setattr(storage, "capture_screen", image)
+    settings = config()
+    settings["evidence_dir"] = str(tmp_path / "evidence")
+    save_config(settings)
+    assert main(["--idioma", "es", "iniciar", "--tipo", "caso", "--nombre", "Prueba"]) == 0
+    assert "Ejecución iniciada: Prueba" in capsys.readouterr().out
+    assert main(["--idioma", "es", "captura", "--descripcion", "Evidencia"]) == 0
+    assert "Captura guardada." in capsys.readouterr().out
+    assert main(["--language", "en", "finding", "--description", "Issue"]) == 0
+    assert "Screenshot saved." in capsys.readouterr().out
+    assert main(["--language", "en", "status"]) == 0
+    assert "Active run: Prueba" in capsys.readouterr().out
+    assert main(["--language", "en", "finish", "--result", "Passed"]) == 0
+    assert "Evidence saved:" in capsys.readouterr().out
+    assert main(["--language", "en", "finish", "--result", "Passed"]) == 1
+    assert "There is no active run." in capsys.readouterr().err
+
+
+@pytest.mark.parametrize(("language", "expected"), [("es", "opciones"), ("en", "options")])
+def test_cli_help_respects_language(language, expected, capsys):
+    from captotest.cli import main
+
+    with pytest.raises(SystemExit) as exc:
+        main(["--language", language, "--help"])
+    assert exc.value.code == 0
+    output = capsys.readouterr().out
+    assert expected in output
+    assert "start" in output and "iniciar" in output
+
+
+def test_voice_filter_reduces_low_frequency_noise_and_keeps_stream_state():
+    import math
+    from array import array
+
+    rate = 16000
+    def signal(frequency):
+        return array("h", (round(10000 * math.sin(2 * math.pi * frequency * i / rate))
+                           for i in range(rate // 2))).tobytes()
+
+    low, speech = signal(50), signal(1000)
+    filtered_low = voice.LowFrequencyFilter().process(low)
+    filtered_speech = voice.LowFrequencyFilter().process(speech)
+    def rms(data):
+        samples = array("h", data)
+        return math.sqrt(sum(x * x for x in samples) / len(samples))
+
+    assert rms(filtered_low) < rms(low) * 0.6
+    assert rms(filtered_speech) > rms(speech) * 0.9
+    stream = voice.LowFrequencyFilter()
+    assert stream.process(speech[:3200]) + stream.process(speech[3200:]) == filtered_speech
+
+
+def test_voice_passes_filtered_audio_to_recognizer(monkeypatch, tmp_path):
+    import sys
+    import types
+    from array import array
+
+    raw = array("h", [10000] * 1600).tobytes()
+    received = []
+    listener = voice.Voice(str(tmp_path), lambda text: None, pytest.fail)
+
+    class Recognizer:
+        def __init__(self, model, rate):
+            assert rate == 16000
+
+        def AcceptWaveform(self, chunk):
+            received.append(chunk)
+            listener.stop()
+            return False
+
+    class Stream:
+        def __init__(self, **options):
+            self.callback = options["callback"]
+
+        def __enter__(self):
+            self.callback(raw, 1600, None, None)
+
+        def __exit__(self, *args):
+            pass
+
+    monkeypatch.setattr(voice, "_is_model", lambda path: True)
+    monkeypatch.setitem(sys.modules, "sounddevice", types.SimpleNamespace(RawInputStream=Stream))
+    monkeypatch.setitem(sys.modules, "vosk", types.SimpleNamespace(KaldiRecognizer=Recognizer, Model=lambda path: path))
+    listener._run()
+    assert len(received) == 1
+    assert received[0] == voice.LowFrequencyFilter().process(raw)
+    assert received[0] != raw
+
+
+@pytest.mark.parametrize(("language", "dismiss"), [("es", False), ("en", True)])
+def test_voice_tips_reminder_preference(tmp_path, monkeypatch, language, dismiss):
+    import tkinter as tk
+    from tkinter import ttk
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
+    root.withdraw()
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
+    app = App.__new__(App)
+    app.root = root
+    app.tr = lambda key, **values: text(key, language, **values)
+    try:
+        app.show_voice_tips()
+        window = next(widget for widget in root.winfo_children() if isinstance(widget, tk.Toplevel))
+        buttons = [widget for child in window.winfo_children()
+                   for frame in child.winfo_children() if isinstance(frame, ttk.Frame)
+                   for widget in frame.winfo_children() if isinstance(widget, ttk.Button)]
+        label = text("voice_tips_dismiss" if dismiss else "voice_tips_later", language)
+        next(button for button in buttons if button.cget("text") == label).invoke()
+        assert config()["voice_tips"] is (not dismiss)
+        app.show_voice_tips()
+        assert any(isinstance(widget, tk.Toplevel) for widget in root.winfo_children()) is (not dismiss)
+    finally:
+        root.destroy()
 
 
 def test_standalone_capture_panel_uses_configured_folder(tmp_path, monkeypatch):

@@ -1,13 +1,16 @@
 """Reconocimiento local; nunca se guardan muestras de audio."""
 import hashlib
 import json
+import math
 import queue
 import shutil
+import sys
 import tempfile
 import threading
 import urllib.request
 import uuid
 import zipfile
+from array import array
 from pathlib import Path
 
 from .storage import resources, user_dir
@@ -21,6 +24,29 @@ MODELS = {
            "30f26242c4eb449f948e42cb302dd7a686cb29a3423a8367f99ff41780942498"),
 }
 _download_lock = threading.Lock()
+
+
+class LowFrequencyFilter:
+    """Reduce ruidos graves manteniendo el estado entre bloques de audio PCM."""
+
+    def __init__(self, sample_rate=16000, cutoff=80):
+        self.alpha = math.exp(-2 * math.pi * cutoff / sample_rate)
+        self.previous_input = 0.0
+        self.previous_output = 0.0
+
+    def process(self, chunk):
+        samples = array("h")
+        samples.frombytes(chunk)
+        if sys.byteorder != "little":
+            samples.byteswap()
+        for index, sample in enumerate(samples):
+            output = self.alpha * (self.previous_output + sample - self.previous_input)
+            self.previous_input = sample
+            self.previous_output = output
+            samples[index] = max(-32768, min(32767, round(output)))
+        if sys.byteorder != "little":
+            samples.byteswap()
+        return samples.tobytes()
 
 
 def _is_model(path):
@@ -162,6 +188,7 @@ class Voice:
                     samples.put_nowait(bytes(indata))
 
             recognizer = KaldiRecognizer(model, 16000)
+            audio_filter = LowFrequencyFilter()
             with sd.RawInputStream(samplerate=16000, blocksize=1600, dtype="int16",
                                    channels=1, callback=callback):
                 while not self.stop_event.is_set():
@@ -169,7 +196,7 @@ class Voice:
                         chunk = samples.get(timeout=0.25)
                     except queue.Empty:
                         continue
-                    if recognizer.AcceptWaveform(chunk):
+                    if recognizer.AcceptWaveform(audio_filter.process(chunk)):
                         text = json.loads(recognizer.Result()).get("text", "").strip()
                         if text:
                             self.on_text(text)

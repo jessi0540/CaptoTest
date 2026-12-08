@@ -23,6 +23,7 @@
   "highlight_clicks": false,
   "voice_aliases_version": 3,
   "voice_model": "",
+  "voice_tips": true,
   "aliases": {
     "start": ["inicia captura", "iniciar ejecución", "iniciar ejecucion"],
     "case": ["caso de prueba", "caso"],
