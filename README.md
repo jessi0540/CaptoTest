@@ -47,12 +47,12 @@ La aplicación conserva las rutas de datos anteriores para mantener tus capturas
 ejecuciones y configuración. Consulta las rutas concretas en la
 [documentación](https://jessi0540.github.io/CaptoTest/es/index.html#configuracion)
 y cambia las opciones en **Configuración**.
-En el código actual, **Configuración → Perfil → Tema de la aplicación** permite
-elegir claro, oscuro o automático según Windows. La descarga publicada puede
-tener una interfaz anterior; consulta las notas de la release.
+**Configuración → Perfil → Tema de la aplicación** permite elegir claro,
+oscuro o automático según Windows.
 El procesamiento de voz es local y no se guarda el audio; el micrófono se inicia
-al abrir la app y puede detenerse. La interfaz y la CLI aún no están completamente traducidas al inglés. La
-edición de imágenes es manual; la edición por voz se ha retirado. La validación
+al abrir la app y puede detenerse. Las recomendaciones de voz sugieren usar
+audífonos con micrófono y pueden ocultarse o volver a activarse en
+**Configuración → Voz**. La edición de imágenes es manual. La validación
 en escritorio físico, con micrófono y múltiples monitores, sigue pendiente.
 
 La CLI incluida puede mostrar sus opciones con `--help`. Consulta

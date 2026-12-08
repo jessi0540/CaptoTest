@@ -22,6 +22,7 @@ from reportlab.platypus import Image as PDFImage, KeepTogether, Paragraph, Simpl
 
 from .html_viewer import HTML_TEMPLATE
 from .config_translation import DEFAULT_FOOTER
+from .i18n import LocalizedValueError
 from .storage import config, safe_filename
 
 DEFAULT_HEADER = "CaptoTest | {title} | {name}"
@@ -107,7 +108,8 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
         image_bytes = Path(image_path).expanduser().read_bytes()
         with Image.open(BytesIO(image_bytes)) as logo:
             if logo.format != "PNG":
-                raise ValueError("La imagen del pie de página debe ser PNG.")
+                raise LocalizedValueError("La imagen del pie de página debe ser PNG.",
+                                          "The footer image must be PNG.")
             footer_image_size = logo.size
             logo.verify()
         footer_image = image_bytes
@@ -251,7 +253,8 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
             "@@DARK_LABEL@@": html_escape(labels["dark"]),
             "@@DARK_JSON@@": json.dumps(labels["dark"], ensure_ascii=True),
             "@@LIGHT_JSON@@": json.dumps(labels["light"], ensure_ascii=True),
-            "@@CAPTURES_LABEL@@": html_escape(labels["captures"]),
+            "@@CAPTURES_LABEL@@": html_escape(labels["capture"].lower() if len(figures) == 1
+                                              else labels["captures"]),
             "@@DATA_LABEL@@": html_escape(labels["data"]),
             "@@EVIDENCE_LABEL@@": html_escape(labels["evidence"]),
             "@@VIEWER_INSTRUCTIONS@@": html_escape(labels["instructions"]),

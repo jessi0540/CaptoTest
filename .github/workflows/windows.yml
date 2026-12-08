@@ -37,7 +37,12 @@ jobs:
           Expand-Archive dist\CaptoTest-Windows.zip -DestinationPath "$env:RUNNER_TEMP\captotest"
           & "$env:RUNNER_TEMP\captotest\CaptoTest-CLI.exe" --help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP\captotest\CaptoTest-CLI.exe" --language en --help
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & "$env:RUNNER_TEMP\captotest\CaptoTest-CLI.exe" --idioma es iniciar --ayuda
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           if (Get-ChildItem "$env:RUNNER_TEMP\captotest" -Filter "TestTrace*.exe" -Recurse) { throw "El paquete contiene ejecutables con el nombre anterior" }
+          if (Get-ChildItem "$env:RUNNER_TEMP\captotest\_internal\captotest" -Filter "*.py" -Recurse -ErrorAction SilentlyContinue) { throw "El paquete contiene código fuente de CaptoTest" }
           if (!(Test-Path "$env:RUNNER_TEMP\captotest\CaptoTest.exe")) { throw "Falta el ejecutable gráfico" }
           if (!(Test-Path "$env:RUNNER_TEMP\captotest\_internal\LICENSE")) { throw "Falta la licencia MIT" }
           if (!(Test-Path "$env:RUNNER_TEMP\captotest\_internal\docs\html\index.html")) { throw "Falta la ayuda" }

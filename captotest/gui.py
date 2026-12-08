@@ -14,7 +14,7 @@ from tkinter import filedialog, messagebox, simpledialog, ttk
 from . import __version__
 from .config_translation import decode_config, switch_language
 from .design import PALETTE, apply_theme, resolve_theme
-from .i18n import text
+from .i18n import LocalizedValueError, text
 from .reports import export
 from .storage import (
     Store, capture_screen, config, default_evidence_dir, default_screenshots_dir,
@@ -156,7 +156,39 @@ class App:
         root.after(250, self.toggle_voice)
         root.after(300, lambda: self.safe(self.configure_mouse_tracking))
         root.after(300, self.start_print_screen_hotkey)
+        root.after(600, lambda: self.safe(self.show_voice_tips))
         root.after(3000, self.check_system_theme)
+
+    def show_voice_tips(self):
+        if not config().get("voice_tips", True):
+            return
+        window = tk.Toplevel(self.root)
+        window.title(self.tr("voice_tips_title"))
+        window.transient(self.root)
+        window.resizable(False, False)
+        content = ttk.Frame(window, padding=20)
+        content.pack(fill="both", expand=True)
+        ttk.Label(content, text=self.tr("voice_tips_body"), wraplength=420,
+                  justify="left").pack(fill="x", pady=(0, 16))
+        buttons = ttk.Frame(content)
+        buttons.pack(fill="x")
+
+        def dismiss():
+            try:
+                settings = config()
+                settings["voice_tips"] = False
+                save_config(settings)
+            except (ValueError, OSError) as exc:
+                messagebox.showerror(self.tr("voice_tips_title"), self.error_text(exc), parent=window)
+                return
+            window.destroy()
+
+        ttk.Button(buttons, text=self.tr("voice_tips_later"), command=window.destroy).pack(side="left")
+        ttk.Button(buttons, text=self.tr("voice_tips_dismiss"), command=dismiss).pack(side="right")
+        window.bind("<Escape>", lambda event: window.destroy())
+
+    def error_text(self, exc):
+        return exc.localized(self.language) if isinstance(exc, LocalizedValueError) else str(exc)
 
     def check_system_theme(self):
         if self.ui_theme == "auto" and resolve_theme("auto") != self.current_theme:
@@ -461,7 +493,7 @@ class App:
         try:
             callback()
         except (ValueError, OSError, RuntimeError) as exc:
-            messagebox.showerror("CaptoTest", str(exc), parent=self.root)
+            messagebox.showerror("CaptoTest", self.error_text(exc), parent=self.root)
 
     def refresh(self):
         try:
@@ -581,7 +613,7 @@ class App:
                 preview.configure(image=photo, text="")
                 preview.image = photo
             except (OSError, ValueError) as exc:
-                messagebox.showerror(self.tr("capture_panel"), str(exc), parent=window)
+                messagebox.showerror(self.tr("capture_panel"), self.error_text(exc), parent=window)
 
         def take_capture():
             window.withdraw()
@@ -666,7 +698,7 @@ class App:
                         kinds[kind.get()], name.get(), config(), selected
                     )
                 except (ValueError, OSError, RuntimeError) as exc:
-                    messagebox.showerror(self.tr("screenshot_document"), str(exc), parent=dialog)
+                    messagebox.showerror(self.tr("screenshot_document"), self.error_text(exc), parent=dialog)
                     return
                 dialog.destroy()
                 try:
@@ -946,7 +978,7 @@ class App:
         try:
             self.store.start(self.start_type.get(), name, config())
         except (ValueError, OSError, RuntimeError) as exc:
-            messagebox.showerror(self.tr("new_run"), str(exc), parent=self.start_dialog)
+            messagebox.showerror(self.tr("new_run"), self.error_text(exc), parent=self.start_dialog)
             return
         dialog = self.start_dialog
         capture_after_start = self.capture_after_start
@@ -988,7 +1020,7 @@ class App:
                     self.store.describe(capture_id, note.get())
                 except (ValueError, OSError) as exc:
                     self.pending_voice_action = None
-                    messagebox.showerror(self.tr("description"), str(exc), parent=dialog)
+                    messagebox.showerror(self.tr("description"), self.error_text(exc), parent=dialog)
                     return
             self.pending_capture = None
             self.pending_description_close = None
@@ -1004,7 +1036,7 @@ class App:
                     value["capture_descriptions"] = False
                     save_config(value)
             except (ValueError, OSError) as exc:
-                messagebox.showerror(self.tr("description"), str(exc), parent=dialog)
+                messagebox.showerror(self.tr("description"), self.error_text(exc), parent=dialog)
                 return
             close(True)
 
@@ -1096,7 +1128,8 @@ class App:
                     export(out_folder, out_session, report)
                 messagebox.showinfo(self.tr("run_finished"), self.tr("saved_at", path=out_folder), parent=self.root)
             except (ValueError, OSError, RuntimeError) as exc:
-                messagebox.showerror("CaptoTest", str(exc), parent=review if review.winfo_exists() else self.root)
+                messagebox.showerror("CaptoTest", self.error_text(exc),
+                                     parent=review if review.winfo_exists() else self.root)
 
         def create_defect():
             if not session["findings"]:
@@ -1167,7 +1200,7 @@ class App:
                         severity.get(), priority.get(), criticality.get(),
                     )
                 except (ValueError, OSError) as exc:
-                    messagebox.showerror(self.tr("defect"), str(exc), parent=dialog)
+                    messagebox.showerror(self.tr("defect"), self.error_text(exc), parent=dialog)
                     return
                 dialog.destroy()
                 messagebox.showinfo(self.tr("defect"), self.tr("defect_saved"), parent=review)
@@ -1318,6 +1351,9 @@ class App:
         ).pack(anchor="w", pady=(0, 8))
         ttk.Label(voice_tab, text=self.tr("voice_model", model=value.get("voice_model") or self.tr("default_model")),
                   wraplength=650).pack(anchor="w", pady=(0, 8))
+        voice_tips = tk.BooleanVar(value=value.get("voice_tips", True))
+        ttk.Checkbutton(voice_tab, text=self.tr("voice_tips_setting"),
+                        variable=voice_tips).pack(anchor="w", pady=(0, 8))
         alias_labels = {action: self.tr("alias_" + action) for action in (
             "start", "case", "defect", "save_name", "capture", "finding", "pause", "resume", "finish",
             "save_description", "skip_description",
@@ -1344,6 +1380,7 @@ class App:
                 value["capture_edit_mode"] = edit_mode.get()
                 value["include_cursor"] = include_cursor.get()
                 value["highlight_clicks"] = highlight_clicks.get()
+                value["voice_tips"] = voice_tips.get()
                 value["ui_theme"] = themes[theme.get()]
                 for action, entry in alias_entries.items():
                     value["aliases"][action] = [phrase.strip() for phrase in entry.get().split(",")
@@ -1372,7 +1409,7 @@ class App:
                         parent=self.root,
                     )
             except (ValueError, OSError) as exc:
-                messagebox.showerror(self.tr("settings"), str(exc), parent=window)
+                messagebox.showerror(self.tr("settings"), self.error_text(exc), parent=window)
 
         ttk.Button(footer, text=self.tr("save"), command=save).pack(side="right")
         ttk.Button(footer, text=self.tr("cancel"), command=window.destroy).pack(side="right", padx=6)
@@ -1437,7 +1474,7 @@ class App:
                 editor.destroy()
                 parent.destroy()
             except (json.JSONDecodeError, ValueError, OSError) as exc:
-                messagebox.showerror(self.tr("settings"), str(exc), parent=editor)
+                messagebox.showerror(self.tr("settings"), self.error_text(exc), parent=editor)
 
         ttk.Button(editor, text=self.tr("validate_save"), command=save_json).pack(pady=(0, 8))
 
@@ -1552,13 +1589,13 @@ class App:
             try:
                 self.print_screen_hotkey.stop()
             except (OSError, RuntimeError) as exc:
-                messagebox.showerror("CaptoTest", str(exc), parent=self.root)
+                messagebox.showerror("CaptoTest", self.error_text(exc), parent=self.root)
                 return
         if self.mouse_tracker:
             try:
                 self.mouse_tracker.stop()
             except (OSError, RuntimeError) as exc:
-                messagebox.showerror("CaptoTest", str(exc), parent=self.root)
+                messagebox.showerror("CaptoTest", self.error_text(exc), parent=self.root)
                 return
         if self.voice:
             self.voice.stop()

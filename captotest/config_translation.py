@@ -13,6 +13,7 @@ SPANISH_KEYS = {
     "capture_descriptions": "descripciones_captura", "capture_edit_mode": "modo_edicion_captura",
     "include_cursor": "incluir_cursor", "highlight_clicks": "resaltar_clics",
     "voice_aliases_version": "version_alias_voz", "voice_model": "modelo_voz",
+    "voice_tips": "consejos_voz",
     "aliases": "comandos", "aliases_by_language": "comandos_por_idioma",
 }
 

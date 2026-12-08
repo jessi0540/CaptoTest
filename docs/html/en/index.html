@@ -136,8 +136,7 @@
 <h1 id="captotest-manual">CaptoTest Manual</h1>
 <p><em><a href="../es/index.html">Español</a> | English.</em></p>
 <p>CaptoTest is a local tool for documenting software tests with screenshots,
-voice-dictated notes, and reports that are ready to share. The app interface
-and CLI are not yet fully translated into English.</p>
+voice-dictated notes, and reports that are ready to share.</p>
 <h2 id="contents">Contents</h2>
 <ul>
 <li><a href="#getting-started">Quick start and installation</a></li>
@@ -171,17 +170,15 @@ In the manual, the <strong>Theme</strong> button cycles through system, light, a
 <strong>Settings → Profile → Idioma / Language</strong>.
 This changes voice commands, JSON keys, help, and reports. Save and restart
 the application; customized aliases are preserved separately for each language.
-The interface and CLI still contain Spanish text.
-In the current source, <strong>Settings → Profile → Application theme</strong> offers
+<strong>Settings → Profile → Application theme</strong> offers
 <strong>System</strong>, <strong>Light</strong>, and <strong>Dark</strong>. System follows the Windows app appearance
-and the choice persists across launches. This improvement may not be available
-in the published download.</p>
-<p>In the current source, <strong>Help → About CaptoTest</strong> contains credits and links
+and the choice persists across launches.</p>
+<p><strong>Help → About CaptoTest</strong> contains credits and links
 to the repository, contributions, and support for development.</p>
 <h3 id="choose-a-task">Choose a task</h3>
 <ul>
-<li><strong>Ejecución de pruebas</strong>. Record test cases, defects, and evidence, and export reports.</li>
-<li><strong>Modo captura</strong>. Preview the configured monitor, then save the image as a PNG or discard it.</li>
+<li><strong>Test run</strong>. Record test cases, defects, and evidence, and export reports.</li>
+<li><strong>Capture mode</strong>. Preview the configured monitor, then save the image as a PNG or discard it.</li>
 <li><strong>Create document</strong>. Choose where to save a blank Word document, without
   starting a run or adding screenshots or test data. Open it afterwards with a
   Word-compatible application.</li>
@@ -191,27 +188,26 @@ whether to start one and capture or take a standalone capture. Resume a paused
 run before capturing and close open dialogs before using the shortcut. If
 Windows or another application uses the key, CaptoTest warns you and the
 buttons remain available. The monitor chosen for the sample capture is saved
-for future captures; change it under <strong>Configuración → Evidencias</strong>.</p>
+for future captures; change it under <strong>Settings → Evidence</strong>.</p>
 <h3 id="main-window">Main window</h3>
 <ul>
-<li><strong>Estado actual</strong> (current status) and the colored indicator: waiting, active,
+<li><strong>Current status</strong> and the colored indicator: waiting, active,
   or paused.</li>
-<li><strong>Ejecución de pruebas</strong> (test run): start, capture, mark finding, finish,
+<li><strong>Test run</strong>: start, capture, mark finding, finish,
   pause/resume, and open evidence.</li>
-<li><strong>Voz</strong> (voice): microphone status, active commands, and the <strong>Editar comandos
-  de voz (alias)</strong> button ("Edit voice commands").</li>
-<li>Menu bar: Archivo (File), Voz (Voice), Configuración (Settings), and Ayuda
-  (Help).</li>
-<li>If you minimize the window, a floating <strong>Maximizar CaptoTest</strong> button appears;
-  it does not show up in the captures. <strong>Bandeja</strong> (tray) keeps the app running
+<li><strong>Voice</strong>: microphone status, active commands, and the <strong>Edit voice commands
+  (aliases)</strong> button.</li>
+<li>Menu bar: File, Voice, Settings, and Help.</li>
+<li>If you minimize the window, a floating <strong>Maximize CaptoTest</strong> button appears;
+  it does not show up in the captures. <strong>System tray</strong> keeps the app running
   in the system tray. Closing the window exits the program but keeps the active
   run.</li>
 </ul>
 <h2 id="evidence-and-reports">Evidence and reports</h2>
-<p>For standalone captures, open <strong>Panel de capturas</strong> (capture panel). You can
+<p>For standalone captures, open <strong>Screenshot panel</strong>. You can
 create a capture, preview it, and open the image or its folder without creating
 a document. By default, captures are saved in <code>Documents\CaptoTest\Capturas</code>;
-change the folder in <strong>Configuración → Evidencias</strong> (Settings → Evidence).
+change the folder in <strong>Settings → Evidence</strong>.
 The panel shows PNG files in that folder; images saved elsewhere will not appear.
 Select one or more images and click <strong>Create document</strong> to create a test case,
 defect, or general document in Word, PDF, HTML, or all formats. The original
@@ -220,20 +216,20 @@ document</strong> on the main screen, which creates a blank Word file. After exp
 open a report or its folder using the offered buttons. <strong>Refresh</strong> reloads the folder,
 shows the image count, and keeps images selected if they are still there.
 To compare two images of the same size, select them with Ctrl and click
-<strong>Comparar dos capturas</strong> (compare two captures). The result highlights
+<strong>Compare two screenshots</strong>. The result highlights
 different pixels in red and shows their percentage. You can save the result
 without changing the original files.
-Choose <strong>Editar manual</strong> in the preview, or select an image in the panel and
-click <strong>Editar captura</strong>. Save the edit under a new name to preserve the original.
+Choose <strong>Edit manually</strong> in the preview, or select an image in the panel and
+click <strong>Edit screenshot</strong>. Save the edit under a new name to preserve the original.
 The editor supports circles, rectangles, arrows, text, cropping, blurring, and
 undo. Voice image editing has been removed.</p>
-<p>To edit captures in a run, select <code>manual</code> under <strong>Configuración →
-Evidencias → Edición de capturas</strong> (Settings → Evidence → Capture editing).
+<p>To edit captures in a run, select <code>manual</code> under <strong>Settings →
+Evidence → Capture editing</strong>.
 <code>none</code> does not open the editor; the legacy <code>voice</code> value opens the manual editor.
 Saving keeps the original in the run folder
 and uses the edited version in the report. Blurring does not guarantee
 anonymization: review images and do not share originals containing sensitive data.</p>
-<p>In <strong>Configuración → Evidencias</strong> (Settings → Evidence), enable the cursor and
+<p>In <strong>Settings → Evidence</strong>, enable the cursor and
 last-click highlight if desired. A circle is drawn only when the click is on
 the captured monitor. While enabled, CaptoTest keeps only the last click
 position outside its own window in memory; no click history is saved. Click
@@ -252,13 +248,13 @@ two runs start in the same second.</p>
 <p>In the final review you can:</p>
 <ul>
 <li>Edit each capture's description and choose the result or status.</li>
-<li><strong>Crear defecto de hallazgo</strong> ("Create defect from finding"): copies the
+<li><strong>Create defect from finding</strong>: copies the
   selected captures into a related defect; enter detailed results and select
   severity and criticality separately from priority.</li>
 <li>Create <strong>Word, PDF and HTML viewer</strong>, <strong>HTML report only</strong>, or <strong>keep only
   captures and notes</strong>.</li>
 </ul>
-<p>To export later, use <strong>Abrir evidencia</strong> ("Open evidence") and choose its
+<p>To export later, use <strong>Open evidence</strong> and choose its
 <code>session.json</code>. Saving or exporting shows the location without automatically
 opening File Explorer.</p>
 <h3 id="html-viewer-and-dark-mode">HTML viewer and dark mode</h3>
@@ -269,12 +265,12 @@ arrow keys navigate between captures.</p>
 <p>Internal identifiers are not displayed in reports. Captures without a note
 retain their number and time without an automatically generated description.</p>
 <p>The <strong>Dark mode</strong> button in the top corner switches between light and dark and
-remembers your choice. Set <code>report_theme</code> in <strong>Configuración → Reportes</strong>
-(Settings → Reports) to pick the initial theme: <code>auto</code> (follows the system),
+remembers your choice. Set <code>report_theme</code> in <strong>Settings → Reports</strong>
+to pick the initial theme: <code>auto</code> (follows the system),
 <code>light</code>, or <code>dark</code>.</p>
 <h3 id="report-header-and-footer">Report header and footer</h3>
-<p>Edit them in <strong>Configuración → Reportes</strong> (or with the "Encabezado y pie de
-reportes" button). They apply to Word, PDF, and HTML. Available tokens:
+<p>Edit them in <strong>Settings → Reports</strong> (or with the <strong>Report header and footer</strong>
+button). They apply to Word, PDF, and HTML. Available tokens:
 <code>{title}</code>, <code>{name}</code>, <code>{project}</code>, <code>{system}</code>, <code>{environment}</code>, <code>{build}</code>,
 <code>{executor}</code>, <code>{date}</code>, and <code>{result}</code>. Word and PDF also add the page number.
 You can also select a PNG to display alongside the footer text. The image is
@@ -284,9 +280,15 @@ For new installations, the default footer is <code>CaptoTest | {project}</code>.
 configured footers are preserved and can be changed here.</p>
 <h2 id="microphone-and-voice">Microphone and voice</h2>
 <p>When the app opens, the microphone and local recognition start by themselves.
-Use <strong>Activar / detener micrófono</strong> to stop or resume them. Audio is processed
+Use <strong>Start / stop microphone</strong> to stop or resume them. Audio is processed
 locally and never saved. Without a microphone, the buttons and the CLI still
 work.</p>
+<p>For better recognition, use a headset with a microphone, speak clearly near
+the microphone, and choose a quiet place. CaptoTest reduces low-frequency
+rumble, but cannot eliminate speech or all background noise. The startup tips
+offer <strong>Remind me later</strong> or <strong>Don't show again</strong>. Re-enable them under
+<strong>Settings → Voice → Show voice tips at startup</strong>. Buttons and shortcuts remain
+available when voice recognition is unreliable.</p>
 <p>The ZIP bundles the Vosk models <code>vosk-model-small-es-0.42</code> and
 <code>vosk-model-small-en-us-0.15</code> (Apache 2.0). Their recognition has not been
 verified with all accents. When running from source, the first use prepares
@@ -309,12 +311,12 @@ prepare both before building, run <code>poetry run python scripts\download_voice
 <li><strong>Meeting mode</strong>: no dialog opens and capturing continues uninterrupted. Add
   notes in the final review.</li>
 </ul>
-<p>Under <strong>Configuración → Evidencias</strong> (Settings → Evidence), you can disable
+<p>Under <strong>Settings → Evidence</strong>, you can disable
 description prompts. The description dialog also lets you disable them for
 the current run only, or for both the current and future runs. Text already
 entered is saved.</p>
 <h3 id="changing-the-commands">Changing the commands</h3>
-<p>Click <strong>Editar comandos de voz (alias)</strong> or open <strong>Configuración → Voz</strong> and
+<p>Click <strong>Edit voice commands (aliases)</strong> or open <strong>Settings → Voice</strong> and
 separate phrases with commas. The groups are <code>start</code>, <code>case</code>, <code>defect</code>,
 <code>save_name</code>, <code>capture</code>, <code>finding</code>, <code>pause</code>, <code>resume</code>, <code>finish</code>,
 <code>save_description</code>, and <code>skip_description</code>. Changes apply
@@ -407,6 +409,10 @@ before saving.</p>
 <td>Optional and advanced; leave empty to use the bundled model</td>
 </tr>
 <tr>
+<td><code>voice_tips</code></td>
+<td>Show voice tips at startup when <code>true</code></td>
+</tr>
+<tr>
 <td><code>aliases</code></td>
 <td>Voice command phrases</td>
 </tr>
@@ -427,26 +433,31 @@ compatible application to open or edit Word files.</p>
 <p><strong>Microphone not working?</strong> Check Windows permissions and the input device; the
 buttons still work. The ZIP includes the models and needs no additional download.</p>
 <p><strong>Capture missing from the panel?</strong> The panel lists PNG files in the folder
-configured under <strong>Evidencias</strong>; check where the image was saved.</p>
+configured under <strong>Evidence</strong>; check where the image was saved.</p>
 <p><strong>Invalid configuration?</strong> Keep the <code>config.invalid-*</code> and
 <code>config.last-good.json</code> backups; remove private information before sharing.
 Manual recovery may be required if both copies fail.</p>
 <p><strong>Where do I report a bug?</strong> Use the <a href="https://github.com/jessi0540/CaptoTest/issues/new/choose">bug form</a>.
 Remove sensitive information from screenshots and logs before attaching them.</p>
 <h2 id="powershell-cli">PowerShell CLI</h2>
-<p>In release v1.0.0 use <code>.\CaptoTest-CLI.exe --help</code>. From source use
-<code>poetry run captotest</code>:</p>
+<p>Use <code>.\CaptoTest-CLI.exe --language en --help</code> in the ZIP or
+<code>poetry run captotest --language en --help</code> from source. The CLI uses the
+saved language by default; <code>--language en</code> or <code>--idioma es</code> before the command
+changes CLI messages for that invocation. Report labels use the saved language.
+English and Spanish command and option names are available in either language:</p>
 <pre><code class="language-powershell">poetry run captotest start --type case --name &quot;Policy renewal&quot;
 poetry run captotest capture --description &quot;Renewal data&quot;
 poetry run captotest finding --description &quot;Error on confirm&quot;
 poetry run captotest status
-poetry run captotest finish --result Fallado --report all
+poetry run captotest finish --result Failed --report all
 poetry run captotest report --session &quot;C:\path\to\session.json&quot; --format html
 </code></pre>
 <p><code>--report none</code> keeps only the originals; <code>all</code> creates Word, PDF, and HTML, and
 <code>both</code> creates only Word and PDF. If an export fails, the originals remain and
-you can retry with <code>report</code>. The CLI shares its state with the GUI. Note that
-the result values and some messages are in Spanish.</p>
+you can retry with <code>report</code>. The CLI shares its state with the GUI.
+For example, the same first command can be written as
+<code>poetry run captotest iniciar --tipo caso --nombre "Policy renewal"</code>.
+Use <code>captotest &lt;command&gt; --help</code> to see the available options.</p>
 <h2 id="data-contract">Data contract</h2>
 <p>Each run has a UUID and its own folder. <code>session.json</code> is UTF-8 and contains
 <code>schema_version</code> (currently 1), <code>id</code>, <code>type</code>, <code>name</code>, <code>started_at</code>,
@@ -469,7 +480,10 @@ Compress-Archive -Path dist\CaptoTest-Windows\* -DestinationPath dist\CaptoTest-
 using the package receive the pre-rendered SVGs and do not need Java. For
 development, <code>poetry install</code> and <code>poetry run captotest</code> are enough, with no
 virtual environment to activate. <code>poetry run testtrace</code> remains available for
-existing scripts. The ZIP includes <code>CaptoTest.exe</code> and <code>CaptoTest-CLI.exe</code>.</p>
+existing scripts. The ZIP includes <code>CaptoTest.exe</code> and <code>CaptoTest-CLI.exe</code>.
+It packages application code as Python bytecode rather than source files; this
+is not encryption and does not prevent reverse engineering. The repository
+remains public under its existing license.</p>
 <h2 id="architecture">Architecture</h2>
 <p>The Tkinter interface and CLI share <code>captotest/storage.py</code> for sessions and
 settings. <code>captotest/reports.py</code> generates Word, PDF, and HTML; <code>voice.py</code> uses
@@ -484,8 +498,8 @@ See the diagrams and editable sources below.</p>
 <p><img src="../uml/en/06-domain-model.svg" alt="Domain model"> <a href="../uml/en/06-domain-model.puml">View PlantUML source</a></p>
 <p><img src="../uml/en/07-local-deployment.svg" alt="Local deployment"> <a href="../uml/en/07-local-deployment.puml">View PlantUML source</a></p>
 <h2 id="known-limitations">Known limitations</h2>
-<p>This version does not implement custom fields, global shortcuts, visual capture
-selection, or Windows auto-start. Review of the screen, voice, and multiple
+<p>This version does not implement custom fields, global shortcuts other than
+Print Screen, visual capture selection, or Windows auto-start. Review of the screen, voice, and multiple
 monitors on physical hardware is still needed. The report dark mode applies to
 HTML; Word and PDF keep a light background. Reports use the selected language
 for their labels and do not replace a visual check before sharing evidence.</p></div>
