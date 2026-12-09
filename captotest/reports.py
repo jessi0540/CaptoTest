@@ -37,6 +37,7 @@ REPORT_TEXT = {
         "captures": "capturas", "enlarge": "Ampliar captura", "data": "Datos de la ejecución",
         "empty": "No hay capturas en esta ejecución.", "result_label": "Resultado",
         "dark": "Modo oscuro", "light": "Modo claro", "previous": "Anterior", "next": "Siguiente",
+        "previous_capture": "Captura anterior",
         "zoom": "Acercar / ajustar", "close": "Cerrar", "of": "de",
         "horizontal": "Horizontal", "vertical": "Vertical",
         "instructions": "Haz clic en una captura para verla ampliada. Usa las flechas para navegar, + para acercar y Esc para cerrar.",
@@ -51,6 +52,7 @@ REPORT_TEXT = {
         "captures": "captures", "enlarge": "Enlarge capture", "data": "Run details",
         "empty": "There are no captures in this run.", "result_label": "Result",
         "dark": "Dark mode", "light": "Light mode", "previous": "Previous", "next": "Next",
+        "previous_capture": "Previous capture",
         "zoom": "Zoom / fit", "close": "Close", "of": "of",
         "horizontal": "Horizontal", "vertical": "Vertical",
         "instructions": "Click a capture to enlarge it. Use the arrow keys to navigate, + to zoom and Esc to close.",
@@ -215,20 +217,26 @@ def export(folder: Path, session: dict, format_: str, header: str | None = None,
         result.append(path)
     if format_ in ("html", "all"):
         figures = []
+        capture_numbers = {capture["id"]: index for index, capture in enumerate(session["captures"], 1)}
+        findings = {finding["capture_id"]: finding for finding in session.get("findings", [])}
         for index, capture in enumerate(session["captures"], 1):
             image_path = folder / capture["file"]
             mime_type = mimetypes.guess_type(image_path.name)[0] or "application/octet-stream"
             encoded = base64.b64encode(image_path.read_bytes()).decode("ascii")
             description = capture["description"].strip()
             caption = html_escape(f"{index}. {capture['time']}" + (f" — {description}" if description else ""))
-            marker = f' <span class="tag">{html_escape(labels["finding"])}</span>' if capture.get("finding") else ""
+            finding = findings.get(capture["id"])
+            marker = f' <span class="tag">{html_escape(labels["finding"])}</span>' if finding else ""
+            previous = capture_numbers.get(finding.get("previous_capture_id")) if finding else None
+            previous_link = (f'<br><a href="#capture-{previous}">'
+                             f'{html_escape(labels["previous_capture"])}: {previous}</a>' if previous else "")
             note = f'<br>{html_escape(description)}' if description else ""
             figures.append(
-                f'<figure data-index="{index - 1}" tabindex="0" role="button" '
-                f'aria-label="{html_escape(labels["enlarge"])} {index}">'
-                f'<img src="data:{mime_type};base64,{encoded}" alt="{caption}">'
+                f'<figure id="capture-{index}" data-index="{index - 1}">'
+                f'<button type="button" class="capture-button" aria-label="{html_escape(labels["enlarge"])} {index}">'
+                f'<img src="data:{mime_type};base64,{encoded}" alt="{caption}"></button>'
                 f'<figcaption><b>{index}.</b> {html_escape(capture["time"])}{marker}'
-                f'{note}</figcaption></figure>'
+                f'{note}{previous_link}</figcaption></figure>'
             )
         metadata = "".join(
             f"<tr><th>{html_escape(str(key))}</th><td>{html_escape(str(value or labels['pending']))}</td></tr>"

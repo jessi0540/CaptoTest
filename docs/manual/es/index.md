@@ -142,6 +142,8 @@ y cierra con Esc.
 
 Los identificadores internos no se muestran en los reportes. Las capturas sin
 nota conservan su número y hora, sin rellenar una descripción genérica.
+En HTML, los hallazgos muestran una etiqueta y enlazan la captura anterior
+cuando está disponible en el reporte.
 
 El botón **Modo oscuro** de la esquina superior alterna entre claro y oscuro, y
 recuerda tu elección. Con `report_theme` en **Configuración → Reportes** eliges el

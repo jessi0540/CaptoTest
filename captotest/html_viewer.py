@@ -27,10 +27,12 @@ td{white-space:pre-wrap}
 th{width:28%;color:var(--muted);font-weight:600}
 .gallery{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:1rem}
 figure{margin:0;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card);cursor:zoom-in;transition:.15s}
-figure:hover,figure:focus{box-shadow:0 4px 14px rgba(15,39,66,.18);outline:2px solid var(--brand);transform:translateY(-2px)}
+figure:hover,figure:focus-within{box-shadow:0 4px 14px rgba(15,39,66,.18);outline:2px solid var(--brand);transform:translateY(-2px)}
 :focus-visible{outline:3px solid var(--brand);outline-offset:3px}
+.capture-button{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in}
 figure img{display:block;width:100%;height:190px;object-fit:cover;object-position:top;background:var(--thumb)}
 figcaption{padding:.6rem .8rem;font-size:.9rem;color:var(--muted)}
+figcaption a{color:var(--brand);cursor:pointer}
 .tag{background:var(--tagbg);color:var(--tagfg);border-radius:6px;padding:0 .4rem;font-size:.75rem;font-weight:700}
 footer{text-align:center;color:var(--muted);font-size:.85rem;padding:1rem 1rem 2rem}
 .footer-image{max-width:100px;max-height:32px;vertical-align:middle;margin-right:.6rem}
@@ -93,11 +95,10 @@ big.className="";if(direction){void big.offsetWidth;big.className="slide-"+axis+
 document.getElementById("counter").textContent=@@CAPTURE_JSON@@+" "+(at+1)+" "+@@OF_JSON@@+" "+figs.length;
 document.getElementById("note").textContent=f.querySelector("figcaption").textContent;}
 function open(i){show(i);v.classList.add("open");document.getElementById("close").focus();}
-function close(){v.classList.remove("open");if(figs[at])figs[at].focus();}
+function close(){v.classList.remove("open");if(figs[at])figs[at].querySelector(".capture-button").focus();}
 function setAxis(value){axis=value;document.getElementById("horizontal").setAttribute("aria-pressed",value==="h");
 document.getElementById("vertical").setAttribute("aria-pressed",value==="v");}
-figs.forEach(function(f,i){f.addEventListener("click",function(){open(i);});
-f.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();open(i);}});});
+figs.forEach(function(f,i){f.addEventListener("click",function(e){if(!e.target.closest("a"))open(i);});});
 document.getElementById("prev").onclick=function(){show(at-1,-1);};
 document.getElementById("next").onclick=function(){show(at+1,1);};
 document.getElementById("horizontal").onclick=function(){setAxis("h");};

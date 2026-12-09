@@ -144,6 +144,8 @@ arrow keys navigate between captures.
 
 Internal identifiers are not displayed in reports. Captures without a note
 retain their number and time without an automatically generated description.
+In HTML, findings are labeled and link to the previous capture when it is
+available in the report.
 
 The **Dark mode** button in the top corner switches between light and dark and
 remembers your choice. Set `report_theme` in **Settings → Reports**

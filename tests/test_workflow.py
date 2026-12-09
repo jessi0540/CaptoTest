@@ -409,6 +409,51 @@ def test_html_report_is_self_contained(tmp_path, profile):
     assert "Captura &amp; evidencia" in html
 
 
+@pytest.mark.parametrize(("language", "finding_label", "previous_label"), [
+    ("es", "Hallazgo", "Captura anterior"),
+    ("en", "Finding", "Previous capture"),
+])
+def test_html_report_marks_findings_and_links_previous_capture(
+        tmp_path, profile, monkeypatch, language, finding_label, previous_label):
+    monkeypatch.setattr("captotest.reports.config", lambda: {"language": language})
+    store = Store(tmp_path / "state")
+    store.start("case", "Caso", profile)
+    normal = store.capture("Captura normal", grabber=image)
+    marked = store.capture("Error & detalle", finding=True, grabber=image)
+    store.capture("Otra captura", grabber=image)
+    folder, session = store.finish("Fallado")
+    session["captures"] = [session["captures"][0], session["captures"][2], session["captures"][1]]
+
+    report, = export(folder, session, "html")
+    html = report.read_text(encoding="utf-8")
+    figures = re.findall(r"<figure\b.*?</figure>", html, re.DOTALL)
+    assert len(figures) == 3
+    assert 'id="capture-1"' in figures[0]
+    assert 'class="tag"' not in figures[0]
+    assert 'class="tag"' not in figures[1]
+    assert "Captura normal" in figures[0]
+    assert f'<span class="tag">{finding_label}</span>' in figures[2]
+    assert f'<a href="#capture-1">{previous_label}: 1</a>' in figures[2]
+    assert "Error &amp; detalle" in figures[2]
+    assert all("data:image/png;base64," in figure for figure in figures)
+    assert normal["id"] not in html and marked["id"] not in html
+
+
+def test_html_finding_without_available_previous_capture_has_no_link(tmp_path, profile):
+    store = Store(tmp_path / "state")
+    store.start("case", "Caso", profile)
+    store.capture("Primer hallazgo", finding=True, grabber=image)
+    store.capture("Segundo hallazgo", finding=True, grabber=image)
+    folder, session = store.finish("Fallado")
+    session["findings"][1]["previous_capture_id"] = "missing"
+
+    report, = export(folder, session, "html")
+    figures = re.findall(r"<figure\b.*?</figure>", report.read_text(encoding="utf-8"), re.DOTALL)
+    assert len(figures) == 2
+    assert all('<span class="tag">Hallazgo</span>' in figure for figure in figures)
+    assert all('<a href="#capture-' not in figure for figure in figures)
+
+
 def test_english_reports_translate_labels_and_preserve_user_text(tmp_path, profile, monkeypatch):
     from docx import Document
 
