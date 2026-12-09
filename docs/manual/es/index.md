@@ -1,232 +1,147 @@
 # Manual de CaptoTest
 
-*Español | [English](../en/index.md).*
+Español · [English](../en/index.md)
 
-CaptoTest es una herramienta local para documentar pruebas de software con
-capturas de pantalla, descripciones por voz y reportes listos para compartir.
+Una **ejecución** reúne las capturas, notas y el resultado de una prueba. Si solo necesitas imágenes, puedes guardarlas por separado y armar un reporte después.
 
-## Contenido
-
-- [Inicio rápido e instalación](#primeros-pasos)
-- [Capturas, casos, defectos y documentos](#evidencias-y-reportes)
-- [Sesiones, archivos de evidencia y reportes](#contrato-de-datos)
-- [Configuración y voz](#configuracion)
-- [Solución de problemas y preguntas frecuentes](#solucion-de-problemas-y-preguntas-frecuentes)
-- [Desarrollo, arquitectura y diagramas](#construccion-desde-el-codigo)
-- [Cómo contribuir](https://github.com/jessi0540/CaptoTest/blob/main/CONTRIBUTING.md)
+| Quiero… | Dónde empezar |
+| --- | --- |
+| Documentar una prueba | [Mi primera ejecución](#primeros-pasos) |
+| Usar imágenes que ya tengo | [Panel de capturas](#evidencias-y-reportes) |
+| Volver a una prueba o recuperar un reporte | [Abrir o repetir una prueba](#abrir-o-repetir-una-prueba) |
+| Capturar sin interrupciones | [Modo y edición](#ajustes) |
+| Dictar notas | [Micrófono y voz](#voz) |
+| Resolver un error | [Problemas frecuentes](#problemas) |
+| Automatizar o compilar | [PowerShell](#cli-de-powershell) · [Desarrollo](#compilar) |
 
 ## Primeros pasos
 
-1. Descomprime `CaptoTest-Windows.zip` y abre `CaptoTest.exe` con doble clic.
-   No necesitas instalar Python ni Poetry.
-2. En el menú **Archivo**, pulsa **Probar mi primera captura**, escribe el número de monitor y abre la
-   carpeta indicada. Esta captura es de prueba y no pertenece a una ejecución.
-   Se guarda en `Documentos\CaptoTest\Evidencias\Capturas de prueba`, salvo que
-   hayas configurado otra carpeta.
-3. Pulsa **Iniciar ejecución**, elige caso de prueba, defecto o documento
-   general y escribe el nombre. El documento general no requiere un resultado
-   de prueba y también admite el pie de página configurable.
-4. Usa **Capturar pantalla** o **Marcar hallazgo** tantas veces como necesites.
-5. Pulsa **Finalizar y revisar**, edita las notas, elige el resultado y crea los
-   reportes.
+En Windows 10 u 11 de 64 bits, descarga **CaptoTest-Windows.zip** desde [GitHub](https://github.com/jessi0540/CaptoTest/releases/latest). Extrae todo el ZIP y abre **CaptoTest.exe**. Mantén la carpeta `_internal` junto al ejecutable.
 
-El botón **Ayuda** abre este manual desde la carpeta instalada y sigue
-funcionando si mueves la carpeta descomprimida a otra ubicación.
-En el manual, el botón **Tema** alterna entre automático, claro y oscuro.
+Si los botones de tu descarga difieren, abre **Ayuda → Ayuda** para consultar el manual incluido. La guía en línea también puede describir funciones en desarrollo.
 
-En el primer inicio puedes elegir español o inglés. En
-**Configuración → Perfil → Idioma / Language** puedes cambiarlo para
-los comandos de voz, el JSON, la ayuda y los reportes. Guarda y
-reinicia la aplicación; los alias personalizados se conservan por idioma.
-**Configuración → Perfil → Tema de la aplicación** ofrece
-**Automático**, **Claro** y **Oscuro**. Automático sigue la apariencia de
-aplicaciones de Windows y la opción se conserva entre sesiones.
+### Ejemplo de prueba de acceso
 
-**Ayuda → Acerca de CaptoTest** reúne los créditos y
-enlaces al repositorio, contribuciones y apoyo al desarrollo.
+1. Pulsa **Iniciar ejecución → Caso de prueba**. Escribe *Acceso al portal*, revisa el sistema y el ambiente y confirma el inicio.
+2. Abre la pantalla de acceso. Pulsa **Impr Pant** o usa **Capturar evidencia**. Cuando aparezca **Captura guardada**, pulsa **Abrir captura** para comprobarla.
+3. Si aparece un error, pulsa **Marcar hallazgo**. CaptoTest toma otra captura y la relaciona con la anterior. Anota qué esperabas y qué ocurrió.
+4. Pulsa **Finalizar y revisar**. Corrige las notas y elige el resultado. Si necesitas registrar un defecto, usa **Crear defecto de hallazgo**, selecciona las imágenes y completa los datos.
+5. Elige la salida. Puedes generar **Word, PDF y HTML**, crear solo el HTML o conservar las capturas y notas para exportarlas después.
 
-### Elige qué quieres hacer
+[Ver un reporte HTML de ejemplo](https://jessi0540.github.io/CaptoTest/assets/demo-report.html)
 
-- **Ejecución de pruebas**. Registra casos, defectos y evidencias, y exporta reportes.
-- **Modo captura**. Usa el monitor configurado, revisa la imagen y guárdala como PNG o descártala.
-- **Crear documento**. Elige dónde guardar un Word en blanco, sin iniciar una
-  ejecución ni añadir capturas o datos de pruebas. Después puedes abrirlo con
-  una aplicación compatible con Word.
-
-La tecla **Impr Pant** captura en la ejecución activa. Si no hay una, permite
-iniciar una ejecución y capturar, o hacer una captura independiente. Si la
-ejecución está pausada, reanúdala antes de capturar. Cierra los diálogos
-abiertos antes de usar el atajo. Si Windows u otra aplicación ocupa la tecla,
-CaptoTest lo advierte y puedes seguir usando los botones. El monitor elegido en
-la captura de prueba se guarda para futuras capturas; puedes cambiarlo en
-**Configuración → Evidencias**.
-
-### Ventana principal
-
-- **Estado actual** y el indicador de color (En espera, Activa o Pausada).
-- **Ejecución de pruebas**: iniciar, capturar, marcar hallazgo, finalizar,
-  pausar/reanudar y abrir evidencia.
-- **Voz**: estado del micrófono, comandos activos y el botón
-  **Editar comandos de voz (alias)**.
-- Barra de menú: Archivo, Voz, Configuración y Ayuda.
-- Si minimizas la ventana aparece el botón flotante **Maximizar CaptoTest**; no
-  sale en las capturas. **Bandeja** mantiene la aplicación abierta en la bandeja
-  del sistema. Cerrar la ventana termina el programa, pero conserva la ejecución
-  activa.
+**Si necesitas interrumpir la prueba**, pulsa **Pausar** y luego **Reanudar**. Puedes minimizar la ventana o enviarla a la bandeja. Si cierras la aplicación con una ejecución activa, podrás continuar al abrirla.
 
 ## Evidencias y reportes
 
-Para capturas independientes, abre **Panel de capturas**. Ahí puedes crear una
-captura, ver una vista previa y abrir la imagen o su carpeta sin crear un
-documento. Por defecto se guardan en `Documentos\CaptoTest\Capturas`; cambia
-la carpeta en **Configuración → Evidencias**. El panel muestra los PNG de esa
-carpeta; si eliges guardar una imagen en otra ubicación, no aparecerá allí.
-Selecciona una o varias imágenes y pulsa **Crear documento** para generar un
-caso de prueba, un defecto o un documento general en Word, PDF, HTML o todos
-esos formatos. Esta opción es distinta de **Crear documento** en la ventana
-principal, que crea un Word en blanco. Al terminar puedes abrir el reporte o
-su carpeta. Las capturas originales y cualquier ejecución activa se conservan. **Actualizar** vuelve a
-leer la carpeta, muestra el número de imágenes y mantiene la selección existente.
-Para comparar dos imágenes de igual tamaño, selecciónalas con Ctrl y pulsa
-**Comparar dos capturas**. El resultado resalta en rojo los píxeles distintos
-e indica su porcentaje; puedes guardarlo sin modificar los originales.
-En la vista previa elige **Editar manual**; en el panel selecciona una imagen y
-pulsa **Editar captura**. Guarda la edición con un nombre nuevo: no se sobrescribe
-la imagen original. El editor permite círculos, rectángulos, flechas, texto,
-recorte, desenfoque y deshacer. La edición por voz se retiró.
+### Guardar una captura suelta
 
-Para editar capturas de una ejecución, selecciona `manual` en
-**Configuración → Evidencias → Edición de capturas**. `none` no abre el editor.
-El valor anterior `voice` abre el editor manual por compatibilidad.
-Al guardar se conserva el original en la carpeta de la ejecución y el reporte
-usa la versión editada. El desenfoque no garantiza anonimizar datos sensibles:
-revisa siempre las imágenes y no compartas los originales con datos sensibles.
+En **Configuración → Configuración general → Evidencias**, elige cómo guardar las **Capturas independientes** y pulsa **Guardar**. CaptoTest recuerda tu elección al reiniciar.
 
-En **Configuración → Evidencias** puedes activar el cursor y el resaltado del
-último clic. El círculo se dibuja solo si ese clic está en el monitor capturado.
-Mientras la opción está activa, CaptoTest conserva únicamente la posición del
-último clic fuera de su propia ventana, en memoria; no guarda un historial.
-El resaltado de clics requiere la interfaz gráfica.
-Al guardar una captura aparece un aviso animado y se reproduce «Captura
-guardada» mediante la voz instalada en Windows. Si falla la voz, el aviso
-visual sigue disponible y se informa el error en la tarjeta de micrófono.
-Durante el aviso y el segundo posterior se ignora el reconocimiento para
-evitar que la propia voz del programa se escriba como descripción.
+| Opción | Qué ocurre al capturar |
+| --- | --- |
+| **Guardado rápido** | Guarda el PNG en la carpeta de capturas, confirma el guardado y permite tomar otra imagen. El nombre incluye fecha y hora. Si coinciden, añade un número. |
+| **Revisar antes de guardar** (inicial) | Muestra la imagen y un nombre editable. Puedes editar la imagen o descartarla. Pulsa **Guardar PNG** o **Entrar** en el nombre para guardar en la carpeta configurada. **Guardar como…** abre el diálogo de Windows para elegir otra ubicación. |
 
-Cada ejecución se guarda en su propia carpeta, por defecto en
-`Documentos\CaptoTest\Evidencias`, con el patrón `{name}_{date}_{time}`. Por
-ejemplo: `Renovación_2026-12-03_17-35-47`. Los reportes llevan el nombre del
-caso: `Renovación.docx`, `Renovación.pdf` y `Renovación.html`. Los caracteres no
-permitidos en Windows se sustituyen por `_`, y si dos ejecuciones empiezan en el
-mismo segundo se añade un consecutivo a la carpeta.
+Usa **Tomar captura** en el inicio o **Nueva captura** en el panel. También puedes pulsar **Impr Pant** y elegir una captura independiente. Durante una ejecución, ese atajo añade evidencia al caso.
 
-En la revisión final puedes:
+### Crear un reporte con imágenes existentes
 
-- Editar la descripción de cada captura y elegir el resultado o estado.
-- **Crear defecto de hallazgo**: copia las capturas seleccionadas a un defecto
-  relacionado; permite escribir resultados amplios y elegir severidad y criticidad,
-  por separado de la prioridad.
-- **Crear Word, PDF y visor HTML**, **Solo reporte HTML** o **Conservar solo
-  capturas y notas**.
+1. Abre **Panel de capturas**. Si las imágenes están en otra carpeta, copia los PNG a la carpeta del panel y pulsa **Actualizar**.
+2. Para renombrar una imagen, selecciónala y pulsa **Cambiar nombre** o **F2**. Escribe un nombre libre. La extensión PNG se conserva.
+3. Selecciona las imágenes con **Ctrl** o **Mayús** y pulsa **Generar documento con capturas**.
+4. Escribe un nombre. Elige caso, defecto o documento general y selecciona Word, PDF, HTML o todos los formatos.
+5. Genera el documento y abre el archivo o su carpeta. Puedes hacerlo mientras otra ejecución sigue activa.
 
-Para exportar más tarde usa **Abrir evidencia** y elige su `session.json`.
-En el reporte HTML, abre una captura y elige **Horizontal** o **Vertical**
-para cambiar la dirección del carrusel; usa las flechas para avanzar o volver.
-Guardar o exportar muestra la ubicación, sin abrir el Explorador automáticamente.
+**Editar.** Selecciona una imagen y pulsa **Editar captura** para recortar, dibujar, añadir texto o desenfocar. Guarda la copia con otro nombre. En una ejecución, el reporte usa la edición y la carpeta conserva el original. Revisa los datos visibles antes de compartir archivos. El desenfoque puede dejar información legible.
 
-### Visor HTML y modo oscuro
+**Comparar.** Selecciona dos imágenes del mismo tamaño y pulsa **Comparar dos capturas**. Verás las diferencias en rojo y el porcentaje de píxeles que cambiaron.
 
-El reporte HTML es un único archivo con las capturas incrustadas y funciona sin
-conexión. Haz clic en una captura para ampliarla; navega con ← →, acerca con `+`
-y cierra con Esc.
+### Abrir o repetir una prueba
 
-Los identificadores internos no se muestran en los reportes. Las capturas sin
-nota conservan su número y hora, sin rellenar una descripción genérica.
-En HTML, los hallazgos muestran una etiqueta y enlazan la captura anterior
-cuando está disponible en el reporte.
+| Tarea | Pasos |
+| --- | --- |
+| Consultar la evidencia | Sin una ejecución activa, busca una de las cinco últimas en el inicio y pulsa **Abrir carpeta**. |
+| Validar una corrección | En un caso reciente, pulsa **Repetir prueba**. Revisa nombre, sistema y ambiente. Al iniciar se crea otra carpeta con sus propias capturas y resultado. |
+| Generar reportes de nuevo | Pulsa **Abrir evidencia**, selecciona el archivo `session.json` de la prueba y confirma la exportación. |
+| Trasladar una ejecución | Copia toda su carpeta, incluidas las imágenes y `session.json`. Para compartir solo el reporte interactivo basta el HTML. |
 
-El botón **Modo oscuro** de la esquina superior alterna entre claro y oscuro, y
-recuerda tu elección. Con `report_theme` en **Configuración → Reportes** eliges el
-tema inicial: `auto` (sigue al sistema), `light` o `dark`.
+En una instalación nueva encontrarás las pruebas en `Documentos\CaptoTest\Evidencias` y los PNG sueltos en `Documentos\CaptoTest\Capturas`. Si cambiaste las rutas o usabas TestTrace, consulta las carpetas en **Configuración → Configuración general → Evidencias**.
 
-### Encabezado y pie de los reportes
+### Leer y personalizar reportes
 
-Se editan en **Configuración → Reportes** (o con el botón «Encabezado y pie de
-reportes») y se aplican a Word, PDF y HTML. Tokens disponibles: `{title}`,
-`{name}`, `{project}`, `{system}`, `{environment}`, `{build}`,
-`{executor}`, `{date}` y `{result}`. Word y PDF añaden además el número de página.
-También puedes elegir un PNG para mostrarlo junto al texto del pie. La imagen
-queda incrustada en cada reporte; conserva el PNG original para crear reportes
-nuevos. Si falta o no es un PNG válido, se informa el error al exportar.
-El pie predeterminado para instalaciones nuevas es `CaptoTest | {project}`;
-los pies configurados anteriormente se conservan y pueden cambiarse aquí.
+El HTML funciona sin conexión. Abre una imagen, usa ← y → para recorrer las capturas, **+** para ampliar y **Esc** para cerrar. Puedes cambiar la orientación del carrusel y el tema. Word y PDF usan fondo claro.
 
-## Micrófono y voz
+En **Configuración → Encabezado y pie de reportes** puedes incluir un PNG y campos que se rellenan al exportar. Por ejemplo, `{project} · {name} · {result}`. También puedes usar `{title}`, `{system}`, `{environment}`, `{build}`, `{executor}` y `{date}`. Conserva el PNG para futuras exportaciones.
 
-Al abrir la aplicación, el micrófono y el reconocimiento local se inician solos.
-Con **Activar / detener micrófono** puedes pararlos o reanudarlos. El audio se
-procesa localmente y no se guarda. Sin micrófono, los botones y la CLI siguen
-disponibles.
-
-Para mejorar el reconocimiento, usa audífonos o una diadema con micrófono,
-habla claramente cerca del micrófono y busca un lugar tranquilo. CaptoTest
-reduce el ruido de baja frecuencia, pero no elimina voces ni todo el ruido
-ambiental. El aviso inicial ofrece **Recordar más tarde** o **No volver a
-mostrar**. Puedes volver a activarlo en **Configuración → Voz → Mostrar
-recomendaciones de voz al iniciar**. Los botones y atajos siguen disponibles
-cuando el reconocimiento no es fiable.
-
-El ZIP incluye los modelos Vosk `vosk-model-small-es-0.42` y
-`vosk-model-small-en-us-0.15` (licencia Apache 2.0). Su reconocimiento no se ha
-verificado con todos los acentos. Al ejecutar desde el código, el primer uso
-prepara el modelo seleccionado automáticamente (requiere internet solo esa
-vez); para preparar ambos antes de compilar ejecuta
-`poetry run python scripts\download_voice_model.py`.
-
-### Flujo por voz
-
-1. Di «iniciar ejecución».
-2. Elige el tipo: «caso de prueba» o «crear defecto».
-3. Dicta el nombre y di «guardar ejecución».
-4. Después puedes decir «captura», «marcar hallazgo», «pausar», «reanudar» o
-   «finalizar». Finalizar guarda la descripción pendiente y abre la revisión.
-
-### Modo guiado y modo reunión
-
-- **Modo guiado**: tras cada captura se abre el campo de descripción. Dicta la
-  nota y di «guardar descripción» u «omitir descripción» para cerrarlo; los
-  botones siguen disponibles.
-- **Modo reunión**: no se abre ningún cuadro y la captura continúa sin
-  interrupciones. Las notas se agregan en la revisión final.
-
-En **Configuración → Evidencias** puedes desactivar las solicitudes de
-descripción. En el cuadro de descripción también puedes dejar de solicitarlas
-solo durante la ejecución actual o para la actual y las futuras. El texto ya
-escrito se conserva.
-
-### Cambiar los comandos
-
-Pulsa **Editar comandos de voz (alias)** o abre **Configuración → Voz** y separa
-las frases con coma. Incluyen inicio, captura, pausa y descripción.
-Los cambios se aplican sin reiniciar el micrófono. Cambiar las
-frases no cambia el idioma acústico del modelo: elígelo en el perfil y reinicia
-CaptoTest.
+<a id="ajustes" name="ajustes"></a>
 
 ## Configuración
 
-En una instalación nueva el perfil está en
-`%LOCALAPPDATA%\CaptoTest\config.json`, las evidencias en
-`Documentos\CaptoTest\Evidencias` y las capturas en `Documentos\CaptoTest\Capturas`.
-Si existen carpetas de la versión anterior, se siguen usando sin mover ni duplicar
-archivos; las rutas configuradas por la persona también se conservan. Si existen
-ambas carpetas de configuración, la aplicación avisa y se detiene para evitar
-escoger o sobrescribir datos sin autorización.
-Si las carpetas anteriores ya se han renombrado a `CaptoTest`, la aplicación
-reconoce las rutas antiguas de sesiones y de las opciones de carpetas e imagen
-del pie, sin modificar las notas ni otras rutas personalizadas.
-El archivo `config.example.json` contiene los valores iniciales. La ventana de
-configuración tiene las pestañas Perfil, Evidencias, Reportes y Voz, con ayudas
-emergentes y un editor JSON que valida antes de guardar.
+Abre **Configuración → Configuración general** antes de iniciar la prueba. Cada ejecución guarda su propio perfil.
+
+| Si quieres… | Ajuste |
+| --- | --- |
+| Añadir una nota tras cada captura | En **Evidencias**, elige **Guiado** y activa la solicitud de descripciones. |
+| Capturar sin ventanas durante una reunión | Elige **Reunión** y **Sin edición**. Añade las notas al finalizar. |
+| Anotar la imagen al capturar | En **Edición de capturas**, elige **Manual**. El editor se abre incluso en modo Reunión. |
+| Cambiar de pantalla | Ajusta **Monitor** o usa **Archivo → Probar mi primera captura**. |
+| Mostrar el puntero o el último clic | Activa las opciones en **Evidencias**. El resaltado requiere la interfaz gráfica y un clic en el monitor capturado. |
+| Cambiar idioma, tema o datos del proyecto | Abre **Perfil**. Reinicia la aplicación tras cambiar el idioma. |
+
+<a id="voz" name="voz"></a>
+
+## Micrófono y voz
+
+El micrófono se inicia al abrir CaptoTest. Puedes detenerlo en la cabecera y trabajar con los botones. El reconocimiento se procesa en tu equipo y el audio no se guarda. El ZIP incluye los modelos Vosk en español e inglés.
+
+1. Abre **Voz → Probar micrófono** y comprueba qué frase aparece junto al micrófono.
+2. Di «iniciar ejecución», «caso de prueba», el nombre y «guardar ejecución».
+3. Di «captura» o «marcar hallazgo». Si se abre la descripción, dicta la nota y di «guardar descripción» u «omitir descripción».
+4. Di «finalizar» y revisa el resultado en pantalla.
+
+Personaliza las frases en **Voz → Editar comandos de voz (alias)**. Separa las alternativas con comas y usa frases distintas para las acciones disponibles al mismo tiempo.
+
+<a id="problemas" name="problemas"></a>
+
+## Solución de problemas y preguntas frecuentes
+
+| Problema | Qué hacer |
+| --- | --- |
+| La captura muestra otra pantalla | Prueba el monitor desde **Archivo → Probar mi primera captura**. La numeración empieza en 1. |
+| Impr Pant no responde | Cierra los diálogos, reanuda la prueba si está pausada y comprueba si Windows u otra aplicación usa la tecla. También puedes usar los botones. |
+| Falta una imagen en el panel | Comprueba la carpeta y la extensión PNG. Las capturas de una ejecución están en la carpeta de esa prueba. |
+| Se interrumpió el cierre | Vuelve a abrir CaptoTest. Si ya se guardaron fecha y resultado, la ejecución queda en el historial. Si sigue activa, revisa y finaliza. |
+| Falló la exportación | Cierra los reportes abiertos, revisa la carpeta y el PNG del pie. Vuelve a exportar con **Abrir evidencia**. |
+| El micrófono no reconoce comandos | Revisa los permisos y la entrada de Windows, el idioma y las frases configuradas. Espera a que termine el aviso de captura antes de dictar. |
+
+Para [reportar un error](https://github.com/jessi0540/CaptoTest/issues/new/choose), incluye los pasos, lo que esperabas y lo que ocurrió. Copia la versión y el commit de **Ayuda → Acerca de CaptoTest** si aparecen. Retira los datos privados de los adjuntos.
+
+## CLI de PowerShell
+
+Abre PowerShell en la carpeta extraída. La consola comparte la ejecución con la ventana. Prueba estos comandos uno por uno y muestra la pantalla que quieres guardar antes de capturar.
+
+```powershell
+.\CaptoTest-CLI.exe --version
+.\CaptoTest-CLI.exe --idioma es --ayuda
+.\CaptoTest-CLI.exe iniciar --tipo caso --nombre "Acceso al portal"
+.\CaptoTest-CLI.exe captura --descripcion "Formulario de acceso"
+.\CaptoTest-CLI.exe hallazgo --descripcion "Error al confirmar"
+.\CaptoTest-CLI.exe estado
+.\CaptoTest-CLI.exe finalizar --resultado Fallado --reporte all
+```
+
+Con `--reporte` elige `docx`, `pdf`, `html`, `both` (Word y PDF), `all` o `none` (solo evidencia, opción predeterminada). Para exportar después, sustituye la ruta por la de tu prueba.
+
+```powershell
+.\CaptoTest-CLI.exe reporte --sesion "C:\ruta\session.json" --formato html
+```
+
+Desde el código, sustituye `.\CaptoTest-CLI.exe` por `poetry run captotest`. Puedes usar comandos en ambos idiomas. `--idioma` cambia los mensajes de consola para esa llamada.
+
+## Referencia de configuración
+
+El archivo `%LOCALAPPDATA%\CaptoTest\config.json` guarda las preferencias. Las instalaciones anteriores pueden usar `TestTrace`. Si existen ambas carpetas, conserva las dos y revisa sus datos antes de elegir cuál usar. El editor JSON está en la pestaña **Voz**.
 
 | Campo | Qué hace |
 |---|---|
@@ -235,6 +150,7 @@ emergentes y un editor JSON que valida antes de guardar.
 | `monitor` | Número del monitor (empieza en 1) |
 | `carpeta_evidencias` | Carpeta de evidencia; vacío usa la predeterminada |
 | `carpeta_capturas` | Carpeta del panel de capturas; vacío usa la predeterminada |
+| `guardado_capturas` | `revisar` (inicial) o `rapido` para capturas independientes |
 | `patron_carpeta` | Nombre de carpeta; admite `{name}`, `{date}`, `{time}` y `{number}` |
 | `encabezado_reporte`, `pie_reporte` | Encabezado y pie de los reportes |
 | `imagen_pie_reporte` | PNG opcional junto al texto del pie |
@@ -249,58 +165,7 @@ emergentes y un editor JSON que valida antes de guardar.
 | `consejos_voz` | Muestra las recomendaciones de voz al iniciar si es `true` |
 | `comandos` | Frases de los comandos de voz |
 
-La aplicación valida conflictos de alias y el formato de nombres al guardar.
-Conserva una copia válida en `config.last-good.json` y, si el JSON actual es
-inválido, guarda el archivo dañado como `config.invalid-*.json`. Cada ejecución
-guarda también una copia del perfil utilizado. El UUID sigue siendo el
-identificador estable en los manifiestos y el índice local.
-Si una versión antigua mezcla claves en español e inglés, CaptoTest reconcilia
-las opciones compatibles y conserva el original como `config.mixed-*.json`.
-Si las opciones se contradicen, no decide por ti: conserva los archivos e
-informa del conflicto. Evita volver a abrir ejecutables antiguos.
-
-## Solución de problemas y preguntas frecuentes
-
-**¿Necesito Python o Word?** No para usar el ZIP ni generar reportes. Necesitas
-una aplicación compatible para abrir o editar archivos Word.
-
-**¿No funciona el micrófono?** Comprueba permisos de Windows y dispositivo de
-entrada; puedes seguir usando los botones. Los modelos incluidos no requieren
-descarga adicional en el ZIP.
-
-**¿No aparece una captura en el panel?** El panel muestra los PNG de la carpeta
-configurada en **Evidencias**; revisa dónde guardaste el archivo.
-
-**¿La configuración es inválida?** Conserva las copias `config.invalid-*` y
-`config.last-good.json`; no compartas esos archivos sin retirar datos privados.
-Puede requerirse reparación manual si ambas copias fallan.
-
-**¿Dónde informo un error?** Usa el [formulario de bug](https://github.com/jessi0540/CaptoTest/issues/new/choose).
-Quita datos sensibles de capturas y registros antes de adjuntarlos.
-
-## CLI de PowerShell
-
-En el ZIP usa `.\CaptoTest-CLI.exe --idioma es --ayuda`. Desde el código usa
-`poetry run captotest --idioma es --ayuda`. La CLI usa el idioma guardado por
-defecto; `--idioma es` o `--language en` antes del comando cambia los mensajes
-de esa ejecución. Los reportes usan el idioma guardado. Los nombres de comandos
-y opciones en español e inglés funcionan en ambos idiomas:
-
-```powershell
-poetry run captotest iniciar --tipo caso --nombre "Renovación de póliza"
-poetry run captotest captura --descripcion "Datos de renovación"
-poetry run captotest hallazgo --descripcion "Error al confirmar"
-poetry run captotest estado
-poetry run captotest finalizar --resultado Fallado --reporte all
-poetry run captotest reporte --sesion "C:\ruta\a\session.json" --formato html
-```
-
-`--report none` conserva solo los originales; `all` crea Word, PDF y HTML y
-`both` solo Word y PDF. Si falla la exportación, los originales permanecen y
-puedes reintentar con `reporte`. La CLI comparte el estado con la GUI.
-Por ejemplo, el primer comando también puede escribirse
-`poetry run captotest start --type case --name "Renovación de póliza"`.
-Usa `captotest <comando> --ayuda` para consultar sus opciones.
+Si falla la configuración, conserva la última copia válida (`config.last-good.json`) y el archivo dañado (`config.invalid-*.json`). Al combinar claves compatibles de ambos idiomas se guarda el original en `config.mixed-*.json`. Si hay conflictos, revisa las opciones antes de volver a guardar.
 
 ## Contrato de datos
 
@@ -312,28 +177,31 @@ Cada hallazgo referencia su captura y, cuando existe, la anterior. Copia toda la
 carpeta para abrirla en otra computadora. Las futuras implementaciones deben
 comprobar la versión antes de interpretar el manifiesto.
 
+<a id="compilar" name="compilar"></a>
+
 ## Construcción desde el código
 
-Requiere Windows, Python 3.10–3.12 y Poetry 1.8.5.
+Para ejecutar desde el código en Windows, instala Git, Python 3.10–3.12 y Poetry 1.8.5. El primer uso de voz descarga el modelo si hace falta.
 
 ```powershell
+git clone https://github.com/jessi0540/CaptoTest.git
+cd CaptoTest
 poetry install --with test,docs,build
 poetry run pytest
-$env:PLANTUML_JAR = 'C:\ruta\plantuml-1.2024.8.jar'
+poetry run captotest
+```
+
+Para generar el ZIP, cierra la aplicación, instala Java 17 y Graphviz y ajusta la ruta al JAR de PlantUML 1.2024.8. Usa una carpeta de salida libre.
+
+```powershell
+$env:PLANTUML_JAR = 'C:\tools\plantuml-1.2024.8.jar'
 poetry run python scripts\build_docs.py
 poetry run python scripts\download_voice_model.py
-poetry run pyinstaller --noconfirm CaptoTest.spec
+poetry run pyinstaller CaptoTest.spec
 Compress-Archive -Path dist\CaptoTest-Windows\* -DestinationPath dist\CaptoTest-Windows.zip
 ```
 
-El renderizado de diagramas requiere Java y el JAR local de PlantUML 1.2024.8.
-Quien usa el paquete recibe los SVG ya generados y no necesita Java. En
-desarrollo basta `poetry install` y `poetry run captotest`, sin activar un
-entorno virtual. `poetry run testtrace` sigue disponible para scripts anteriores.
-El ZIP incluye `CaptoTest.exe` y `CaptoTest-CLI.exe`.
-El código de la aplicación se empaqueta como bytecode de Python en lugar de
-archivos fuente; esto no es cifrado ni impide la ingeniería inversa. El
-repositorio sigue siendo público bajo su licencia actual.
+La compilación toma el commit de Git. Los cambios locales pendientes pueden compartir ese identificador. Para publicar, el flujo de Windows prueba el ZIP de la etiqueta que coincide con la versión, también al actualizarla y publica ese mismo archivo. Consulta [cómo contribuir](https://github.com/jessi0540/CaptoTest/blob/main/CONTRIBUTING.md).
 
 ## Arquitectura
 
@@ -344,29 +212,20 @@ Vosk para reconocimiento local. Los recursos y modelos se empaquetan mediante
 
 ## Diagramas
 
-El manual incluye los diagramas en español; la versión en inglés usa sus propias
-versiones traducidas.
+<img src="../../html/uml/01-casos-de-uso.svg" alt="Casos de uso"> <a href="../../html/uml/01-casos-de-uso.puml">Ver fuente PlantUML</a>
 
-<img src="../uml/01-casos-de-uso.svg" alt="Casos de uso"> <a href="../uml/01-casos-de-uso.puml">Ver fuente PlantUML</a>
+<img src="../../html/uml/02-componentes.svg" alt="Componentes"> <a href="../../html/uml/02-componentes.puml">Ver fuente PlantUML</a>
 
-<img src="../uml/02-componentes.svg" alt="Componentes"> <a href="../uml/02-componentes.puml">Ver fuente PlantUML</a>
+<img src="../../html/uml/03-estados-ejecucion.svg" alt="Estados"> <a href="../../html/uml/03-estados-ejecucion.puml">Ver fuente PlantUML</a>
 
-<img src="../uml/03-estados-ejecucion.svg" alt="Estados"> <a href="../uml/03-estados-ejecucion.puml">Ver fuente PlantUML</a>
+<img src="../../html/uml/04-secuencia-captura.svg" alt="Captura"> <a href="../../html/uml/04-secuencia-captura.puml">Ver fuente PlantUML</a>
 
-<img src="../uml/04-secuencia-captura.svg" alt="Captura"> <a href="../uml/04-secuencia-captura.puml">Ver fuente PlantUML</a>
+<img src="../../html/uml/05-secuencia-hallazgo.svg" alt="Hallazgo"> <a href="../../html/uml/05-secuencia-hallazgo.puml">Ver fuente PlantUML</a>
 
-<img src="../uml/05-secuencia-hallazgo.svg" alt="Hallazgo"> <a href="../uml/05-secuencia-hallazgo.puml">Ver fuente PlantUML</a>
+<img src="../../html/uml/06-modelo-dominio.svg" alt="Dominio"> <a href="../../html/uml/06-modelo-dominio.puml">Ver fuente PlantUML</a>
 
-<img src="../uml/06-modelo-dominio.svg" alt="Dominio"> <a href="../uml/06-modelo-dominio.puml">Ver fuente PlantUML</a>
-
-<img src="../uml/07-despliegue-local.svg" alt="Despliegue"> <a href="../uml/07-despliegue-local.puml">Ver fuente PlantUML</a>
+<img src="../../html/uml/07-despliegue-local.svg" alt="Despliegue"> <a href="../../html/uml/07-despliegue-local.puml">Ver fuente PlantUML</a>
 
 ## Limitaciones conocidas
 
-Esta versión no implementa campos personalizados, otros atajos globales aparte
-de Impr Pant, selección
-visual de capturas ni inicio automático de Windows. La revisión de pantalla, voz
-y múltiples monitores en hardware físico sigue siendo necesaria. El modo oscuro
-del reporte aplica al HTML; Word y PDF mantienen fondo claro. Los reportes usan
-el idioma seleccionado para sus etiquetas y no sustituyen la revisión visual
-antes de compartir evidencia.
+Impr Pant es el único atajo global. La aplicación no se inicia automáticamente con Windows. Queda pendiente ampliar las pruebas con micrófonos y varios monitores en equipos físicos.

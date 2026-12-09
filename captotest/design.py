@@ -90,6 +90,15 @@ def apply_theme(root, preference="light"):
     style.configure("Card.TFrame", background=p["card"])
     style.configure("Section.TLabel", background=p["card"], foreground=p["accent"], font=("Segoe UI Semibold", 13))
     style.configure("Status.TLabel", background=p["card"], foreground=p["ink"], font=("Segoe UI Semibold", 12))
+    style.configure("Finding.TLabel", background=p["card"], font=("Segoe UI Semibold", 12),
+                    foreground="#ffca70" if p == DARK else p["amber_dark"])
+    for name, background, foreground in (
+        ("Waiting", p["soft"], p["accent"]),
+        ("Active", p["green"], "#ffffff"),
+        ("Paused", p["amber"], "#ffffff"),
+    ):
+        style.configure(f"{name}.TLabel", background=background, foreground=foreground,
+                        padding=(13, 5), font=("Segoe UI Semibold", 10))
     style.configure("Hint.TLabel", background=p["card"], foreground=p["muted"], font=("Segoe UI", 9))
     style.configure("Mic.TLabel", background=p["soft"], foreground=p["ink"], padding=10,
                     font=("Segoe UI Semibold", 10))
@@ -105,7 +114,8 @@ def apply_theme(root, preference="light"):
                               ("Warn", p["amber"], p["amber_dark"]), ("Dark", p["navy"], p["navy_light"])):
         style.configure(f"{name}.TButton", background=base, foreground="#ffffff", borderwidth=0,
                         padding=(14, 10), font=("Segoe UI Semibold", 11))
-        style.map(f"{name}.TButton", background=[("active", hover), ("pressed", hover)])
+        style.map(f"{name}.TButton", background=[("disabled", p["soft"]), ("active", hover), ("pressed", hover)],
+                  foreground=[("disabled", p["muted"])])
     style.configure("Action.TButton", background=p["soft"], foreground=p["ink"], borderwidth=0,
                     padding=(12, 9), font=("Segoe UI Semibold", 10))
     style.map("Action.TButton", background=[("active", p["soft_dark"])])
@@ -119,8 +129,11 @@ def apply_theme(root, preference="light"):
     style.map("TCheckbutton", background=[("active", p["bg"])])
     style.map("TRadiobutton", background=[("active", p["bg"])])
     style.configure("TEntry", fieldbackground=p["field"], foreground=p["ink"], bordercolor=p["line"], padding=6)
-    style.configure("TCombobox", fieldbackground=p["field"], foreground=p["ink"], padding=6)
-    style.map("TCombobox", fieldbackground=[("readonly", p["field"])], foreground=[("readonly", p["ink"])])
+    style.configure("TCombobox", fieldbackground=p["field"], foreground=p["ink"], padding=6,
+                    background=p["soft"], arrowcolor=p["ink"], bordercolor=p["line"])
+    style.map("TCombobox", fieldbackground=[("readonly", p["field"])], foreground=[("readonly", p["ink"])],
+              background=[("active", p["soft_dark"])], selectbackground=[("readonly", p["brand"])],
+              selectforeground=[("readonly", "#ffffff")])
     style.configure("TNotebook", background=p["bg"], borderwidth=0)
     style.configure("TNotebook.Tab", padding=(16, 8), background=p["soft"], foreground=p["ink"],
                     font=("Segoe UI Semibold", 10))

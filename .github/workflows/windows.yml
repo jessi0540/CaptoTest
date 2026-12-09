@@ -12,6 +12,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.10"
@@ -35,6 +38,15 @@ jobs:
         run: |
           Compress-Archive -Path dist\CaptoTest-Windows\* -DestinationPath dist\CaptoTest-Windows.zip
           Expand-Archive dist\CaptoTest-Windows.zip -DestinationPath "$env:RUNNER_TEMP\captotest"
+          $version = poetry run python -c "from captotest import __version__; print(__version__)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $actual = & "$env:RUNNER_TEMP\captotest\CaptoTest-CLI.exe" --version
+          if ($LASTEXITCODE -ne 0 -or $actual -cne "$version (commit $env:GITHUB_SHA)") {
+            throw "Versión o commit incorrecto en el ZIP: $actual"
+          }
+          if ($env:GITHUB_REF -clike 'refs/tags/v*' -and $env:GITHUB_REF_NAME -cne "v$version") {
+            throw "La etiqueta debe coincidir con v$version"
+          }
           & "$env:RUNNER_TEMP\captotest\CaptoTest-CLI.exe" --help
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           & "$env:RUNNER_TEMP\captotest\CaptoTest-CLI.exe" --language en --help
@@ -71,3 +83,71 @@ jobs:
         with:
           name: CaptoTest-Windows
           path: dist\CaptoTest-Windows.zip
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && !github.event.deleted && startsWith(github.ref, 'refs/tags/v')
+    concurrency: release-${{ github.ref }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: CaptoTest-Windows
+      - name: Publicar el ZIP probado
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          commit=$(gh api "repos/$GH_REPO/commits/$GITHUB_REF_NAME" --jq .sha)
+          if [[ "$commit" != "$GITHUB_SHA" ]]; then
+            echo "La etiqueta ya no apunta al commit probado"
+            exit 1
+          fi
+          cat > notes.md <<EOF
+          **Windows 10/11 · 64 bits · En desarrollo / In development**
+
+          Descarga **CaptoTest-Windows.zip**, extrae todo y abre **CaptoTest.exe**.
+          Para guardar varias imágenes, elige **Guardado rápido** en Configuración → Evidencias.
+          En el panel puedes renombrarlas con F2 y generar un documento en Word, PDF o HTML.
+          También puedes repetir pruebas recientes y recuperar ejecuciones tras un cierre interrumpido.
+
+          Download **CaptoTest-Windows.zip**, extract everything and open **CaptoTest.exe**.
+          Choose **Quick save** under Settings → Evidence. Rename screenshots with F2
+          and combine them into Word, PDF or HTML. You can also repeat recent tests
+          and recover runs after an interrupted save.
+
+          [Manual](https://jessi0540.github.io/CaptoTest/) · [Commit $GITHUB_SHA](https://github.com/$GH_REPO/commit/$GITHUB_SHA)
+          EOF
+          tag="$GITHUB_REF_NAME"
+          zip=CaptoTest-Windows.zip
+          if ! gh release view "$tag" >/dev/null 2>&1; then
+            gh release create "$tag" "$zip" --verify-tag --title "CaptoTest $tag" --notes-file notes.md
+            exit 0
+          fi
+
+          # Upload first so a failed transfer leaves the previous download available.
+          api="repos/$GH_REPO/releases"
+          staged="CaptoTest-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT.zip"
+          mv "$zip" "$staged"
+          gh release upload "$tag" "$staged"
+          assets=$(gh api "$api/tags/$tag" --jq '.assets')
+          old=$(jq -r --arg name "$zip" '.[] | select(.name == $name) | .id' <<< "$assets")
+          new=$(jq -r --arg name "$staged" '.[] | select(.name == $name) | .id' <<< "$assets")
+          test -n "$new"
+          rename_asset() {
+            gh api --silent --method PATCH "$api/assets/$1" -f name="$2"
+          }
+          if [[ -n "$old" ]]; then
+            rename_asset "$old" "previous-$old.zip"
+          fi
+          if ! rename_asset "$new" "$zip"; then
+            if [[ -n "$old" ]]; then rename_asset "$old" "$zip"; fi
+            exit 1
+          fi
+          gh release edit "$tag" --title "CaptoTest $tag" --notes-file notes.md
+          if [[ -n "$old" ]]; then
+            gh api --silent --method DELETE "$api/assets/$old"
+          fi

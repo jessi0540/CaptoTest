@@ -53,6 +53,65 @@ def test_sessions_are_independent_and_reopenable(tmp_path, profile):
     assert store.get(second["id"])[1]["result"] == "Pasado"
 
 
+@pytest.mark.parametrize("reopen", [True, False])
+def test_interrupted_finish_preserves_evidence_and_allows_next_run(tmp_path, profile, monkeypatch, reopen):
+    from captotest import storage
+
+    store = Store(tmp_path / "state")
+    first = store.start("case", "Primero", profile)
+    capture = store.capture("Evidencia", grabber=image)
+    folder, _ = store.get()
+    original = (folder / capture["file"]).read_bytes()
+    replace = storage.os.replace
+
+    def interrupt_index(source, target):
+        if target == store.state_path:
+            raise OSError("interrupted index write")
+        return replace(source, target)
+
+    with monkeypatch.context() as patch:
+        patch.setattr(storage.os, "replace", interrupt_index)
+        with pytest.raises(OSError, match="interrupted index write"):
+            store.finish("Pasado")
+
+    assert read_json(store.state_path)["active"] == first["id"]
+    manifest = (folder / "session.json").read_bytes()
+    if reopen:
+        store = Store(store.base)
+        assert store.active() is None
+        assert read_json(store.state_path)["active"] is None
+    second = store.start("case", "Segundo", profile)
+    assert store.active()["id"] == second["id"]
+    saved_folder, saved = store.get(first["id"])
+    assert saved["finished_at"] and saved["result"] == "Pasado"
+    assert (saved_folder / "session.json").read_bytes() == manifest
+    assert (saved_folder / capture["file"]).read_bytes() == original
+
+
+def test_interrupted_manifest_write_keeps_paused_run_active(tmp_path, profile, monkeypatch):
+    from captotest import storage
+
+    store = Store(tmp_path / "state")
+    store.start("case", "Pendiente", profile)
+    paused = store.pause()
+
+    def interrupt_manifest(path, data):
+        assert path.name == "session.json"
+        raise OSError("interrupted manifest write")
+
+    with monkeypatch.context() as patch:
+        patch.setattr(storage, "write_json", interrupt_manifest)
+        with pytest.raises(OSError, match="interrupted manifest write"):
+            store.finish("Pasado")
+
+    reopened = Store(store.base)
+    assert reopened.active() == paused
+    with pytest.raises(ValueError, match="activa"):
+        reopened.start("case", "Segundo", profile)
+    reopened.finish("Pasado")
+    assert reopened.active() is None
+
+
 def test_evidence_folder_names_are_readable_and_unique(tmp_path, profile):
     store = Store(tmp_path / "state")
     first = store.start("case", "Renovación de póliza", profile)
@@ -989,61 +1048,57 @@ def test_english_run_review_saves_result_and_report(tmp_path, monkeypatch):
         root.destroy()
 
 
-@pytest.mark.parametrize(("language", "button_text", "dialog_title"), [
-    ("es", "Crear documento", "Documento creado"),
-    ("en", "Create document", "Document created"),
-])
-def test_main_action_creates_blank_word_without_touching_run(tmp_path, monkeypatch, language, button_text,
-                                                            dialog_title):
+@pytest.mark.parametrize("language", ["es", "en"])
+def test_home_repeats_case_with_fresh_evidence(tmp_path, monkeypatch, language):
     import tkinter as tk
     from tkinter import ttk
-    from docx import Document
-
-    def descendants(widget):
-        for child in widget.winfo_children():
-            yield child
-            yield from descendants(child)
 
     try:
         root = tk.Tk()
     except tk.TclError as exc:
-        pytest.skip(f"Interfaz gráfica no disponible: {exc}")
-    root.withdraw()
+        pytest.skip(str(exc))
     monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path / "state")
     monkeypatch.setattr(App, "toggle_voice", lambda self: None)
-    target = tmp_path / "blank.docx"
-    dialogs = []
-    monkeypatch.setattr("captotest.gui.filedialog.asksaveasfilename",
-                        lambda **kwargs: dialogs.append(kwargs) or str(target))
-    monkeypatch.setattr(App, "screenshot_panel", lambda self: pytest.fail("Opened the screenshot panel"))
     settings = config()
     settings["evidence_dir"] = str(tmp_path / "evidence")
     save_config(switch_language(settings, language, settings["aliases"]))
+    opened = []
+    monkeypatch.setattr("captotest.gui.os.startfile", opened.append)
     try:
         app = App(root)
-        active = app.store.start("case", "Existing run", config())
-        next(widget for widget in descendants(root)
-             if isinstance(widget, ttk.Button) and widget.cget("text") == button_text).invoke()
-        document = Document(target)
-        assert not any(paragraph.text for paragraph in document.paragraphs)
-        assert not document.tables and not document.inline_shapes
-        assert app.store.active()["id"] == active["id"]
-        assert dialogs[0]["defaultextension"] == ".docx"
-        assert any(isinstance(widget, tk.Toplevel) and widget.title() == dialog_title
-                   for widget in root.winfo_children())
+        root.geometry("780x620")
+        previous = app.store.start("case", "Login", dict(config(), system="Portal", environment="QA"))
+        app.store.capture(finding=True, grabber=image)
+        app.update_home()
+        root.update_idletasks()
+        assert app.run_actions.grid_info() and not app.idle_actions.grid_info()
+        assert app.run_actions.winfo_width() >= app.run_actions.winfo_reqwidth()
+        assert app.tr("one_finding") in app.findings.cget("text")
+        app.pause_button.invoke()
+        assert app.status.get() == app.tr("paused")
+        assert app.capture_button.instate(["disabled"])
+        app.pause_button.invoke()
+        assert app.capture_button.instate(["!disabled"])
+        folder, saved = app.store.finish("Pasado")
+        app.update_home()
+        assert app.idle_actions.grid_info() and not app.run_actions.grid_info()
+        row = app.recent_card.winfo_children()[-1]
+        buttons = {w.cget("text"): w for w in row.winfo_children() if isinstance(w, ttk.Button)}
+        buttons[app.tr("open_folder")].invoke()
+        assert opened == [str(folder)]
+        buttons[app.tr("repeat")].invoke()
+        assert app.start_name.get() == "Login"
+        assert app.start_fields["system"].get() == "Portal"
+        assert app.start_fields["environment"].get() == "QA"
+        app.start_fields["environment"].set("Staging")
+        app._save_start_dialog()
+        current = app.store.active()
+        assert current["id"] != previous["id"]
+        assert current["profile"]["environment"] == "Staging"
+        assert not current["captures"] and not current["findings"] and not current["result"]
+        assert app.store.get(previous["id"])[1] == saved
     finally:
         root.destroy()
-
-
-def test_cancel_blank_document_does_not_create_file(tmp_path, monkeypatch):
-    from types import SimpleNamespace
-    from captotest.i18n import text
-
-    monkeypatch.setattr("captotest.gui.filedialog.asksaveasfilename", lambda **kwargs: "")
-    app = SimpleNamespace(root=None, tr=lambda key, **values: text(key, "en", **values),
-                          show_export_result=lambda *args: pytest.fail("Unexpected result dialog"))
-    App.create_document(app)
-    assert not list(tmp_path.glob("*.docx"))
 
 
 @pytest.mark.parametrize(("language", "title", "hint", "refresh"), [
@@ -1176,8 +1231,8 @@ def test_print_screen_choices_and_capture_after_start(tmp_path, monkeypatch):
 
 
 @pytest.mark.parametrize(("language", "panel_title", "create", "html_only", "result_title", "open_html", "open_dir"), [
-    ("es", "Panel de capturas", "Crear documento", "Solo HTML", "Documento creado", "Abrir HTML", "Abrir carpeta"),
-    ("en", "Screenshot panel", "Create document", "HTML only", "Document created", "Open HTML", "Open folder"),
+    ("es", "Panel de capturas", "Generar documento con capturas", "Solo HTML", "Reporte generado", "Abrir HTML", "Abrir carpeta"),
+    ("en", "Screenshot panel", "Create document from screenshots", "HTML only", "Report generated", "Open HTML", "Open folder"),
 ])
 def test_panel_creates_html_document_from_selected_images(tmp_path, monkeypatch, language, panel_title, create,
                                                           html_only, result_title, open_html, open_dir):
@@ -1234,6 +1289,99 @@ def test_panel_creates_html_document_from_selected_images(tmp_path, monkeypatch,
         assert app.store.active()["id"] == active["id"]
         assert len(list((tmp_path / "evidence").glob("**\\Mi documento.html"))) == 1
         assert (captures / "primera.png").exists()
+    finally:
+        root.destroy()
+
+
+def test_standalone_capture_to_document(tmp_path, monkeypatch, profile):
+    import tkinter as tk
+    from datetime import datetime
+    from tkinter import ttk
+    from unittest.mock import Mock
+    from docx import Document
+
+    def widgets(parent, kind):
+        for child in parent.winfo_children():
+            if isinstance(child, kind):
+                yield child
+            yield from widgets(child, kind)
+
+    def click(parent, label):
+        next(w for w in widgets(parent, ttk.Button) if w.cget("text") == label).invoke()
+        assert not errors
+
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(str(exc))
+    folder = tmp_path / "screenshots"
+    save_config(dict(profile, screenshots_dir=str(folder), voice_tips=False))
+    errors = []
+    chooser = Mock(return_value="")
+    monkeypatch.setattr("captotest.gui.filedialog.asksaveasfilename", chooser)
+    monkeypatch.setattr("captotest.gui.messagebox.showerror", lambda title, msg, **kw: errors.append(msg))
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    monkeypatch.setattr("captotest.gui.datetime", Mock(now=lambda: datetime(2026, 1, 2, 3, 4, 5)))
+    colors = iter(["red", "green", "blue", "yellow", "purple"])
+
+    def capture(path, monitor):
+        Image.new("RGB", (100, 60), next(colors)).save(path)
+
+    try:
+        app = App(root)
+        monkeypatch.setattr(app, "grab_screen", capture)
+        monkeypatch.setattr(app, "_capture_saved", lambda open_saved: None)
+        app.settings()
+        saving = next(w for w in widgets(root, ttk.Combobox) if "Guardado rápido" in w.cget("values"))
+        saving.set("Guardado rápido")
+        click(root, "Guardar")
+        assert config()["screenshot_save_mode"] == "quick"
+        app.screenshot_panel()
+        panel = next(w for w in widgets(root, tk.Toplevel) if w.title() == "Panel de capturas")
+        listing = next(widgets(panel, tk.Listbox))
+        for count in range(1, 4):
+            click(panel, "Nueva captura")
+            assert listing.size() == count
+        assert (folder / "Captura_20260102_030405_03.png").exists()
+        listing.selection_set(0)
+        original = (folder / listing.get(0)).read_bytes()
+        monkeypatch.setattr("captotest.gui.simpledialog.askstring", lambda *args, **kw: "Confirmación")
+        click(panel, "Cambiar nombre")
+        assert (folder / "Confirmación.png").read_bytes() == original
+        assert listing.get(listing.curselection()[0]) == "Confirmación.png"
+        listing.selection_set(0, "end")
+        click(panel, "Generar documento con capturas")
+        dialog = next(widgets(panel, tk.Toplevel))
+        next(widgets(dialog, ttk.Entry)).insert(0, "Recorrido")
+        click(dialog, "Generar documento con capturas")
+        output = next(Path(profile["evidence_dir"]).glob("*/Recorrido.docx"))
+        assert len(Document(output).inline_shapes) == 3
+        with ZipFile(output) as archive:
+            assert {archive.read(p) for p in archive.namelist() if p.startswith("word/media/")} == {
+                p.read_bytes() for p in folder.glob("*.png")
+            }
+        assert output.with_suffix(".pdf").is_file()
+        assert output.with_suffix(".html").is_file()
+        panel.destroy()
+
+        save_config(dict(config(), screenshot_save_mode="review"))
+        app.screenshot_mode()
+        preview = next(widgets(root, tk.Toplevel))
+        entry = next(widgets(preview, ttk.Entry))
+        assert entry.get().endswith(".png")
+        entry.delete(0, "end")
+        entry.insert(0, "Revisión")
+        click(preview, "Guardar PNG")
+        assert (folder / "Revisión.png").is_file()
+        chooser.assert_not_called()
+        app.screenshot_mode()
+        preview = next(widgets(root, tk.Toplevel))
+        click(preview, "Guardar como…")
+        chooser.assert_called_once()
+        assert preview.winfo_exists()
+        chooser.return_value = str(tmp_path / "otra.png")
+        click(preview, "Guardar como…")
+        assert (tmp_path / "otra.png").is_file()
     finally:
         root.destroy()
 
@@ -1386,7 +1534,7 @@ def test_first_capture_remembers_monitor_only_after_success(tmp_path, monkeypatc
     save_config(settings)
     try:
         app = App(root)
-        monkeypatch.setattr(app, "_capture_saved", lambda: None)
+        monkeypatch.setattr(app, "_capture_saved", lambda open_saved: None)
 
         def fail_capture(*args):
             raise ValueError("Monitor no disponible")
@@ -1463,12 +1611,14 @@ def test_capture_confirmation_is_visual_and_requests_audio(tmp_path, monkeypatch
     monkeypatch.setattr("captotest.gui.subprocess.Popen", speak)
     try:
         app = App(root)
-        app._capture_saved()
+        opened = []
+        app._capture_saved(lambda: opened.append(True))
         root.update()
         assert app.capture_notice.winfo_exists()
         assert "Captura guardada" in app.capture_notice.winfo_children()[0].cget("text")
         assert "Captura guardada" in calls[0][-1]
-        app._dismiss_capture_notice()
+        app.open_capture.invoke()
+        assert opened == [True]
         assert app.capture_notice is None
     finally:
         root.destroy()
@@ -1536,8 +1686,10 @@ def test_main_screen_opens_and_saves_voice_aliases(tmp_path, monkeypatch):
     try:
         App(root)
         root.update_idletasks()
-        next(widget for widget in descendants(root)
-             if isinstance(widget, ttk.Button) and "Editar comandos de voz" in widget.cget("text")).invoke()
+        menu = next(widget for widget in descendants(root) if isinstance(widget, tk.Menu)
+                    and "Editar comandos de voz" in widget.entrycget(0, "label"))
+        assert menu.index("Probar micrófono") is not None
+        menu.invoke(0)
         root.update_idletasks()
         window = next(widget for widget in root.winfo_children()
                       if isinstance(widget, tk.Toplevel) and widget.title() == "Configuración")
@@ -1625,6 +1777,51 @@ def test_design_text_and_action_colors_meet_contrast():
             assert contrast("#ffffff", palette[background]) >= 4.5
 
 
+@pytest.mark.parametrize(("language", "modes", "editing", "theme"), [
+    ("es", ("Guiado", "Reunión"), ("Sin edición", "Manual"), "dark"),
+    ("en", ("Guided", "Meeting"), ("No editing", "Manual"), "light"),
+])
+def test_capture_settings_selectors(tmp_path, monkeypatch, profile, language, modes, editing, theme):
+    import tkinter as tk
+    from tkinter import ttk
+
+    def descendants(widget):
+        for child in widget.winfo_children():
+            yield child
+            yield from descendants(child)
+
+    monkeypatch.setattr("captotest.storage.user_dir", lambda: tmp_path)
+    monkeypatch.setattr(App, "toggle_voice", lambda self: None)
+    profile = switch_language(profile, language, profile["aliases"])
+    save_config(dict(profile, mode="guided", capture_edit_mode="voice", ui_theme=theme))
+    try:
+        root = tk.Tk()
+    except tk.TclError as exc:
+        pytest.skip(str(exc))
+    root.withdraw()
+    try:
+        app = App(root)
+        for index in (0, 1):
+            app.settings()
+            widgets = list(descendants(root))
+            boxes = {tuple(w.cget("values")): w for w in widgets if isinstance(w, ttk.Combobox)}
+            mode, editor = boxes[modes], boxes[editing]
+            saving = boxes[(app.tr("review_save"), app.tr("quick_save"))]
+            assert saving.current() == index
+            saving.current(1 - index)
+            assert mode.instate(["readonly"]) and editor.instate(["readonly"])
+            assert (mode.get(), editor.get()) == (modes[index], editing[1 - index])
+            mode.current(1 - index)
+            editor.current(index)
+            next(w for w in widgets if isinstance(w, ttk.Button) and w.cget("text") == app.tr("save")).invoke()
+            saved = config()
+            assert saved["mode"] == ("meeting", "guided")[index]
+            assert saved["capture_edit_mode"] == ("none", "manual")[index]
+            assert saved["screenshot_save_mode"] == ("quick", "review")[index]
+    finally:
+        root.destroy()
+
+
 def test_theme_settings_persist_and_follow_system(tmp_path, monkeypatch):
     import tkinter as tk
     from tkinter import ttk
@@ -1692,7 +1889,7 @@ def test_main_screen_uses_selected_language(tmp_path, monkeypatch):
         labels = [widget.cget("text") for widget in descendants(root) if isinstance(widget, ttk.Button)]
         assert "▶  Start run" in labels
         assert "Waiting" in app.status.get()
-        assert "Guided mode" in app.mode_hint.get()
+        assert "Take screenshot" in labels
         app.settings()
         window = next(widget for widget in root.winfo_children()
                       if isinstance(widget, tk.Toplevel) and widget.title() == "Settings")
@@ -1743,6 +1940,8 @@ def test_about_menu_displays_credits_and_opens_links(tmp_path, monkeypatch, lang
         assert "Jessica Esquivel Betancourt" in labels
         assert tagline in labels
         assert any("1.0.0" in label for label in labels)
+        from captotest import build_commit
+        assert f"Commit {build_commit()}" in labels
         for button in (repository, contribute, donate):
             next(widget for widget in descendants(window)
                  if isinstance(widget, ttk.Button) and widget.cget("text") == button).invoke()
@@ -1948,6 +2147,7 @@ def test_language_selector_shows_restart_notice(tmp_path, monkeypatch, initial_l
 
 
 def test_gui_passes_selected_language_to_voice(monkeypatch, profile):
+    from unittest.mock import Mock
     class Variable:
         def set(self, value):
             self.value = value
@@ -1962,6 +2162,8 @@ def test_gui_passes_selected_language_to_voice(monkeypatch, profile):
             pass
 
     class FakeApp:
+        voice_running = App.voice_running
+        mic_button = Mock()
         tr = staticmethod(text)
         voice = None
         root = None

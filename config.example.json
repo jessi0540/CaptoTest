@@ -10,6 +10,7 @@
   "monitor": 1,
   "evidence_dir": "",
   "screenshots_dir": "",
+  "screenshot_save_mode": "review",
   "folder_pattern": "{name}_{date}_{time}",
   "report_header": "CaptoTest | {title} | {name}",
   "report_footer": "CaptoTest | {project}",

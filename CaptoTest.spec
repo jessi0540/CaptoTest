@@ -1,9 +1,15 @@
 # -*- mode: python ; coding: utf-8 -*-
 from PyInstaller.utils.hooks import collect_dynamic_libs, collect_data_files, collect_submodules
 from pathlib import Path
+import subprocess
+
+commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=SPECPATH, text=True).strip()
+commit_file = Path(workpath) / "commit.txt"
+commit_file.write_text(commit, encoding="ascii")
 
 data = [("config.example.json", "."), ("docs/html", "docs/html"), ("assets/captotest.ico", "assets"),
         ("LICENSE", "."), ("THIRD_PARTY_NOTICES.md", "."), ("licenses/Apache-2.0.txt", "licenses")]
+data.append((str(commit_file), "."))
 for name in ("vosk-model-small-es-0.42", "vosk-model-small-en-us-0.15"):
     model_dir = Path(".tools/voice-model") / name
     if not (model_dir / "am" / "final.mdl").is_file():

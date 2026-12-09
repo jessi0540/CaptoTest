@@ -3,7 +3,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from . import __version__
+from . import __version__, build_commit
 from .i18n import LocalizedValueError
 
 
@@ -45,7 +45,7 @@ def parser(language="es"):
                       help=choose("mostrar esta ayuda y salir", "show this help and exit"))
     root.add_argument("--language", "--idioma", choices=("es", "en"), default=language,
                       help=choose("idioma de la CLI", "CLI language"))
-    root.add_argument("--version", action="version", version=__version__,
+    root.add_argument("--version", action="version", version=f"{__version__} (commit {build_commit()})",
                       help=choose("mostrar la versión y salir", "show program version and exit"))
     commands = root.add_subparsers(dest="command", parser_class=CommandParser)
 

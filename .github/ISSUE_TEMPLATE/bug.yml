@@ -9,7 +9,7 @@ body:
     id: version
     attributes:
       label: "Versión / Version"
-      description: "Release o commit / Release or commit"
+      description: "Copia la versión y el commit de Ayuda → Acerca de CaptoTest o de CaptoTest-CLI.exe --version. Si descargaste un ZIP anterior, indica la etiqueta. / Copy the version and commit from Help → About CaptoTest or CaptoTest-CLI.exe --version. For an older ZIP, include the release tag."
     validations:
       required: true
   - type: input

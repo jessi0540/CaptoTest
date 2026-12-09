@@ -7,6 +7,7 @@ SPANISH_KEYS = {
     "environment": "ambiente", "build": "compilacion", "executor": "ejecutor",
     "role": "rol", "mode": "modo", "monitor": "monitor",
     "evidence_dir": "carpeta_evidencias", "screenshots_dir": "carpeta_capturas",
+    "screenshot_save_mode": "guardado_capturas",
     "folder_pattern": "patron_carpeta", "report_header": "encabezado_reporte",
     "report_footer": "pie_reporte", "report_footer_image": "imagen_pie_reporte",
     "report_theme": "tema_reporte", "ui_theme": "tema_interfaz", "language": "idioma",
@@ -30,6 +31,7 @@ SPANISH_ACTIONS = {
 }
 
 SPANISH_VALUES = {
+    "screenshot_save_mode": {"review": "revisar", "quick": "rapido"},
     "mode": {"guided": "guiado", "meeting": "reunion"},
     "report_theme": {"auto": "automatico", "light": "claro", "dark": "oscuro"},
     "ui_theme": {"auto": "automatico", "light": "claro", "dark": "oscuro"},

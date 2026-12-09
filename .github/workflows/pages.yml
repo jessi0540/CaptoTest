@@ -8,6 +8,7 @@ on:
       - 'docs/uml/**'
       - 'mkdocs.yml'
       - 'scripts/build_docs.py'
+      - 'scripts/manual_links.py'
       - 'pyproject.toml'
       - 'poetry.lock'
       - '.github/workflows/pages.yml'

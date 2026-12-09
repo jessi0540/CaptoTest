@@ -1,236 +1,141 @@
-# CaptoTest Manual
+# CaptoTest manual
 
-*[Español](../es/index.md) | English.*
+[Español](../es/index.md) · English
 
-CaptoTest is a local tool for documenting software tests with screenshots,
-voice-dictated notes, and reports that are ready to share.
+A **run** keeps the screenshots, notes, and result of one test together. You can also save individual screenshots and build a report later.
 
-## Contents
-
-- [Quick start and installation](#getting-started)
-- [Screenshots, cases, defects, and documents](#evidence-and-reports)
-- [Sessions, evidence files, and reports](#data-contract)
-- [Configuration and voice](#configuration)
-- [Troubleshooting and FAQ](#troubleshooting-and-faq)
-- [Development, architecture, and diagrams](#building-from-source)
-- [Contributing](https://github.com/jessi0540/CaptoTest/blob/main/CONTRIBUTING.md)
+| I want to… | Start here |
+| --- | --- |
+| Document a test | [My first run](#getting-started) |
+| Use existing images | [Screenshot panel](#evidence-and-reports) |
+| Revisit a test or recover a report | [Open or repeat a test](#open-or-repeat-a-test) |
+| Capture without interruptions | [Mode and editing](#configuration) |
+| Dictate notes | [Microphone and voice](#microphone-and-voice) |
+| Fix a problem | [Troubleshooting](#troubleshooting-and-faq) |
+| Automate or build | [PowerShell](#powershell-cli) · [Development](#building-from-source) |
 
 ## Getting started
 
-1. Unzip `CaptoTest-Windows.zip` and double-click `CaptoTest.exe`. You do not
-   need to install Python or Poetry.
-2. From the **File** menu, choose **Try my first screenshot**, enter a monitor
-   number, and open the folder it shows. This is a sample capture that does not
-   belong to a run. It is saved under
-   `Documents\CaptoTest\Evidencias\Capturas de prueba` unless you configured
-   another folder.
-3. Click **Start run**, choose test case, defect, or
-   general document, and type the name. A general document does not require a
-   test result and also supports the configurable footer.
-4. Use **Capture screen** or **Mark finding** as many times as needed.
-5. Click **Finish and review**, edit the notes, choose the
-   result, and create the reports.
+On 64-bit Windows 10 or 11, download **CaptoTest-Windows.zip** from [GitHub](https://github.com/jessi0540/CaptoTest/releases/latest). Extract the entire ZIP and open **CaptoTest.exe**. Keep the `_internal` folder beside the executable.
 
-The **Help** button opens this manual from the installed folder and
-keeps working if you move the unzipped folder somewhere else.
-In the manual, the **Theme** button cycles through system, light, and dark.
+If your buttons look different, open **Help → Help** for the instructions included with your download. The online guide may cover features under development.
 
-Choose Spanish or English at first launch; change it under
-**Settings → Profile → Idioma / Language**.
-This changes voice commands, JSON keys, help, and reports. Save and restart
-the application; customized aliases are preserved separately for each language.
-**Settings → Profile → Application theme** offers
-**System**, **Light**, and **Dark**. System follows the Windows app appearance
-and the choice persists across launches.
+### Example test for portal sign-in
 
-**Help → About CaptoTest** contains credits and links
-to the repository, contributions, and support for development.
+1. Select **Start run → Test case**. Enter *Portal sign-in*, check the system and environment, and start the run.
+2. Display the sign-in screen. Press **Print Screen** or use **Capture evidence**. When **Screenshot saved** appears, select **Open screenshot** to check the image.
+3. If you spot a problem, select **Mark finding**. CaptoTest takes another screenshot and links it to the previous one. Record what you expected and what happened.
+4. Select **Finish and review**. Check the notes and choose a result. To log a defect, select **Create defect from finding**, choose the images, and fill in the details.
+5. Generate **Word, PDF and HTML**, create just the HTML report, or keep the screenshots and notes for later export.
 
-### Choose a task
+[Open a sample HTML report](https://jessi0540.github.io/CaptoTest/assets/demo-report.en.html)
 
-- **Test run**. Record test cases, defects, and evidence, and export reports.
-- **Capture mode**. Preview the configured monitor, then save the image as a PNG or discard it.
-- **Create document**. Choose where to save a blank Word document, without
-  starting a run or adding screenshots or test data. Open it afterwards with a
-  Word-compatible application.
-
-**Print Screen** captures into the active run. Without an active run, choose
-whether to start one and capture or take a standalone capture. Resume a paused
-run before capturing and close open dialogs before using the shortcut. If
-Windows or another application uses the key, CaptoTest warns you and the
-buttons remain available. The monitor chosen for the sample capture is saved
-for future captures; change it under **Settings → Evidence**.
-
-### Main window
-
-- **Current status** and the colored indicator: waiting, active,
-  or paused.
-- **Test run**: start, capture, mark finding, finish,
-  pause/resume, and open evidence.
-- **Voice**: microphone status, active commands, and the **Edit voice commands
-  (aliases)** button.
-- Menu bar: File, Voice, Settings, and Help.
-- If you minimize the window, a floating **Maximize CaptoTest** button appears;
-  it does not show up in the captures. **System tray** keeps the app running
-  in the system tray. Closing the window exits the program but keeps the active
-  run.
+**Taking a break?** Select **Pause**, then **Resume** when ready. You can minimize the window or send it to the system tray. If you close the app during a run, reopen it to continue.
 
 ## Evidence and reports
 
-For standalone captures, open **Screenshot panel**. You can
-create a capture, preview it, and open the image or its folder without creating
-a document. By default, captures are saved in `Documents\CaptoTest\Capturas`;
-change the folder in **Settings → Evidence**.
-The panel shows PNG files in that folder; images saved elsewhere will not appear.
-Select one or more images and click **Create document** to create a test case,
-defect, or general document in Word, PDF, HTML, or all formats. The original
-captures and any active run remain unchanged. This differs from **Create
-document** on the main screen, which creates a blank Word file. After export,
-open a report or its folder using the offered buttons. **Refresh** reloads the folder,
-shows the image count, and keeps images selected if they are still there.
-To compare two images of the same size, select them with Ctrl and click
-**Compare two screenshots**. The result highlights
-different pixels in red and shows their percentage. You can save the result
-without changing the original files.
-Choose **Edit manually** in the preview, or select an image in the panel and
-click **Edit screenshot**. Save the edit under a new name to preserve the original.
-The editor supports circles, rectangles, arrows, text, cropping, blurring, and
-undo. Voice image editing has been removed.
+### Save a standalone screenshot
 
-To edit captures in a run, select `manual` under **Settings →
-Evidence → Capture editing**.
-`none` does not open the editor; the legacy `voice` value opens the manual editor.
-Saving keeps the original in the run folder
-and uses the edited version in the report. Blurring does not guarantee
-anonymization: review images and do not share originals containing sensitive data.
+Under **Settings → General settings → Evidence**, choose how to save **Standalone screenshots** and select **Save**. CaptoTest remembers your choice after restart.
 
-In **Settings → Evidence**, enable the cursor and
-last-click highlight if desired. A circle is drawn only when the click is on
-the captured monitor. While enabled, CaptoTest keeps only the last click
-position outside its own window in memory; no click history is saved. Click
-highlighting requires the graphical interface.
-When a capture is saved, an animated notice appears and the installed Windows
-voice says "Capture saved" in English or "Captura guardada" in Spanish. If speech fails, the visual
-notice remains available and an error is shown in the microphone card.
-Recognition is ignored during the announcement and for one second afterward
-to prevent the app's own voice from being entered as a description.
+| Option | What happens |
+| --- | --- |
+| **Quick save** | Saves the PNG in the screenshot folder and briefly confirms it. Take another immediately. Names include the date and time, with a number added for duplicates. |
+| **Review before saving** (default) | Shows a preview and editable name. Edit or discard the image, or choose **Save PNG** to use the configured folder. Pressing **Enter** in the name field also saves. **Save as…** opens the Windows dialog for another location. |
 
-Each run is saved in its own folder, by default under
-`Documents\CaptoTest\Evidencias`, using the pattern `{name}_{date}_{time}`, for
-example `Renewal_2026-12-03_17-35-47`. Reports are named after the case:
-`Renewal.docx`, `Renewal.pdf`, and `Renewal.html`. Characters that Windows does
-not allow are replaced with `_`, and a numeric suffix is added to the folder if
-two runs start in the same second.
+Use **Take screenshot** on the home screen or **New screenshot** in the panel. You can also press **Print Screen** and choose a standalone screenshot. During a run, the shortcut adds evidence to that run.
 
-In the final review you can:
+### Build a report from existing images
 
-- Edit each capture's description and choose the result or status.
-- **Create defect from finding**: copies the
-  selected captures into a related defect; enter detailed results and select
-  severity and criticality separately from priority.
-- Create **Word, PDF and HTML viewer**, **HTML report only**, or **keep only
-  captures and notes**.
+1. Open the **Screenshot panel**. If your PNG files are elsewhere, copy them into the panel folder and select **Refresh**.
+2. To rename an image, select it and choose **Rename** or press **F2**. Enter an unused name. The PNG extension is preserved.
+3. Select images with **Ctrl** or **Shift** and choose **Create document from screenshots**.
+4. Enter a name. Choose a test case, defect, or general document and select Word, PDF, HTML, or all formats.
+5. Generate the document and open the file or folder. You can do this during another run.
 
-To export later, use **Open evidence** and choose its
-`session.json`. Saving or exporting shows the location without automatically
-opening File Explorer.
+**Edit.** Select an image and choose **Edit screenshot** to crop, draw, add text, or blur. Save the copy under a new name. During a run, reports use the edited image and the folder keeps the original. Check files before sharing. Blurred information may still be readable.
 
-### HTML viewer and dark mode
+**Compare.** Select two images of the same size and choose **Compare two screenshots**. The comparison highlights changes in red and shows the percentage of pixels that differ.
 
-The HTML report is a single file with the screenshots embedded, and it works
-offline. Click a capture to enlarge it; move with ← →, zoom with `+`, and close
-with Esc. Choose **Horizontal** or **Vertical** for the slide direction; all
-arrow keys navigate between captures.
+### Open or repeat a test
 
-Internal identifiers are not displayed in reports. Captures without a note
-retain their number and time without an automatically generated description.
-In HTML, findings are labeled and link to the previous capture when it is
-available in the report.
+| Task | Steps |
+| --- | --- |
+| Inspect evidence | With no active run, find one of the five most recent runs and select **Open folder**. |
+| Verify a fix | Select **Repeat test** on a recent case. Check the name, system, and environment. Starting creates a separate run with its own screenshots and result. |
+| Export again | Select **Open evidence**, pick the run’s `session.json`, and confirm the export. |
+| Move a run | Copy the whole folder, including images and `session.json`. To share just the interactive report, send the HTML file. |
 
-The **Dark mode** button in the top corner switches between light and dark and
-remembers your choice. Set `report_theme` in **Settings → Reports**
-to pick the initial theme: `auto` (follows the system),
-`light`, or `dark`.
+New installations use `Documents\CaptoTest\Evidencias` for runs and `Documents\CaptoTest\Capturas` for standalone images. For custom or older TestTrace paths, check **Settings → General settings → Evidence**.
 
-### Report header and footer
+### Read and customize reports
 
-Edit them in **Settings → Reports** (or with the **Report header and footer**
-button). They apply to Word, PDF, and HTML. Available tokens:
-`{title}`, `{name}`, `{project}`, `{system}`, `{environment}`, `{build}`,
-`{executor}`, `{date}`, and `{result}`. Word and PDF also add the page number.
-You can also select a PNG to display alongside the footer text. The image is
-embedded in each report; keep the original PNG to create new reports. Export
-reports an error if the file is missing or is not a valid PNG.
-For new installations, the default footer is `CaptoTest | {project}`. Existing
-configured footers are preserved and can be changed here.
+HTML works offline. Open an image, use ← and → to browse, **+** to zoom in, and **Esc** to close. You can change the carousel direction and theme. Word and PDF use a light background.
 
-## Microphone and voice
-
-When the app opens, the microphone and local recognition start by themselves.
-Use **Start / stop microphone** to stop or resume them. Audio is processed
-locally and never saved. Without a microphone, the buttons and the CLI still
-work.
-
-For better recognition, use a headset with a microphone, speak clearly near
-the microphone, and choose a quiet place. CaptoTest reduces low-frequency
-rumble, but cannot eliminate speech or all background noise. The startup tips
-offer **Remind me later** or **Don't show again**. Re-enable them under
-**Settings → Voice → Show voice tips at startup**. Buttons and shortcuts remain
-available when voice recognition is unreliable.
-
-The ZIP bundles the Vosk models `vosk-model-small-es-0.42` and
-`vosk-model-small-en-us-0.15` (Apache 2.0). Their recognition has not been
-verified with all accents. When running from source, the first use prepares
-the selected model automatically (internet is needed only that once); to
-prepare both before building, run `poetry run python scripts\download_voice_model.py`.
-
-### Voice flow
-
-With English selected:
-
-1. Say "start run".
-2. Choose "test case" or "create defect".
-3. Dictate the name and say "save run".
-4. Say "capture", "mark finding", "pause", "resume", or "finish" as needed.
-   Finishing saves any pending description and opens the review.
-
-### Guided mode and meeting mode
-
-- **Guided mode**: after each capture, a description field opens. Dictate the
-  note and say "save description" or "skip description" to close it; the
-  buttons remain available.
-- **Meeting mode**: no dialog opens and capturing continues uninterrupted. Add
-  notes in the final review.
-
-Under **Settings → Evidence**, you can disable
-description prompts. The description dialog also lets you disable them for
-the current run only, or for both the current and future runs. Text already
-entered is saved.
-
-### Changing the commands
-
-Click **Edit voice commands (aliases)** or open **Settings → Voice** and
-separate phrases with commas. The groups are `start`, `case`, `defect`,
-`save_name`, `capture`, `finding`, `pause`, `resume`, `finish`,
-`save_description`, and `skip_description`. Changes apply
-without restarting the microphone. Changing aliases does not change the model
-language: select it in the profile and restart CaptoTest.
+Under **Settings → Report header and footer**, add a PNG and fields that fill in on export, such as `{project} · {name} · {result}`. Other fields include `{title}`, `{system}`, `{environment}`, `{build}`, `{executor}`, and `{date}`. Keep the PNG for future exports.
 
 ## Configuration
 
-For a fresh installation, the profile is stored in
-`%LOCALAPPDATA%\CaptoTest\config.json`, evidence in
-`Documents\CaptoTest\Evidencias`, and screenshots in `Documents\CaptoTest\Capturas`.
-Existing folders from the previous version are still used without moving or copying
-files; user-configured paths are also preserved. If both configuration folders
-exist, the app reports the conflict and stops instead of choosing or overwriting
-data without permission.
-If the old folders have already been renamed to `CaptoTest`, the app recognizes
-old session paths and folder and footer-image settings without changing notes or
-other custom paths.
-`config.example.json` holds the initial values. The settings window has Profile,
-Evidence, Reports, and Voice tabs, with tooltips and a JSON editor that validates
-before saving.
+Open **Settings → General settings** before starting a test. Each run saves its own profile.
+
+| Goal | Setting |
+| --- | --- |
+| Add a note after each screenshot | Under **Evidence**, choose **Guided** and enable description prompts. |
+| Capture without interruptions | Choose **Meeting** and **No editing**. Add notes during final review. |
+| Annotate each screenshot | Choose **Manual** under **Screenshot editing**. This opens the editor even in Meeting mode. |
+| Switch screens | Change **Monitor** or use **File → Try my first screenshot**. |
+| Show the pointer or last click | Enable these options under **Evidence**. Click highlighting requires the desktop app and a click on the captured monitor. |
+| Change language, theme, or project details | Open **Profile**. Restart after changing language. |
+
+## Microphone and voice
+
+The microphone starts when you open CaptoTest. Stop it in the header to work with buttons. Recognition runs locally and the app does not save audio. The ZIP includes Spanish and English Vosk models.
+
+1. Open **Voice → Test microphone** and check the phrase beside the microphone button.
+2. Say “start run”, “test case”, the name, and “save run”.
+3. Say “capture” or “mark finding”. If prompted, dictate a note and say “save description” or “skip description”.
+4. Say “finish” and review the result on screen.
+
+Customize phrases under **Voice → Edit voice commands (aliases)**. Separate alternatives with commas and use distinct phrases for actions available at the same time.
+
+## Troubleshooting and FAQ
+
+| Problem | What to do |
+| --- | --- |
+| Wrong screen | Use **File → Try my first screenshot**. Monitor numbering starts at 1. |
+| Print Screen does nothing | Close dialogs, resume a paused run, and check whether Windows or another app uses the key. You can also use the buttons. |
+| Missing image in the panel | Check the folder and PNG extension. Run screenshots live in the individual run folder. |
+| Saving stopped during finish | Reopen CaptoTest. If the end time and result were saved, look in recent runs. If still active, review and finish the run. |
+| Export failed | Close open reports, check the folder and footer PNG, then retry with **Open evidence**. |
+| Voice commands fail | Check Windows microphone permissions, input device, language, and configured phrases. Wait for the capture announcement to finish before dictating. |
+
+When [reporting a bug](https://github.com/jessi0540/CaptoTest/issues/new/choose), include steps, expected behavior, and actual behavior. Copy the version and commit from **Help → About CaptoTest** when available. Remove private information from attachments.
+
+## PowerShell CLI
+
+Open PowerShell in the extracted folder. The CLI shares the desktop app’s active run. Run each command separately and display the desired screen before capturing.
+
+```powershell
+.\CaptoTest-CLI.exe --version
+.\CaptoTest-CLI.exe --language en --help
+.\CaptoTest-CLI.exe start --type case --name "Portal sign-in"
+.\CaptoTest-CLI.exe capture --description "Sign-in form"
+.\CaptoTest-CLI.exe finding --description "Error on submit"
+.\CaptoTest-CLI.exe status
+.\CaptoTest-CLI.exe finish --result Failed --report all
+```
+
+Use `--report` with `docx`, `pdf`, `html`, `both` (Word and PDF), `all`, or `none` (evidence only, the default). To export later, substitute the path to your run.
+
+```powershell
+.\CaptoTest-CLI.exe report --session "C:\path\session.json" --format html
+```
+
+From source, replace `.\CaptoTest-CLI.exe` with `poetry run captotest`. Commands work in either language. The `--language` option changes console messages for that invocation.
+
+## Settings reference
+
+Preferences live in `%LOCALAPPDATA%\CaptoTest\config.json`. Older installations may use `TestTrace`. If both folders exist, keep both and check their contents before choosing which to use. The JSON editor is on the **Voice** tab.
 
 | Field | What it does |
 |---|---|
@@ -247,63 +152,14 @@ before saving.
 | `language` | `es` or `en`; changes the JSON field names and voice model |
 | `capture_descriptions` | Prompts for descriptions in guided mode when `true` |
 | `capture_edit_mode` | `none` or `manual`; the legacy `voice` value opens the manual editor |
+| `screenshot_save_mode` | `review` (default) or `quick` for standalone screenshots |
 | `include_cursor` | Includes the visible Windows cursor |
 | `highlight_clicks` | Marks the last external click in the graphical interface |
 | `voice_model` | Optional and advanced; leave empty to use the bundled model |
 | `voice_tips` | Show voice tips at startup when `true` |
 | `aliases` | Voice command phrases |
 
-The app validates alias conflicts and folder name formats when saving. It keeps a
-valid copy in `config.last-good.json` and, if the current JSON is invalid, keeps
-the damaged file as `config.invalid-*.json`. Each run also stores a copy of the
-profile it used. The UUID remains the stable identifier in the manifests and the
-local index.
-If an older version mixes Spanish and English keys, CaptoTest reconciles
-compatible settings and saves the original as `config.mixed-*.json`.
-Conflicting settings are reported rather than silently discarded. Avoid
-reopening older executables.
-
-## Troubleshooting and FAQ
-
-**Do I need Python or Word?** Not to use the ZIP or generate reports. Use a
-compatible application to open or edit Word files.
-
-**Microphone not working?** Check Windows permissions and the input device; the
-buttons still work. The ZIP includes the models and needs no additional download.
-
-**Capture missing from the panel?** The panel lists PNG files in the folder
-configured under **Evidence**; check where the image was saved.
-
-**Invalid configuration?** Keep the `config.invalid-*` and
-`config.last-good.json` backups; remove private information before sharing.
-Manual recovery may be required if both copies fail.
-
-**Where do I report a bug?** Use the [bug form](https://github.com/jessi0540/CaptoTest/issues/new/choose).
-Remove sensitive information from screenshots and logs before attaching them.
-
-## PowerShell CLI
-
-Use `.\CaptoTest-CLI.exe --language en --help` in the ZIP or
-`poetry run captotest --language en --help` from source. The CLI uses the
-saved language by default; `--language en` or `--idioma es` before the command
-changes CLI messages for that invocation. Report labels use the saved language.
-English and Spanish command and option names are available in either language:
-
-```powershell
-poetry run captotest start --type case --name "Policy renewal"
-poetry run captotest capture --description "Renewal data"
-poetry run captotest finding --description "Error on confirm"
-poetry run captotest status
-poetry run captotest finish --result Failed --report all
-poetry run captotest report --session "C:\path\to\session.json" --format html
-```
-
-`--report none` keeps only the originals; `all` creates Word, PDF, and HTML, and
-`both` creates only Word and PDF. If an export fails, the originals remain and
-you can retry with `report`. The CLI shares its state with the GUI.
-For example, the same first command can be written as
-`poetry run captotest iniciar --tipo caso --nombre "Policy renewal"`.
-Use `captotest <command> --help` to see the available options.
+If settings fail to load, keep the last valid copy (`config.last-good.json`) and the damaged file (`config.invalid-*.json`). When merging compatible keys in both languages, the app saves the original as `config.mixed-*.json`. Resolve conflicting settings before saving again.
 
 ## Data contract
 
@@ -317,26 +173,27 @@ must check the version before interpreting the manifest.
 
 ## Building from source
 
-Requires Windows, Python 3.10–3.12, and Poetry 1.8.5.
+To run from source on Windows, install Git, Python 3.10–3.12, and Poetry 1.8.5. First use of voice downloads the model if needed.
 
 ```powershell
+git clone https://github.com/jessi0540/CaptoTest.git
+cd CaptoTest
 poetry install --with test,docs,build
 poetry run pytest
-$env:PLANTUML_JAR = 'C:\path\plantuml-1.2024.8.jar'
+poetry run captotest
+```
+
+To build the ZIP, close the app, install Java 17 and Graphviz, and adjust the path to the PlantUML 1.2024.8 JAR. Use a fresh output folder.
+
+```powershell
+$env:PLANTUML_JAR = 'C:\tools\plantuml-1.2024.8.jar'
 poetry run python scripts\build_docs.py
 poetry run python scripts\download_voice_model.py
-poetry run pyinstaller --noconfirm CaptoTest.spec
+poetry run pyinstaller CaptoTest.spec
 Compress-Archive -Path dist\CaptoTest-Windows\* -DestinationPath dist\CaptoTest-Windows.zip
 ```
 
-Rendering the diagrams requires Java and the local PlantUML 1.2024.8 JAR. People
-using the package receive the pre-rendered SVGs and do not need Java. For
-development, `poetry install` and `poetry run captotest` are enough, with no
-virtual environment to activate. `poetry run testtrace` remains available for
-existing scripts. The ZIP includes `CaptoTest.exe` and `CaptoTest-CLI.exe`.
-It packages application code as Python bytecode rather than source files; this
-is not encryption and does not prevent reverse engineering. The repository
-remains public under its existing license.
+The build reads the Git commit. Local edits can share the same identifier. When the matching version tag is created or updated, the Windows workflow tests the ZIP and publishes that same file. See [how to contribute](https://github.com/jessi0540/CaptoTest/blob/main/CONTRIBUTING.md).
 
 ## Architecture
 
@@ -347,24 +204,20 @@ See the diagrams and editable sources below.
 
 ## Diagrams
 
-<img src="../uml/en/01-use-cases.svg" alt="Use cases"> <a href="../uml/en/01-use-cases.puml">View PlantUML source</a>
+<img src="../../html/uml/en/01-use-cases.svg" alt="Use cases"> <a href="../../html/uml/en/01-use-cases.puml">View PlantUML source</a>
 
-<img src="../uml/en/02-components.svg" alt="Components"> <a href="../uml/en/02-components.puml">View PlantUML source</a>
+<img src="../../html/uml/en/02-components.svg" alt="Components"> <a href="../../html/uml/en/02-components.puml">View PlantUML source</a>
 
-<img src="../uml/en/03-run-states.svg" alt="Run states"> <a href="../uml/en/03-run-states.puml">View PlantUML source</a>
+<img src="../../html/uml/en/03-run-states.svg" alt="Run states"> <a href="../../html/uml/en/03-run-states.puml">View PlantUML source</a>
 
-<img src="../uml/en/04-capture-sequence.svg" alt="Capture sequence"> <a href="../uml/en/04-capture-sequence.puml">View PlantUML source</a>
+<img src="../../html/uml/en/04-capture-sequence.svg" alt="Capture sequence"> <a href="../../html/uml/en/04-capture-sequence.puml">View PlantUML source</a>
 
-<img src="../uml/en/05-finding-sequence.svg" alt="Finding sequence"> <a href="../uml/en/05-finding-sequence.puml">View PlantUML source</a>
+<img src="../../html/uml/en/05-finding-sequence.svg" alt="Finding sequence"> <a href="../../html/uml/en/05-finding-sequence.puml">View PlantUML source</a>
 
-<img src="../uml/en/06-domain-model.svg" alt="Domain model"> <a href="../uml/en/06-domain-model.puml">View PlantUML source</a>
+<img src="../../html/uml/en/06-domain-model.svg" alt="Domain model"> <a href="../../html/uml/en/06-domain-model.puml">View PlantUML source</a>
 
-<img src="../uml/en/07-local-deployment.svg" alt="Local deployment"> <a href="../uml/en/07-local-deployment.puml">View PlantUML source</a>
+<img src="../../html/uml/en/07-local-deployment.svg" alt="Local deployment"> <a href="../../html/uml/en/07-local-deployment.puml">View PlantUML source</a>
 
 ## Known limitations
 
-This version does not implement custom fields, global shortcuts other than
-Print Screen, visual capture selection, or Windows auto-start. Review of the screen, voice, and multiple
-monitors on physical hardware is still needed. The report dark mode applies to
-HTML; Word and PDF keep a light background. Reports use the selected language
-for their labels and do not replace a visual check before sharing evidence.
+Print Screen is the only global shortcut. The app does not start automatically with Windows. Further testing with microphones and multiple monitors on physical hardware is pending.

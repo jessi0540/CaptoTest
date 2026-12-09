@@ -9,7 +9,8 @@ import sys
 import uuid
 import warnings
 from datetime import datetime
-from pathlib import Path
+from pathlib import Path, PureWindowsPath
+from tempfile import NamedTemporaryFile
 from typing import Any
 
 from filelock import FileLock
@@ -68,6 +69,43 @@ def default_evidence_dir() -> Path:
 def default_screenshots_dir() -> Path:
     legacy = documents_dir() / "TestTrace" / "Capturas"
     return legacy if legacy.exists() else documents_dir() / "CaptoTest" / "Capturas"
+
+
+def png_name(name: str) -> str:
+    name = name.strip()
+    stem = name[:-4] if name.lower().endswith(".png") else name
+    if (not stem or stem.endswith((" ", ".")) or PureWindowsPath(stem).is_reserved()
+            or re.search(r'[<>:"/\\|?*\x00-\x1f]', stem)):
+        raise LocalizedValueError("Escribe un nombre de archivo válido, sin rutas.",
+                                  "Enter a valid file name without a folder path.")
+    return stem + ".png"
+
+
+def save_screenshot(image, target: Path, *, unique=False, overwrite=False) -> Path:
+    """Publish a complete PNG only after encoding succeeds."""
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=target.parent, delete=False) as stream:
+        temporary = Path(stream.name)
+    try:
+        image.save(temporary, format="PNG")
+        if overwrite:
+            return temporary.replace(target)
+        candidate = target
+        number = 1
+        while True:
+            try:
+                if os.name == "nt":
+                    temporary.rename(candidate)
+                else:
+                    os.link(temporary, candidate)
+                return candidate
+            except FileExistsError:
+                if not unique:
+                    raise
+                number += 1
+                candidate = target.with_name(f"{target.stem}_{number:02d}.png")
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def resolve_legacy_path(path: Path) -> Path:
@@ -235,6 +273,8 @@ def validate_config(value: dict) -> None:
         raise ValueError("La opción de descripciones debe ser verdadera o falsa.")
     if value.get("capture_edit_mode", "none") not in ("none", "manual", "voice"):
         raise ValueError("El modo de edición debe ser none, manual o voice.")
+    if value.get("screenshot_save_mode", "review") not in ("review", "quick"):
+        raise ValueError("El guardado de capturas debe ser review o quick.")
     for key in ("include_cursor", "highlight_clicks"):
         if not isinstance(value.get(key, False), bool):
             raise ValueError(f"{key} debe ser verdadero o falso.")
@@ -341,20 +381,35 @@ class Store:
     def _state(self) -> dict:
         return read_json(self.state_path) if self.state_path.exists() else {"active": None, "sessions": {}}
 
-    def _path(self, state: dict, session_id: str | None = None) -> Path:
-        session_id = session_id or state["active"]
-        if not session_id:
-            raise LocalizedValueError("No hay una ejecución activa.", "There is no active run.")
+    def _load(self, state: dict, session_id: str) -> tuple[Path, dict]:
         if session_id not in state["sessions"]:
             raise LocalizedValueError(f"No se encontró la ejecución {session_id}.", f"Run not found: {session_id}.")
-        return resolve_legacy_path(Path(state["sessions"][session_id]))
+        folder = resolve_legacy_path(Path(state["sessions"][session_id]))
+        return folder, read_json(folder / "session.json")
+
+    def _active(self, state: dict) -> tuple[Path, dict] | None:
+        if not state["active"]:
+            return None
+        folder, session = self._load(state, state["active"])
+        # finish() persists the manifest before clearing the index. Repair under the same lock.
+        if session.get("id") == state["active"] and session.get("finished_at") and session.get("result"):
+            state["active"] = None
+            write_json(self.state_path, state)
+            return None
+        return folder, session
+
+    def _require_active(self, state: dict) -> tuple[Path, dict]:
+        current = self._active(state)
+        if current is None:
+            raise LocalizedValueError("No hay una ejecución activa.", "There is no active run.")
+        return current
 
     def start(self, kind: str, name: str, profile: dict) -> dict:
         if kind not in ("case", "defect", "document") or not name.strip():
             raise LocalizedValueError("Indica el tipo y el nombre de la ejecución.", "Enter a run type and name.")
         with self.lock:
             state = self._state()
-            if state["active"]:
+            if self._active(state) is not None:
                 raise LocalizedValueError("Ya existe una ejecución activa.", "A run is already active.")
             session_id = str(uuid.uuid4())
             root = Path(profile.get("evidence_dir") or default_evidence_dir()).expanduser()
@@ -375,28 +430,39 @@ class Store:
 
     def get(self, session_id: str | None = None) -> tuple[Path, dict]:
         with self.lock:
-            folder = self._path(self._state(), session_id)
-            return folder, read_json(folder / "session.json")
+            state = self._state()
+            return self._load(state, session_id) if session_id else self._require_active(state)
+
+    def recent(self, limit=5):
+        with self.lock:
+            state = self._state()
+            runs = []
+            for session_id in reversed(state["sessions"]):
+                try:
+                    folder, session = self._load(state, session_id)
+                    if session.get("finished_at") and session.get("id") == session_id:
+                        runs.append((folder, session))
+                except (OSError, ValueError):
+                    continue
+                if len(runs) >= limit:
+                    break
+            return runs
 
     def active(self) -> dict | None:
         with self.lock:
-            state = self._state()
-            if not state["active"]:
-                return None
-            return read_json(self._path(state) / "session.json")
+            current = self._active(self._state())
+            return current[1] if current else None
 
     def pause(self) -> dict:
         with self.lock:
-            folder = self._path(self._state())
-            session = read_json(folder / "session.json")
+            folder, session = self._require_active(self._state())
             session["paused"] = True
             write_json(folder / "session.json", session)
             return session
 
     def resume(self) -> dict:
         with self.lock:
-            folder = self._path(self._state())
-            session = read_json(folder / "session.json")
+            folder, session = self._require_active(self._state())
             session["paused"] = False
             write_json(folder / "session.json", session)
             return session
@@ -404,8 +470,7 @@ class Store:
     def capture(self, description: str = "", finding: bool = False, event_id: str | None = None,
                 grabber=None) -> dict:
         with self.lock:
-            folder = self._path(self._state())
-            session = read_json(folder / "session.json")
+            folder, session = self._require_active(self._state())
             if session.get("paused"):
                 raise LocalizedValueError("La ejecución está pausada. Di «reanudar» para continuar.",
                                           "The run is paused. Resume it to continue.")
@@ -439,8 +504,7 @@ class Store:
 
     def describe(self, capture_id: str, description: str) -> None:
         with self.lock:
-            folder = self._path(self._state())
-            session = read_json(folder / "session.json")
+            folder, session = self._require_active(self._state())
             item = next((c for c in session["captures"] if c["id"] == capture_id), None)
             if item is None:
                 raise ValueError("No se encontró la captura.")
@@ -451,15 +515,13 @@ class Store:
         if not isinstance(enabled, bool):
             raise ValueError("La opción de descripciones debe ser verdadera o falsa.")
         with self.lock:
-            folder = self._path(self._state())
-            session = read_json(folder / "session.json")
+            folder, session = self._require_active(self._state())
             session["profile"]["capture_descriptions"] = enabled
             write_json(folder / "session.json", session)
 
     def edit_capture(self, capture_id: str, image) -> None:
         with self.lock:
-            folder = self._path(self._state())
-            session = read_json(folder / "session.json")
+            folder, session = self._require_active(self._state())
             item = next((capture for capture in session["captures"] if capture["id"] == capture_id), None)
             if item is None:
                 raise ValueError("No se encontró la captura.")
@@ -479,8 +541,7 @@ class Store:
             raise ValueError("Indica un título y selecciona al menos una captura.")
         with self.lock:
             state = self._state()
-            source_folder = self._path(state)
-            source = read_json(source_folder / "session.json")
+            source_folder, source = self._require_active(state)
             if source["type"] != "case":
                 raise ValueError("Solo se pueden vincular hallazgos de un caso.")
             finding = next((f for f in source["findings"] if f["id"] == finding_id), None)
@@ -565,8 +626,7 @@ class Store:
             raise LocalizedValueError("Selecciona un resultado o estado.", "Select a result or status.")
         with self.lock:
             state = self._state()
-            folder = self._path(state)
-            session = read_json(folder / "session.json")
+            folder, session = self._require_active(state)
             session["result"] = result
             session["finished_at"] = now()
             session["paused"] = False
